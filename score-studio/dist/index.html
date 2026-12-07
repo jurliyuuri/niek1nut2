@@ -21,8 +21,8 @@
         <button id="exports-button" class="primary" aria-haspopup="dialog">Export</button>
       </div>
       <div class="utility-actions" role="group" aria-label="Tools and help">
-        <button id="tuner-button" class="quiet" aria-haspopup="dialog">Tuner</button>
-        <button id="guide-button" class="quiet" aria-haspopup="dialog">Quick guide</button>
+        <button id="tuner-button" class="quiet glyph" aria-haspopup="dialog">耳声与字</button>
+        <button id="guide-button" class="quiet" aria-haspopup="dialog" style="display: none">Quick guide</button>
       </div>
     </div>
   </header>
@@ -44,15 +44,15 @@
     <main>
       <div class="transport" aria-label="Playback controls">
         <div class="transport-buttons"><button id="rewind" class="icon-button" title="Return to start" aria-label="Return to start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M19 5 8 12l11 7Z"/></svg></button><button id="play" class="play-button" aria-label="Play" title="Play · Space"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 11 7-11 7Z"/></svg></button><button id="stop" class="icon-button" aria-label="Stop" title="Stop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button></div>
-        <div class="transport-clock"><div class="clock-value"><strong id="elapsed" aria-label="Elapsed time in ctu">0.00</strong><small>ctu</small></div><span id="position">BAR 01 · BEAT 1</span></div>
+        <div class="transport-clock"><div class="clock-value"><strong id="elapsed" aria-label="Elapsed time in ctu">0.00</strong><small class="glyph">ctu</small></div><span id="position">BAR 01 · BEAT 1</span></div>
         <span class="transport-divider"></span><label class="tempo-control"><span class="glyph">一ctu撃</span><input id="tempo" type="number" min="0.25" max="32" step="any" value="2.58976" aria-label="Tempo in steps per ctu"></label><span id="meter" class="time-signature" title="Meter">4 / 4</span><button id="loop" aria-label="Loop" class="loop-button active" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l4 4-4 4M3 11V9a2 2 0 0 1 2-2h16M7 21l-4-4 4-4m14 0v2a2 2 0 0 1-2 2H3"/></svg><span class="glyph">再々行</span></button>
         <div class="master-control"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m11 4-5 4H3v8h3l5 4Zm4 4a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg><input id="master-volume" type="range" min="0" max="100" value="70" aria-label="Master volume"></div>
       </div>
       <section class="score-section" aria-label="Vertical score editor">
-        <div class="score-heading"><div><p class="eyebrow">THE SCORE</p><h1 id="score-title">First light</h1><p class="score-subtitle"><span id="active-track-name">Melody</span><span class="middle-dot">·</span><span id="score-meta">4 bars</span></p></div><div class="score-tools"><div class="segmented" role="group" aria-label="Editing tool"><button id="draw-tool" class="active" aria-pressed="true" title="Write notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 3 5 5-12 12-6 1 1-6Zm-1 1 5 5"/></svg><span class="glyph">筆</span></button><button id="erase-tool" aria-pressed="false" title="Erase notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 3 7 7-11 11H6l-4-4ZM7 12l7 7M10 21h12"/></svg><span class="glyph">入</span></button></div><button id="undo" class="icon-button" aria-label="Undo" title="Undo · ⌘Z">↶</button><button id="redo" class="icon-button" aria-label="Redo" title="Redo · ⇧⌘Z">↷</button></div></div>
-        <div class="score-instructions"><span>Choose a tone, then click a cell to write.</span><label>Grid <select id="grid-resolution" aria-label="Score grid"><option value="1">Automatic</option><option value="2">Sixteenths</option><option value="3">Triplets</option><option value="4">Thirty-seconds</option></select></label></div>
+        <div class="score-heading"><div><h1 id="score-title">First light</h1><p class="score-subtitle"><span id="active-track-name">Melody</span><span class="middle-dot">·</span><span id="score-meta">4 bars</span></p></div><div class="score-tools"><div class="segmented" role="group" aria-label="Editing tool"><button id="draw-tool" class="active" aria-pressed="true" title="Write notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 3 5 5-12 12-6 1 1-6Zm-1 1 5 5"/></svg><span class="glyph">筆</span></button><button id="erase-tool" aria-pressed="false" title="Erase notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 3 7 7-11 11H6l-4-4ZM7 12l7 7M10 21h12"/></svg><span class="glyph">入</span></button></div><button id="undo" class="icon-button" aria-label="Undo" title="Undo · ⌘Z">↶</button><button id="redo" class="icon-button" aria-label="Redo" title="Redo · ⇧⌘Z">↷</button></div></div>
+        <div class="score-instructions"><span></span><label>Grid <select id="grid-resolution" aria-label="Score grid"><option value="1">Automatic</option><option value="2">Sixteenths</option><option value="3">Triplets</option><option value="4">Thirty-seconds</option></select></label></div>
         <div class="paper-viewport" id="paper-viewport"><div class="score-paper"><div id="score" class="score-grid" role="group" aria-label="Score cells"></div><div class="paper-title"><span class="glyph" aria-hidden="true">連川</span><small style="font-family:var(--glyph);">生行琴笛</small></div></div></div>
-        <div class="score-footer"><span id="note-count">0 notes</span><span class="score-legend">Blank cells continue the tone <span>·</span> <span class="glyph">止</span> ends it</span><div class="page-controls"><button id="previous-bars" class="quiet">Earlier</button><span id="page-label"></span><button id="next-bars" class="quiet">Later</button></div><div class="bar-controls"><button id="remove-bar" aria-label="Remove last bar">−</button><span id="bar-count">4 bars</span><button id="add-bar" aria-label="Add bar">+</button></div></div>
+        <div class="score-footer"><span id="note-count">0 notes</span><div class="page-controls"><button id="previous-bars" class="quiet">Earlier</button><span id="page-label"></span><button id="next-bars" class="quiet">Later</button></div><div class="bar-controls"><button id="remove-bar" aria-label="Remove last bar">−</button><span id="bar-count">4 bars</span><button id="add-bar" aria-label="Add bar">+</button></div></div>
       </section>
       <section class="composer" aria-label="Note palette">
         <div class="composer-top"><div><span id="selected-frequency">243 / stususn</span></div><div class="note-options"><label>Octave <select id="octave" aria-label="Octave"><option value="-5">下下下下下</option><option value="-4">下下下下</option><option value="-3">下下下</option><option value="-2">下下</option><option value="-1">下</option><option value="0" selected>Base</option><option value="1">上</option><option value="2">上上</option><option value="3">上上上</option><option value="4">上上上上</option></select></label><button id="stop-note" class="stop-note glyph" aria-label="Write 止 (stop sound)" aria-pressed="false" title="Write 止 to end a tone">止</button></div></div>
@@ -112,7 +112,7 @@
     <p id="tuner-detail">—</p><p id="tuner-status" role="status">Ready to listen.</p>
     <div class="confirm-actions"><button id="tuner-start" class="primary">Start listening</button><button id="tuner-stop" class="quiet" disabled>Stop listening</button></div>
   </dialog>
-  <dialog id="guide" aria-labelledby="guide-title">
+  <dialog id="guide" aria-labelledby="guide-title" style="display: none">
     <div class="dialog-heading"><h2 id="guide-title">Quick guide</h2><button id="close-guide" class="icon-button" aria-label="Close guide">×</button></div>
     <p>Read downward, starting with the rightmost column.</p>
     <ol class="guide-basics">
