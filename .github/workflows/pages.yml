@@ -1,0 +1,54 @@
+name: Publish score studio
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'score-studio/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Check the studio
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      # The browser library and font are committed in dist; no build is needed.
+      - name: Check JavaScript
+        run: npm run check
+        working-directory: score-studio
+      - name: Run tests
+        run: npm test
+        working-directory: score-studio
+      - name: Upload the website
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: score-studio/dist
+
+  deploy:
+    name: Publish to GitHub Pages
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Publish
+        id: deployment
+        uses: actions/deploy-pages@v4

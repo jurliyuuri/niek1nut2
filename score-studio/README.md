@@ -2,6 +2,8 @@
 
 A browser music studio for a fictional vertical notation. Compose with logograms, import or export ABC scores, identify a sung or played note with the microphone tuner, and render a WAV using either exact tuning.
 
+**[Open the studio on GitHub Pages](https://jurliyuuri.com/niek1nut2/)**
+
 ## Run locally
 
 ```sh
@@ -12,6 +14,14 @@ npm run dev
 Open `http://127.0.0.1:4173`. Node.js 20 or later is sufficient to serve the committed static application in `dist/`. Its font and abcjs library are bundled locally; normal use needs no third-party asset requests or build step.
 
 For dependency maintenance, run `npm ci`, then `npm run vendor` to reproduce the pinned abcjs browser module. The library's license is included under `dist/vendor/`.
+
+## GitHub Pages
+
+The [publishing workflow](../.github/workflows/pages.yml) checks JavaScript syntax and runs the test suite before deploying the contents of `score-studio/dist/`. Changes under `score-studio/` or to the workflow on `main` publish automatically. To publish again without a new commit, open **Actions → Publish score studio → Run workflow** on GitHub.
+
+The repository's **Settings → Pages → Source** must be **GitHub Actions**. The site inherits the account's `jurliyuuri.com` domain and enforces HTTPS. All app assets and example paths are relative, so the studio works at the repository URL without a build or renamed folders. The HTTPS site supports the microphone tuner; visitors grant microphone access only when they start listening.
+
+Browser autosaves belong to the website where they were created. To move a score from the earlier hosted site or localhost, use **Save project** there, then **Open** the downloaded JSON on GitHub Pages.
 
 ## Notation and time
 
