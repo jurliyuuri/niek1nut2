@@ -7,7 +7,7 @@ const fixture = JSON.parse(await readFile(new URL('../dist/examples/pai2hia1ket0
 
 test('the complete MuseScore reference fits the project model without lost notes or rests', () => {
   const project = validateProject(fixture);
-  assert.deepEqual(project, fixture);
+  assert.deepEqual(project, { ...fixture, capo: 0 });
   assert.equal(project.title, '我心常在汝');
   assert.equal(project.version, 3);
   assert.equal(project.bars, 54);

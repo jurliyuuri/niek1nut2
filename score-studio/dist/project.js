@@ -223,6 +223,8 @@ export function validateProject(input) {
     version: 3,
     title: label(input.title, 'Project title', 80),
     tuning: input.tuning,
+    // Capo changes the notation reference, never the stored sounding pitches.
+    capo: modern && input.capo !== undefined ? number(input.capo, 'Capo', 0, 11, true) : 0,
     tempo: legacy
       ? bpmToTempo(number(input.tempo, 'Tempo', 40, 220))
       : number(input.tempo, 'Tempo', MIN_TEMPO, MAX_TEMPO),

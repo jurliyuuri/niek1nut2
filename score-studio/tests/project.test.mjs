@@ -68,6 +68,37 @@ test('an empty score retains playable track settings and no demo notes or stops'
   assert.ok(createProject().tracks[0].events.length > 0);
 });
 
+test('capo is saved without changing any sounding note events', () => {
+  const source = createProject();
+  const soundingTracks = structuredClone(source.tracks);
+  assert.equal(source.capo, 0);
+  for (let capo = 0; capo < 12; capo++) {
+    source.capo = capo;
+    const result = validateProject(JSON.parse(JSON.stringify(source)));
+    assert.equal(result.capo, capo);
+    assert.deepEqual(result.tracks, soundingTracks);
+    assert.deepEqual(source.tracks, soundingTracks);
+  }
+});
+
+test('older saved scores retain capo zero and malformed capo values are rejected', () => {
+  const source = createProject();
+  delete source.capo;
+  assert.equal(validateProject(source).capo, 0);
+  assert.equal(Object.hasOwn(source, 'capo'), false);
+  source.version = 2;
+  source.capo = 7;
+  assert.equal(validateProject(source).capo, 0);
+  const legacy = legacyProject();
+  legacy.capo = 7;
+  assert.equal(validateProject(legacy).capo, 0);
+  source.version = 3;
+  for (const capo of [-1, 12, 1.5, '2', null, NaN, Infinity]) {
+    source.capo = capo;
+    assert.throws(() => validateProject(source), /Capo/, `invalid capo: ${String(capo)}`);
+  }
+});
+
 test('V2 migration retains every event and tempo and supplies the original meter', () => {
   const source = emptyProject();
   source.version = 2;

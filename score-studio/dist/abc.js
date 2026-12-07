@@ -1,5 +1,6 @@
 import ABCJS from './vendor/abcjs-6.7.3.js';
 import { bpmToTempo, tempoToBpm, validateProject, resolveTrackNotes, stepsPerBar, totalSteps } from './project.js';
+import { recommendCapo } from './capo.js';
 
 const METADATA_PREFIX = '% niek1nut2: ';
 const TICKS_PER_STEP = 24;
@@ -181,17 +182,25 @@ export function importABC(text, { tuning = 'qing' } = {}) {
   if (tracks.length > 32) fail('The voices and chord tones require more than 32 tracks.');
   if (!tracks.length) fail('The tune has no musical voices.');
   let project = { version: 3, title: cleanText(tune.metaText.title || 'Imported ABC'), tuning, tempo: bpmToTempo(bpm), meter, bars, loop: false, masterVolume: .7, tracks };
+  let restoredSettings = false;
   if (metadata) {
     try {
       if (metadata.tracks?.length !== tracks.length) throw new Error('Track count differs');
       project = validateProject({ ...project, ...metadata.settings, tracks: tracks.map((track, i) => ({ ...metadata.tracks[i], events: track.events })) });
+      restoredSettings = true;
     } catch {
       warnings.push('Saved app settings were invalid; the ABC notes and current tuning were used.');
       project = { version: 3, title: cleanText(tune.metaText.title || 'Imported ABC'), tuning, tempo: bpmToTempo(bpm), meter, bars, loop: false, masterVolume: .7, tracks };
     }
   }
-  if (!metadata) warnings.push('ABC D4 maps to 一. Playback uses the selected tuning and app voices; MIDI programs are retained for export.');
-  return { project: validateProject(project), warnings: [...new Set(warnings)] };
+  project = validateProject(project);
+  // Saved app settings retain the author's choice, including an explicit zero.
+  // Plain ABC imports receive a readable reference without moving any notes.
+  if (!restoredSettings) {
+    project.capo = recommendCapo(project);
+    warnings.push('At capo 0, ABC D4 maps to 一. Playback uses the selected tuning and app voices; MIDI programs are retained for export.');
+  }
+  return { project, warnings: [...new Set(warnings)] };
 }
 
 function fraction(ticks, base = TICKS_PER_STEP) {
@@ -241,7 +250,7 @@ function exportTrack(track, project) {
 /** Standard ABC notation, with ignored comments preserving exact app tuning and tempo. */
 export function exportABC(input) {
   const project = validateProject(input);
-  const lines = ['X:1', `T:${cleanText(project.title)}`, `M:${project.meter.numerator}/${project.meter.denominator}`, 'L:1/8', `Q:1/4=${Math.round(tempoToBpm(project.tempo))}`, 'K:C', '% D4 maps to 一; exact tuning and ctu tempo are stored in the app metadata comment.'];
+  const lines = ['X:1', `T:${cleanText(project.title)}`, `M:${project.meter.numerator}/${project.meter.denominator}`, 'L:1/8', `Q:1/4=${Math.round(tempoToBpm(project.tempo))}`, 'K:C', '% At capo 0, D4 maps to 一; exact tuning, ctu tempo and capo are stored in the app metadata comment.'];
   for (let i = 0; i < project.tracks.length; i++) {
     const track = project.tracks[i];
     lines.push(`V:${i + 1} name="${cleanText(track.name, 32).replace(/["\\]/g, '')}"`);

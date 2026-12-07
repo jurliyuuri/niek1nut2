@@ -13,6 +13,12 @@ function notes(project) {
 function midiNotes(project) {
   return notes(project).flatMap((track, voice) => track.map(note => ({ voice, step: note.step, duration: note.duration, midi: 62 + note.pitch + note.octave * 12 })));
 }
+function updateMetadata(text, change) {
+  const [line, ...body] = text.split('\n');
+  const metadata = JSON.parse(line.slice('% niek1nut2: '.length));
+  change(metadata);
+  return '% niek1nut2: ' + JSON.stringify(metadata) + '\n' + body.join('\n');
+}
 
 test('the supplied jamata imports all three separated voices, 158 notes, sixteen bars and 240 BPM', async () => {
   const text = await readFile(new URL('../dist/examples/jamata.abc', import.meta.url), 'utf8');
@@ -20,6 +26,7 @@ test('the supplied jamata imports all three separated voices, 158 notes, sixteen
   assert.equal(project.title, 'jamata');
   assert.equal(project.tracks.length, 3);
   assert.equal(project.bars, 16);
+  assert.equal(project.capo, 10);
   assert.equal(tempoToBpm(project.tempo), 240);
   assert.deepEqual(notes(project).map(track => track.length), [45, 96, 17]);
   assert.deepEqual(project.tracks.map(track => track.midiProgram), [25, 12, 74]);
@@ -93,6 +100,49 @@ test('authored stops and long notes round trip alongside exact tuning, tempo and
   const result = importABC(exportABC(project));
   assert.deepEqual(result.project, validateProject(project));
   assert.deepEqual(result.warnings, []);
+});
+
+test('manual capo choices round trip without changing the sounding ABC notes', async () => {
+  const source = await readFile(new URL('../dist/examples/jamata.abc', import.meta.url), 'utf8');
+  const project = importABC(source).project;
+  const soundingTracks = structuredClone(project.tracks);
+  const body = exportABC(project).split('\n').slice(1).join('\n');
+  for (const capo of [0, 3, 10, 11]) {
+    project.capo = capo;
+    const exported = exportABC(project);
+    assert.equal(exported.split('\n').slice(1).join('\n'), body);
+    const restored = importABC(exported);
+    assert.equal(restored.project.capo, capo);
+    assert.deepEqual(restored.project.tracks, soundingTracks);
+    assert.deepEqual(restored.warnings, []);
+  }
+  assert.deepEqual(project.tracks, soundingTracks);
+});
+
+test('old ABC app metadata retains zero capo while invalid settings are redetected', async () => {
+  const source = await readFile(new URL('../dist/examples/jamata.abc', import.meta.url), 'utf8');
+  const project = importABC(source).project;
+  project.capo = 4;
+  const exported = exportABC(project);
+  const legacy = updateMetadata(exported, metadata => { delete metadata.settings.capo; });
+  assert.equal(importABC(legacy).project.capo, 0);
+  const invalid = updateMetadata(exported, metadata => { metadata.settings.capo = 12; });
+  const result = importABC(invalid);
+  assert.equal(result.project.capo, 10);
+  assert.deepEqual(midiNotes(result.project), midiNotes(project));
+  assert.ok(result.warnings.some(warning => warning.includes('invalid')));
+});
+
+test('stale ABC metadata does not override the detected capo or sounding notes', async () => {
+  const source = await readFile(new URL('../dist/examples/jamata.abc', import.meta.url), 'utf8');
+  const project = importABC(source).project;
+  project.capo = 4;
+  const changed = exportABC(project).replace('T:jamata', 'T:Changed title');
+  const result = importABC(changed);
+  assert.equal(result.project.capo, 10);
+  assert.equal(result.project.title, 'Changed title');
+  assert.deepEqual(midiNotes(result.project), midiNotes(project));
+  assert.ok(result.warnings.some(warning => warning.includes('changed')));
 });
 
 test('a changed ABC body cannot be overridden by stale app metadata', () => {

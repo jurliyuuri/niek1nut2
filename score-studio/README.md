@@ -51,6 +51,14 @@ Editing pauses playback; switching the viewed track does not. Hiding the page pa
 
 Keyboard: **R I F K V , U E J D M C** select/audition the chromatic tones. Arrows navigate cells, Enter writes, Delete/Backspace erases, Space plays/pauses, and Ctrl/⌘ Z undoes (Shift redoes).
 
+## Global capo
+
+The **Global capo** control rewrites pitched notation relative to a reference raised by 0–11 semitones. It preserves every existing sounding pitch, rhythm, and percussion event. Written semitones equal stored sounding semitones minus the capo, including octave carry. Palette input and the tuner use the same relative notation; entering a note adds the capo back before storing or auditioning it. Notes outside the supported sounding range are disabled in the palette.
+
+**Find best** scores all twelve settings across every pitched track. Each note attack earns **+2** if written as 一, 二, 三, 四 or 五; **+1** if written as 六; otherwise **0**. Note duration, rests, mute and solo do not change the result, and percussion is excluded. Ties retain the current capo when possible; otherwise the lowest setting wins. Empty scores retain their capo.
+
+New ABC imports automatically select the highest-scoring capo. Saved JSON and unchanged app-exported ABC retain their chosen setting, including 0. Older saved projects default to capo 0. Playback, WAV and the standard ABC note body keep the original sounding pitches; the ABC metadata comment retains the capo for reimport. Manual changes and Find best are undoable.
+
 ## ABC exchange
 
 Use **ABC** in the header to choose a `.abc` file, paste notation, try `jamata`, or export the current score. Import is undoable and reports conversion limitations before replacement. Parsing and conversion run locally using pinned [abcjs 6.7.3](https://github.com/paulrosen/abcjs); [its sequencing API](https://docs.abcjs.net/visual/render-abc-result#setupaudio) supplies performed notes.

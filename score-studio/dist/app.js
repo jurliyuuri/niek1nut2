@@ -1,7 +1,8 @@
-import { GLYPHS, TUNINGS, createProject, emptyProject, validateProject, formatTime, stepsPerBar, totalSteps, MAX_BARS, MAX_TRACKS, MIN_TEMPO, MAX_TEMPO, stepSeconds, cyclesPerCtu, resolveTrackNotes, tempoToBpm } from './project.js';
+import { GLYPHS, TUNINGS, createProject, emptyProject, validateProject, formatTime, stepsPerBar, totalSteps, MAX_BARS, MAX_TRACKS, MIN_OCTAVE, MAX_OCTAVE, MIN_TEMPO, MAX_TEMPO, stepSeconds, cyclesPerCtu, resolveTrackNotes, tempoToBpm } from './project.js';
 import { AudioEngine, frequencyFor } from './audio.js';
 import { importABC, exportABC } from './abc.js';
 import { MicrophoneTuner, pitchForFrequency } from './tuner.js';
+import { toWritten, toSounding, scoreCapos, recommendCapo } from './capo.js';
 
 const $ = selector => document.querySelector(selector);
 const STORAGE_KEY = 'niek1nut2.score.v3';
@@ -74,6 +75,9 @@ const redoStack = [];
 const track = () => project.tracks.find(item => item.id === activeTrackId) || project.tracks[0];
 const prefix = value => (value < 0 ? '下' : '上').repeat(Math.abs(value));
 const notation = note => note.type === 'stop' || note.pitch === null ? '止' : `${prefix(note.octave)}${GLYPHS[note.pitch]}`;
+const writtenNote = (note, instrument = track()) => instrument.percussion ? note : toWritten(note, project.capo);
+const soundingNote = note => track().percussion ? note : toSounding(note, project.capo);
+const writable = note => { const sounding = soundingNote(note); return sounding.octave >= MIN_OCTAVE && sounding.octave <= MAX_OCTAVE; };
 const frequencyLabel = (note, tuning = project.tuning) => `${cyclesPerCtu(frequencyFor(note.pitch, note.octave, tuning)).toFixed(3)} / ctu`;
 
 function element(tag, className, text) {
@@ -247,7 +251,7 @@ function renderTracks() {
 function renderScore() {
   const score = $('#score');
   score.replaceChildren();
-  score.classList.toggle('deep-register', project.tracks.some(t => t.events.some(event => Math.abs(event.octave) > 2)));
+  score.classList.toggle('deep-register', project.tracks.some(t => t.events.some(event => event.type === 'note' && Math.abs(writtenNote(event, t).octave) > 2)));
   const notes = resolveTrackNotes(track(), totalSteps(project));
   const divisor = gridDivisor();
   const barLength = stepsPerBar(project);
@@ -260,12 +264,13 @@ function renderScore() {
       const offset = cellIndex / divisor;
       const step = tick(bar * barLength + offset);
       const event = events.get(Math.round(step * 24));
-      const note = notes.find(n => n.step <= step && n.step + n.duration > step);
+      const sounding = notes.find(n => n.step <= step && n.step + n.duration > step);
+      const note = sounding && writtenNote(sounding);
       const cell = element('button', `note-cell${step === selectedStep ? ' selected' : ''}`);
       cell.dataset.step = step;
       cell.tabIndex = step === (selectedStep >= pageStart * barLength && selectedStep < pageEnd * barLength ? selectedStep : pageStart * barLength) ? 0 : -1;
       const beat = Number((offset / (8 / project.meter.denominator) + 1).toFixed(3));
-      const sound = event?.type === 'stop' ? '止, stop sound' : note ? `${event ? '' : 'continue '}${notation(note)}, ${frequencyLabel(note)}` : 'silent';
+      const sound = event?.type === 'stop' ? '止, stop sound' : note ? `${event ? '' : 'continue '}${notation(note)}, ${frequencyLabel(sounding)}` : 'silent';
       const label = `Bar ${bar + 1}, beat ${beat}: ${sound}`;
       cell.setAttribute('aria-label', label);
       cell.dataset.label = label;
@@ -316,18 +321,40 @@ function renderPalette() {
   GLYPHS.forEach((glyph, index) => {
     const button = element('button', `tone-key${index === pitch ? ' selected' : ''}`);
     button.dataset.pitch = index;
-    button.setAttribute('aria-label', `${glyph}, ${frequencyLabel({ pitch: index, octave })}, key ${SHORTCUTS[index].toUpperCase()}`);
+    button.disabled = !writable({ pitch: index, octave });
+    button.setAttribute('aria-label', `${glyph}, ${frequencyLabel(soundingNote({ pitch: index, octave }))}, key ${SHORTCUTS[index].toUpperCase()}`);
     button.setAttribute('aria-pressed', String(index === pitch));
-    button.title = `${prefix(octave)}${glyph} · ${frequencyLabel({ pitch: index, octave })}`;
+    button.title = `${prefix(octave)}${glyph} · ${frequencyLabel(soundingNote({ pitch: index, octave }))}`;
     button.append(element('span', 'glyph', glyph), element('span', 'key-shortcut', SHORTCUTS[index].toUpperCase()), element('span', 'tone-unicode', glyph));
     button.addEventListener('click', () => selectPitch(index));
     palette.append(button);
   });
-  $('#selected-frequency').textContent = pitch === null ? '止' : frequencyLabel({ pitch, octave });
+  $('#selected-frequency').textContent = pitch === null ? '止' : writable({ pitch, octave }) ? frequencyLabel(soundingNote({ pitch, octave })) : 'Outside the supported register';
   $('#selected-frequency').classList.toggle('glyph', pitch === null);
   $('#stop-note').classList.toggle('selected', pitch === null);
   $('#stop-note').setAttribute('aria-pressed', String(pitch === null));
   $('#octave').disabled = pitch === null;
+}
+
+function renderCapo() {
+  const scores = scoreCapos(project);
+  const best = recommendCapo(project);
+  const select = $('#capo');
+  select.replaceChildren(...scores.map(row => {
+    const option = element('option', '', `${row.capo} · ${row.score} point${row.score === 1 ? '' : 's'}`);
+    option.value = row.capo;
+    return option;
+  }));
+  select.value = project.capo;
+  const chosen = scores[project.capo];
+  $('#capo-score').textContent = chosen.noteCount
+    ? `${chosen.preferredNotes + chosen.secondaryNotes} of ${chosen.noteCount} notes · ${chosen.score} points${chosen.score === scores[best].score ? ' · Best' : ''}`
+    : 'Add pitched notes to find a capo.';
+  $('#auto-capo').disabled = !chosen.noteCount || project.capo === best;
+  $('#auto-capo').title = `Best capo: ${best} (${scores[best].score} points). Ties retain the current capo, otherwise the lowest wins.`;
+  const reference = frequencyFor(project.capo, 0, project.tuning);
+  $('#capo-reference').textContent = ` = ${cyclesPerCtu(reference).toFixed(3)} / ctu`;
+  $('#capo-reference').title = `${reference.toFixed(3)} Hz`;
 }
 
 function render({ scrollToStart = false } = {}) {
@@ -336,7 +363,7 @@ function render({ scrollToStart = false } = {}) {
   $('#project-title').value = project.title;
   $('#score-title').textContent = project.title;
   $('#active-track-name').textContent = track().name;
-  $('#score-meta').textContent = `${project.bars} ${project.bars === 1 ? 'bar' : 'bars'} `;
+  $('#score-meta').textContent = `${project.bars} ${project.bars === 1 ? 'bar' : 'bars'} · capo ${project.capo}`;
   if (document.activeElement !== $('#tempo')) $('#tempo').value = Number(project.tempo.toFixed(6));
   $('#tempo').title = `${tempoToBpm(project.tempo).toFixed(5)} quarter notes per minute`;
   $('#meter').textContent = `${project.meter.numerator} / ${project.meter.denominator}`;
@@ -357,6 +384,7 @@ function render({ scrollToStart = false } = {}) {
   $('#undo').disabled = undoStack.length === 0;
   $('#redo').disabled = redoStack.length === 0;
   renderTracks();
+  renderCapo();
   renderScore();
   renderPalette();
   updateTransport();
@@ -386,11 +414,13 @@ function scrollCellIntoView(cell) {
 }
 
 function audition(note) {
+  if (!writable(note)) return;
   engine.setVolume(project.masterVolume);
-  engine.preview(note, { tuning: project.tuning, voice: track().voice, volume: track().volume, percussion: track().percussion }).catch(error => toast(`Audio could not start: ${error.message}`));
+  engine.preview(soundingNote(note), { tuning: project.tuning, voice: track().voice, volume: track().volume, percussion: track().percussion }).catch(error => toast(`Audio could not start: ${error.message}`));
 }
 
 function selectPitch(index) {
+  if (index !== null && !writable({ pitch: index, octave })) { toast('Choose a closer octave for this capo.'); return; }
   pitch = index;
   tool = 'draw';
   updateTool();
@@ -402,7 +432,8 @@ function selectPitch(index) {
 function writeAt(step) {
   selectedStep = step;
   if (tool === 'erase') { eraseAt(step); return; }
-  const event = pitch === null ? { step, type: 'stop' } : { step, type: 'note', pitch, octave };
+  if (pitch !== null && !writable({ pitch, octave })) { toast('Choose a closer octave for this capo.'); return; }
+  const event = pitch === null ? { step, type: 'stop' } : soundingNote({ step, type: 'note', pitch, octave });
   commit(draft => {
     const target = draft.tracks.find(t => t.id === activeTrackId);
     target.events = target.events.filter(item => item.step !== step);
@@ -410,7 +441,7 @@ function writeAt(step) {
   });
   markSelection();
   $(`[data-step="${selectedStep}"]`)?.focus({ preventScroll: true });
-  if (event.type === 'note') audition(event);
+  if (event.type === 'note') audition({ pitch, octave });
 }
 
 function eraseAt(step) {
@@ -444,6 +475,8 @@ function download(blob, extension) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
+$('#capo').onchange = event => commit(draft => { draft.capo = Number(event.target.value); });
+$('#auto-capo').onclick = () => { const best = recommendCapo(project); commit(draft => { draft.capo = best; }); };
 $('#play').onclick = togglePlayback;
 $('#stop').onclick = () => stop(true);
 $('#rewind').onclick = () => { stop(true); revealStep(0); };
@@ -566,7 +599,7 @@ $('#abc-example').onclick = async () => {
 $('#abc-import').onclick = () => {
   try {
     const { project: imported, warnings } = importABC($('#abc-source').value, { tuning: project.tuning });
-    abcFeedback(`${imported.title} · ${imported.bars} bars · ${imported.tracks.length} parts`, warnings);
+    abcFeedback(`${imported.title} · ${imported.bars} bars · ${imported.tracks.length} parts · capo ${imported.capo}`, warnings);
     confirmAction('Import this ABC score?', `“${imported.title}” will replace the current session. Undo can restore it. ${warnings.length ? 'Review the conversion notes in the ABC window.' : ''}`, () => {
       commit(draft => Object.assign(draft, imported), { scrollToStart: true });
       elapsedSeconds = 0;
@@ -597,6 +630,7 @@ $('#tuner-button').onclick = () => {
   stop();
   clearTunerReading();
   $('#tuner-tuning').textContent = TUNINGS[project.tuning].name;
+  $('#tuner-capo').textContent = `Capo ${project.capo} · matches the score`;
   $('#tuner-dialog').showModal();
 };
 $('#close-tuner').onclick = () => $('#tuner-dialog').close();
@@ -607,7 +641,8 @@ $('#tuner-start').onclick = () => {
   stop();
   tuner.start({
     onPitch(detected) {
-      const tone = detected && pitchForFrequency(detected.frequency, project.tuning);
+      const absoluteTone = detected && pitchForFrequency(detected.frequency, project.tuning);
+      const tone = absoluteTone && toWritten(absoluteTone, project.capo);
       if (!tone) { clearTunerReading(); return; }
       const text = notation(tone);
       $('#tuner-prefix').textContent = prefix(tone.octave);

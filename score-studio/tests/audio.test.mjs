@@ -596,3 +596,25 @@ test('percussion uses short untuned drum sounds in live playback, preview and WA
   await engine.preview({ pitch: 0, octave: 0 }, { percussion: true });
   assert.equal(live.length, previousCount + 2);
 });
+
+test('capo changes notation without transposing live playback or WAV scheduling', async t => {
+  const browser = browserAudio(t);
+  const project = ctuScore({ version: 3, meter: { numerator: 4, denominator: 4 }, tracks: [{ voice: 'sine', events: [
+    { step: 0, type: 'note', pitch: 10, octave: -1 },
+    { step: 1, type: 'note', pitch: 4, octave: 0 },
+    { step: 2, type: 'stop' },
+  ] }] });
+  const signatures = [];
+  for (const capo of [0, 10]) {
+    const engine = browser.engine();
+    await engine.start({ ...project, capo });
+    const context = browser.contexts.at(-1);
+    browser.advanceTo(.1);
+    const live = context.oscillators.map(node => ({ frequency: node.frequency.value, start: node.startedAt, stop: [...node.stops] }));
+    engine.stop();
+    await engine.exportWav({ ...project, capo });
+    const offline = browser.offlineContexts.at(-1);
+    signatures.push({ live, wavLength: offline.length, wav: offline.oscillators.map(node => ({ frequency: node.frequency.value, start: node.startedAt, stop: [...node.stops] })) });
+  }
+  assert.deepEqual(signatures[1], signatures[0]);
+});
