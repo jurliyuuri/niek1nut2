@@ -231,7 +231,7 @@ function renderTracks() {
     main.append(names);
     main.addEventListener('click', () => { activeTrackId = item.id; selectedStep = -1; render(); });
     const controls = element('div', 'track-controls');
-    for (const [property, label, name] of [['muted', 'M', 'Mute'], ['solo', 'S', 'Solo']]) {
+    for (const [property, label, name] of [['muted', '無言', 'Mute'], ['solo', '唯言', 'Solo']]) {
       const button = element('button', item[property] ? 'active' : '', label);
       button.title = `${name} ${item.name}`;
       button.setAttribute('aria-label', button.title);

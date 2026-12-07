@@ -412,6 +412,7 @@ h2 {
   min-width: 24px;
   height: 23px;
   padding: 0 6px;
+  font-family: var(--glyph);
   color: #74816e
 }
 
