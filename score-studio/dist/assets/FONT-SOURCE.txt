@@ -1,0 +1,8 @@
+Linzklar Rounded (骨軸倉字)
+Internal font name: linzklar_rounded
+Project: linmarn_font_project / yasusho
+Repository: https://github.com/yasusho/linmarn_font_project
+Source supplied by the application owner:
+https://yasusho.github.io/linmarn_font_project/fonts/rounded/linzklar_rounded.woff
+
+The font is bundled as supplied. No additional license terms are asserted here.
