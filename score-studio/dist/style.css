@@ -2202,33 +2202,76 @@ dialog {
   font-size: .625rem
 }
 
-.capo-section {
+#capo-button {
+  padding: 4px 5px;
+  margin: -4px -5px;
+  border-radius: 4px;
+  color: #56744e;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  white-space: nowrap
+}
+
+#capo-button[aria-expanded=true] {
+  background: #e7ece3
+}
+
+#capo-popover {
+  position: fixed;
+  z-index: 20;
+  width: 230px;
+  max-width: calc(100vw - 20px);
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 8px 28px #263b3226
+}
+
+#capo-popover::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: var(--capo-arrow-left);
+  width: 10px;
+  height: 10px;
   border-top: 1px solid var(--line);
-  padding-top: 20px;
-  margin-top: 24px
+  border-left: 1px solid var(--line);
+  background: #fff;
+  transform: translateX(-50%) rotate(45deg)
 }
 
-.capo-section .section-title {
-  margin-bottom: 10px
+#capo-popover.above::before {
+  top: auto;
+  bottom: -6px;
+  transform: translateX(-50%) rotate(225deg)
 }
 
-.capo-section select {
-  width: 100%
-}
-
-.capo-section p {
-  margin-top: 10px;
-  color: #63715b
-}
-
-.capo-reference {
+.capo-popover-heading,
+.capo-controls {
   display: flex;
   align-items: center;
-  gap: 6px
+  justify-content: space-between;
+  gap: 12px
 }
 
-.capo-reference>.glyph {
-  font-size: 1.1rem
+.capo-popover-heading {
+  margin: -4px -4px 8px 0
+}
+
+.capo-popover-heading .icon-button {
+  width: 28px;
+  height: 28px;
+  font-size: 1.25rem
+}
+
+.capo-controls select {
+  flex: 1
+}
+
+.capo-controls .quiet {
+  background: #edf2e9;
+  white-space: nowrap
 }
 
 .tuner-capo {
@@ -2241,22 +2284,6 @@ dialog {
 .deep-register .note-cell {
   height: 84px;
   min-height: 84px
-}
-
-@media(max-width:600px) {
-  .capo-section {
-    grid-column: 1/-1;
-    margin-top: 8px;
-    padding-top: 15px
-  }
-
-  .capo-section select {
-    max-width: 100%
-  }
-
-  .capo-section .section-title {
-    margin-bottom: 8px
-  }
 }
 
 /* Group file actions by what the musician wants to do. */

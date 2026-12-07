@@ -2,7 +2,7 @@ import { GLYPHS, TUNINGS, createProject, emptyProject, validateProject, formatTi
 import { AudioEngine, frequencyFor } from './audio.js';
 import { importABC, exportABC } from './abc.js';
 import { MicrophoneTuner, pitchForFrequency } from './tuner.js';
-import { toWritten, toSounding, scoreCapos, recommendCapo } from './capo.js';
+import { toWritten, toSounding, recommendCapo } from './capo.js';
 
 const $ = selector => document.querySelector(selector);
 const STORAGE_KEY = 'niek1nut2.score.v3';
@@ -341,24 +341,33 @@ function renderPalette() {
 }
 
 function renderCapo() {
-  const scores = scoreCapos(project);
-  const best = recommendCapo(project);
-  const select = $('#capo');
-  select.replaceChildren(...scores.map(row => {
-    const option = element('option', '', `${row.capo} · ${row.score} point${row.score === 1 ? '' : 's'}`);
-    option.value = row.capo;
-    return option;
-  }));
-  select.value = project.capo;
-  const chosen = scores[project.capo];
-  $('#capo-score').textContent = chosen.noteCount
-    ? `${chosen.preferredNotes + chosen.secondaryNotes} of ${chosen.noteCount} notes · ${chosen.score} points${chosen.score === scores[best].score ? ' · Best' : ''}`
-    : 'Add pitched notes to find a capo.';
-  $('#auto-capo').disabled = !chosen.noteCount || project.capo === best;
-  $('#auto-capo').title = `Best capo: ${best} (${scores[best].score} points). Ties retain the current capo, otherwise the lowest wins.`;
-  const reference = frequencyFor(project.capo, 0, project.tuning);
-  $('#capo-reference').textContent = ` = ${cyclesPerCtu(reference).toFixed(0)} / ctu`;
-  $('#capo-reference').title = `${reference.toFixed(3)} Hz`;
+  $('#capo-button').textContent = `capo ${project.capo}`;
+  $('#capo').value = project.capo;
+  const hasNotes = project.tracks.some(instrument => !instrument.percussion && instrument.events.some(event => event.type === 'note'));
+  $('#auto-capo').disabled = !hasNotes;
+  $('#auto-capo').title = hasNotes ? 'Choose the most readable notation' : 'Add pitched notes to find a capo';
+}
+
+function positionCapoPopover() {
+  const popover = $('#capo-popover');
+  if (popover.hidden) return;
+  const anchor = $('#capo-button').getBoundingClientRect();
+  const gap = 10;
+  const width = popover.offsetWidth;
+  const height = popover.offsetHeight;
+  const left = Math.max(gap, Math.min(anchor.left, document.documentElement.clientWidth - width - gap));
+  const above = anchor.bottom + height + gap * 2 > window.innerHeight && anchor.top >= height + gap * 2;
+  const top = above ? anchor.top - height - gap : anchor.bottom + gap;
+  popover.style.left = `${left}px`;
+  popover.style.top = `${Math.max(gap, Math.min(top, window.innerHeight - height - gap))}px`;
+  popover.style.setProperty('--capo-arrow-left', `${Math.max(16, Math.min(anchor.left + anchor.width / 2 - left, width - 16))}px`);
+  popover.classList.toggle('above', above);
+}
+
+function closeCapoPopover(restoreFocus = false) {
+  $('#capo-popover').hidden = true;
+  $('#capo-button').setAttribute('aria-expanded', 'false');
+  if (restoreFocus) $('#capo-button').focus({ preventScroll: true });
 }
 
 function render({ scrollToStart = false } = {}) {
@@ -367,7 +376,7 @@ function render({ scrollToStart = false } = {}) {
   $('#project-title').value = project.title;
   $('#score-title').textContent = project.title;
   $('#active-track-name').textContent = track().name;
-  $('#score-meta').textContent = `${project.bars} ${project.bars === 1 ? 'bar' : 'bars'} · capo ${project.capo}`;
+  $('#score-bars').textContent = `${project.bars} ${project.bars === 1 ? 'bar' : 'bars'}`;
   if (document.activeElement !== $('#tempo')) $('#tempo').value = Number(project.tempo.toFixed(6));
   $('#tempo').title = `${tempoToBpm(project.tempo).toFixed(5)} quarter notes per minute`;
   $('#meter').textContent = `${project.meter.numerator} / ${project.meter.denominator}`;
@@ -393,6 +402,7 @@ function render({ scrollToStart = false } = {}) {
   renderPalette();
   updateTransport();
   $('#paper-viewport').scrollLeft = scrollToStart ? $('#paper-viewport').scrollWidth : scroll;
+  positionCapoPopover();
 }
 
 function revealStep(step) {
@@ -479,8 +489,34 @@ function download(blob, extension) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
+$('#capo').replaceChildren(...Array.from({ length: 12 }, (_, capo) => {
+  const option = element('option', '', String(capo));
+  option.value = capo;
+  return option;
+}));
+$('#capo-button').onclick = () => {
+  if (!$('#capo-popover').hidden) { closeCapoPopover(true); return; }
+  $('#capo-popover').hidden = false;
+  $('#capo-button').setAttribute('aria-expanded', 'true');
+  positionCapoPopover();
+  $('#capo').focus({ preventScroll: true });
+};
+$('#close-capo').onclick = () => closeCapoPopover(true);
+document.addEventListener('pointerdown', event => {
+  if (!event.target.closest('#capo-button, #capo-popover')) closeCapoPopover();
+});
+document.addEventListener('focusin', event => {
+  if (!event.target.closest('#capo-button, #capo-popover')) closeCapoPopover();
+});
+window.addEventListener('resize', positionCapoPopover);
+document.addEventListener('scroll', positionCapoPopover, { capture: true, passive: true });
 $('#capo').onchange = event => commit(draft => { draft.capo = Number(event.target.value); });
-$('#auto-capo').onclick = () => { const best = recommendCapo(project); commit(draft => { draft.capo = best; }); };
+$('#auto-capo').onclick = () => {
+  const best = recommendCapo(project);
+  const unchanged = best === project.capo;
+  commit(draft => { draft.capo = best; });
+  toast(unchanged ? `Capo ${best} is already a best fit.` : `Capo ${best} selected.`);
+};
 $('#play').onclick = togglePlayback;
 $('#stop').onclick = () => stop(true);
 $('#rewind').onclick = () => { stop(true); revealStep(0); };
@@ -769,8 +805,10 @@ document.querySelectorAll('dialog').forEach(dialog => dialog.addEventListener('c
 }));
 
 document.addEventListener('keydown', event => {
+  if (!$('#capo-popover').hidden && event.key === 'Escape') { event.preventDefault(); closeCapoPopover(true); return; }
   if (event.target.closest('input, select, textarea, [contenteditable="true"]') || $('dialog[open]')) return;
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); history(!event.shiftKey); return; }
+  if (event.target.closest('#capo-button, #capo-popover')) return;
   if (event.metaKey || event.ctrlKey || event.altKey) return;
   if (event.code === 'Space') { event.preventDefault(); if (!event.repeat) togglePlayback(); return; }
   if (event.key === 'Backspace' || event.key === 'Delete') { if (selectedStep >= 0) { event.preventDefault(); eraseAt(selectedStep); } return; }

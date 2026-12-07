@@ -73,7 +73,7 @@ Keyboard: **R I F K V , U E J D M C** select/audition the chromatic tones. Arrow
 
 ## Global capo
 
-The **Global capo** control rewrites pitched notation relative to a reference raised by 0–11 semitones. It preserves every existing sounding pitch, rhythm, and percussion event. Written semitones equal stored sounding semitones minus the capo, including octave carry. Palette input and the tuner use the same relative notation; entering a note adds the capo back before storing or auditioning it. Notes outside the supported sounding range are disabled in the palette.
+Click **capo 0** (or the current number) beside the score title to open a compact balloon. Choose 0–11 semitones manually or use **Find best**; Escape, moving focus away, or clicking outside dismisses it. The control rewrites pitched notation relative to the raised reference and preserves every existing sounding pitch, rhythm, and percussion event. Written semitones equal stored sounding semitones minus the capo, including octave carry. Palette input and the tuner use the same relative notation; entering a note adds the capo back before storing or auditioning it. Notes outside the supported sounding range are disabled in the palette.
 
 **Find best** scores all twelve settings across every pitched track. Each note attack earns **+2** if written as 一, 二, 三, 四 or 五; **+1** if written as 六; otherwise **0**. Note duration, rests, mute and solo do not change the result, and percussion is excluded. Ties retain the current capo when possible; otherwise the lowest setting wins. Empty scores retain their capo.
 
