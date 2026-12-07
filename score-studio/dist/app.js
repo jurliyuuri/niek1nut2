@@ -3,7 +3,24 @@ import { AudioEngine, frequencyFor } from './audio.js';
 
 const $ = selector => document.querySelector(selector);
 const STORAGE_KEY = 'niek1nut2.score.v1';
-const SHORTCUTS = ['a', 'w', 's', 'e', 'd', 'f', 't', 'g', 'y', 'h', 'u', 'j'];
+const SHORTCUTS = [
+
+/* Astra wrote the Halberstadt keyboard layout:
+ 一 犬 二 猫 三 混 叮 四 男 五 米 六
+ 'a', 'w', 's', 'e', 'd', 'f', 't', 'g', 'y', 'h', 'u', 'j'
+
+ But this is not applicable. We adopt the following layout: 
+一 二 三: r f v
+四 五 六: e d c
+
+犬 猫 混: i k ,
+叮 男 米: u j m
+
+which gives:
+*/
+
+'r', 'i', 'f', 'k', 'v', ',', 'u', 'e', 'j', 'd', 'm', 'c'
+];
 const VOICE_NAMES = { plucked: 'Plucked strings', soft: 'Soft keys', sine: 'Pure tone' };
 const engine = new AudioEngine();
 let project = createProject();
