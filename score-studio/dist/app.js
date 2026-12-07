@@ -53,7 +53,7 @@ function persist() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(project));
     storageAvailable = true;
   } catch { storageAvailable = false; }
-  $('#save-status').textContent = storageAvailable ? 'Saved on this device' : 'Use Save project to keep your work';
+  $('#save-status').textContent = storageAvailable ? '筆終於此機' : 'Use Save project to keep your work';
 }
 
 function stop(reset = false) {
@@ -253,7 +253,7 @@ function render({ scrollToStart = false } = {}) {
   $('#project-title').value = project.title;
   $('#score-title').textContent = project.title;
   $('#active-track-name').textContent = track().name;
-  $('#score-meta').textContent = `${project.bars} ${project.bars === 1 ? 'bar' : 'bars'} · 12-TET`;
+  $('#score-meta').textContent = `${project.bars} ${project.bars === 1 ? 'bar' : 'bars'} `;
   $('#tempo').value = project.tempo;
   $('#voice').value = track().voice;
   $('#track-volume').value = Math.round(track().volume * 100);
@@ -424,7 +424,7 @@ $('#show-unicode').onclick = () => {
   showUnicode = !showUnicode;
   document.body.classList.toggle('show-unicode', showUnicode);
   $('#show-unicode').setAttribute('aria-pressed', String(showUnicode));
-  $('#show-unicode').textContent = showUnicode ? 'Hide Unicode labels' : 'Show Unicode labels';
+  $('#show-unicode').textContent = showUnicode ? '無使中国字' : '目中国字';
   renderScore();
   updateTransport();
 };
