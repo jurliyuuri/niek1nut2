@@ -33,6 +33,8 @@ The tuner and Quick guide remain separate. The guide starts with the essentials;
 
 ## Notation and time
 
+Choose the master tuning with **声直** in the header. It applies to every instrument and is saved with the project.
+
 The twelve ascending chromatic pitch classes are:
 
 `一 犬 二 猫 三 混 叮 四 男 五 米 六`

@@ -427,10 +427,16 @@ h2 {
   font-size: .875rem
 }
 
-.tuning-section {
-  margin-top: 32px;
-  padding-top: 26px;
-  border-top: 1px solid #dae2d4
+#master-tuning-dialog {
+  max-width: 460px
+}
+
+#master-tuning-dialog .tuning-options {
+  margin-top: 0
+}
+
+#master-tuning-dialog .tuning-option {
+  padding: 16px
 }
 
 .tuning-options {
@@ -496,11 +502,6 @@ h2 {
   padding: 2px 4px;
   background: #f3f7ed;
   border-radius: 3px
-}
-
-.tuning-section>.tiny {
-  margin-top: 11px;
-  font-size: .75rem
 }
 
 .sound-section {
@@ -1543,6 +1544,7 @@ dialog a {
   }
 
   .tracks-section {
+    grid-column: 1/-1;
     margin: 0;
     min-width: 0
   }
@@ -1564,12 +1566,6 @@ dialog a {
     margin-top: 6px
   }
 
-  .tuning-section {
-    border: 0;
-    padding: 5px 0 0;
-    margin: 0
-  }
-
   .tuning-options {
     margin-top: 12px;
     gap: 6px
@@ -1577,10 +1573,6 @@ dialog a {
 
   .tuning-option {
     padding: 11px 7px
-  }
-
-  .tuning-section>.tiny {
-    display: none
   }
 
   .transport {

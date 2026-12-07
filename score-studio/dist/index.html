@@ -22,6 +22,7 @@
       </div>
       <div class="utility-actions" role="group" aria-label="Tools and help">
         <button id="tuner-button" class="quiet glyph" aria-haspopup="dialog">耳声与字</button>
+        <button id="master-tuning-button" class="quiet glyph" aria-haspopup="dialog" aria-controls="master-tuning-dialog">声直</button>
         <button id="guide-button" class="quiet" aria-haspopup="dialog" style="display: none">Quick guide</button>
       </div>
     </div>
@@ -33,11 +34,6 @@
       <p class="saved-status" id="save-status" role="status">筆終於此機</p>
       <section class="capo-section" aria-labelledby="capo-heading"><div class="section-title"><h2 id="capo-heading">Global capo</h2><button id="auto-capo" class="text-button">Find best</button></div><label class="sr-only" for="capo">Global capo in semitones</label><select id="capo" aria-describedby="capo-description capo-score"></select><p id="capo-score" class="tiny" role="status"></p><p class="tiny capo-reference"><span class="glyph">一</span><span id="capo-reference"></span></p></section>
       <section class="tracks-section"><div class="section-title"><h2>Instruments</h2><button id="add-track" class="icon-button" aria-label="Add instrument">+</button></div><div id="track-list"></div></section>
-      <section class="tuning-section"><h2 class="glyph">声直</h2><div class="tuning-options" role="group" aria-label="Tuning">
-        <button data-tuning="qing" class="tuning-option active" aria-pressed="true"><span class="radio-mark"></span><span><strong lang="ja" class="glyph">清値声直</strong><small><span class="glyph">{一}此撃2Ⅽ43於一ctu</span></small></span></button>
-        <button data-tuning="guqin" class="tuning-option" aria-pressed="false"><span class="radio-mark"></span><span><strong lang="ja" class="glyph">古琴声直</strong><small><span class="glyph">{一}此撃2Ⅽ44加3?%於一ctu</span> </small></span></button>
-      </div></section>
-
       <section class="sound-section"><h2 class="glyph">声質</h2><label class="sr-only" for="voice">声質</label><select id="voice"><option value="plucked">琴</option><option value="soft">Soft keys</option><option value="sine">Pure tone</option></select><label class="percussion-control"><input id="percussion" type="checkbox"> Percussion</label><label class="range-label" for="track-volume">Level <output id="track-volume-label">70%</output></label><input id="track-volume" type="range" min="0" max="100" value="70"></section>
       <div class="sidebar-foot"><span class="font-status" id="font-status">Loading notation font…</span><button class="text-button glyph" id="show-unicode" aria-pressed="false">目中国字</button></div>
     </aside>
@@ -100,6 +96,13 @@
       <div class="file-option"><div><h3>Project JSON</h3><p>Keep an editable backup of all notes and settings.</p></div><button id="save-button" class="quiet">Save JSON</button></div>
     </div>
     <p id="export-feedback" class="dialog-feedback" role="status"></p>
+  </dialog>
+  <dialog id="master-tuning-dialog" aria-labelledby="master-tuning-title">
+    <div class="dialog-heading"><h2 id="master-tuning-title" class="glyph">声直</h2><button id="close-master-tuning" class="icon-button" aria-label="Close master tuning">×</button></div>
+    <div class="tuning-options" role="group" aria-label="Tuning">
+      <button data-tuning="qing" class="tuning-option active" aria-pressed="true"><span class="radio-mark"></span><span><strong lang="ja" class="glyph">清値声直</strong><small><span class="glyph">{一}此撃2Ⅽ43於一ctu</span></small></span></button>
+      <button data-tuning="guqin" class="tuning-option" aria-pressed="false"><span class="radio-mark"></span><span><strong lang="ja" class="glyph">古琴声直</strong><small><span class="glyph">{一}此撃2Ⅽ44加3?%於一ctu</span> </small></span></button>
+    </div>
   </dialog>
   <dialog id="tuner-dialog" aria-labelledby="tuner-title">
     <div class="dialog-heading"><h2 id="tuner-title">Find a tone</h2><button id="close-tuner" class="icon-button" aria-label="Close tuner">×</button></div>

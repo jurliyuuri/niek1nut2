@@ -510,6 +510,8 @@ $('#master-volume').oninput = event => {
   engine.setVolume(Number(event.target.value) / 100);
 };
 $('#master-volume').onchange = event => commit(draft => { draft.masterVolume = Number(event.target.value) / 100; }, { stopPlayback: false });
+$('#master-tuning-button').onclick = () => $('#master-tuning-dialog').showModal();
+$('#close-master-tuning').onclick = () => $('#master-tuning-dialog').close();
 document.querySelectorAll('[data-tuning]').forEach(button => { button.onclick = () => commit(draft => { draft.tuning = button.dataset.tuning; }); });
 $('#octave').onchange = event => { octave = Number(event.target.value); renderPalette(); updateTool(); if (pitch !== null) audition({ pitch, octave }); };
 $('#stop-note').onclick = () => selectPitch(null);
