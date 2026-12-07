@@ -640,7 +640,7 @@ $('#show-unicode').onclick = () => {
 $('#guide-button').onclick = () => $('#guide').showModal();
 $('#reference-example').onclick = async () => {
   try {
-    const response = await fetch('./examples/wa-mind.json');
+    const response = await fetch('./examples/pai2hia1ket0aim2mua2.json');
     if (!response.ok) throw new Error('The example could not be loaded.');
     const imported = validateProject(await response.json());
     confirmAction('Open 我心常在汝?', 'Open the supplied 54-bar, four-part reference arrangement. Undo can restore this session. Sounds use the studio’s synthesized instruments.', () => {

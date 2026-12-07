@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { validateProject, resolveTrackNotes, totalSteps, tempoToBpm } from '../dist/project.js';
 
-const fixture = JSON.parse(await readFile(new URL('../dist/examples/wa-mind.json', import.meta.url), 'utf8'));
+const fixture = JSON.parse(await readFile(new URL('../dist/examples/pai2hia1ket0aim2mua2.json', import.meta.url), 'utf8'));
 
 test('the complete MuseScore reference fits the project model without lost notes or rests', () => {
   const project = validateProject(fixture);
