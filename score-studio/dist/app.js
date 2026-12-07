@@ -1,8 +1,10 @@
-import { GLYPHS, TUNINGS, createProject, emptyProject, validateProject, formatTime, STEPS_PER_BAR, MIN_TEMPO, MAX_TEMPO, stepSeconds, cyclesPerCtu, resolveTrackNotes, tempoToBpm } from './project.js';
+import { GLYPHS, TUNINGS, createProject, emptyProject, validateProject, formatTime, stepsPerBar, totalSteps, MAX_BARS, MAX_TRACKS, MIN_TEMPO, MAX_TEMPO, stepSeconds, cyclesPerCtu, resolveTrackNotes, tempoToBpm } from './project.js';
 import { AudioEngine, frequencyFor } from './audio.js';
+import { importABC, exportABC } from './abc.js';
+import { MicrophoneTuner, pitchForFrequency } from './tuner.js';
 
 const $ = selector => document.querySelector(selector);
-const STORAGE_KEY = 'niek1nut2.score.v2';
+const STORAGE_KEY = 'niek1nut2.score.v3';
 const LEGACY_STORAGE_KEY = 'niek1nut2.score.v1';
 const SHORTCUTS = [
 
@@ -28,7 +30,7 @@ let project = createProject();
 let storageAvailable = true;
 let loadMessage = '';
 try {
-  const saved = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
+  const saved = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem('niek1nut2.score.v2') ?? localStorage.getItem(LEGACY_STORAGE_KEY);
   if (saved) project = validateProject(JSON.parse(saved));
 } catch {
   storageAvailable = false;
@@ -46,6 +48,27 @@ let playRequest = 0;
 let showUnicode = false;
 let toastTimer;
 let confirmation;
+let pageStart = 0;
+let gridChoice = 1;
+let renderedCells = [];
+let highlightedCell;
+const tuner = new MicrophoneTuner();
+const tick = step => Math.round(step * 24) / 24;
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+function gridDivisor() {
+  let divisor = gridChoice;
+  const ticks = [stepsPerBar(project) * 24, ...project.tracks.flatMap(t => t.events.map(e => Math.round(e.step * 24)))];
+  for (const value of ticks) {
+    const required = 24 / gcd(24, value);
+    divisor = divisor * required / gcd(divisor, required);
+  }
+  return divisor;
+}
+const pageSize = () => Math.max(1, Math.min(16, Math.floor(1024 / (stepsPerBar(project) * gridDivisor()))));
+function cellAtStep(step) {
+  if (step < pageStart * stepsPerBar(project) || step >= Math.min(project.bars, pageStart + pageSize()) * stepsPerBar(project)) return null;
+  return renderedCells.findLast(cell => Number(cell.dataset.step) <= step + 1e-7);
+}
 const undoStack = [];
 const redoStack = [];
 const track = () => project.tracks.find(item => item.id === activeTrackId) || project.tracks[0];
@@ -96,14 +119,15 @@ function updateTransport() {
     ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>'
     : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 11 7-11 7Z"/></svg>';
   updateClock();
-  $('#position').textContent = `BAR ${String(Math.floor(currentStep / STEPS_PER_BAR) + 1).padStart(2, '0')} · BEAT ${Math.floor(currentStep % STEPS_PER_BAR / 2) + 1}`;
-  document.querySelectorAll('.note-cell.playing').forEach(cell => cell.classList.remove('playing'));
-  if (playing) $(`[data-step="${currentStep}"]`)?.classList.add('playing');
+  $('#position').textContent = `BAR ${String(Math.floor(currentStep / stepsPerBar(project)) + 1).padStart(2, '0')} · BEAT ${Math.floor(currentStep % stepsPerBar(project) / (8 / project.meter.denominator)) + 1}`;
+  const cell = playing ? cellAtStep(currentStep) : null;
+  if (cell !== highlightedCell) { highlightedCell?.classList.remove('playing'); cell?.classList.add('playing'); highlightedCell = cell; if (cell) scrollCellIntoView(cell); }
 }
 
 async function togglePlayback() {
   if (playing) { stop(); return; }
-  if (elapsedSeconds >= project.bars * STEPS_PER_BAR * stepSeconds(project.tempo)) { currentStep = 0; elapsedSeconds = 0; }
+  if (elapsedSeconds >= totalSteps(project) * stepSeconds(project.tempo)) { currentStep = 0; elapsedSeconds = 0; }
+  tuner.stop();
   const request = ++playRequest;
   playing = true;
   updateTransport();
@@ -113,19 +137,16 @@ async function togglePlayback() {
       onTime(seconds) {
         if (request !== playRequest) return;
         elapsedSeconds = seconds;
-        updateClock();
-      },
-      onStep(step) {
-        if (request !== playRequest) return;
-        currentStep = step;
+        currentStep = Math.min(seconds / stepSeconds(project.tempo), totalSteps(project) - 1 / 24);
+        const bar = Math.floor(currentStep / stepsPerBar(project));
+        if (bar < pageStart || bar >= pageStart + pageSize()) revealStep(currentStep);
         updateTransport();
-        if (step % STEPS_PER_BAR === 0) revealStep(step);
       },
       onEnd() {
         if (request !== playRequest) return;
         playing = false;
-        currentStep = project.bars * STEPS_PER_BAR - 1;
-        elapsedSeconds = project.bars * STEPS_PER_BAR * stepSeconds(project.tempo);
+        currentStep = totalSteps(project) - 1 / gridDivisor();
+        elapsedSeconds = totalSteps(project) * stepSeconds(project.tempo);
         updateTransport();
       },
     });
@@ -158,11 +179,13 @@ function commit(change, { scrollToStart = false, stopPlayback = true } = {}) {
 
 function reconcile(musicalPosition = currentStep) {
   if (!project.tracks.some(item => item.id === activeTrackId)) activeTrackId = project.tracks[0].id;
-  const totalSteps = project.bars * STEPS_PER_BAR;
-  const position = Math.min(musicalPosition, totalSteps);
-  currentStep = Math.min(Math.floor(position), totalSteps - 1);
+  const length = totalSteps(project);
+  const position = Math.min(musicalPosition, length);
+  currentStep = Math.min(position, length - 1 / 24);
   elapsedSeconds = position * stepSeconds(project.tempo);
-  selectedStep = Math.min(selectedStep, totalSteps - 1);
+  const divisor = gridDivisor();
+  selectedStep = selectedStep < 0 ? -1 : tick(Math.min(Math.floor((selectedStep + 1e-7) * divisor) / divisor, length - 1 / divisor));
+  pageStart = Math.min(pageStart, Math.max(0, project.bars - pageSize()));
 }
 
 function history(backward) {
@@ -218,24 +241,30 @@ function renderTracks() {
     row.append(main, controls);
     list.append(row);
   });
-  $('#add-track').disabled = project.tracks.length >= 4;
+  $('#add-track').disabled = project.tracks.length >= MAX_TRACKS;
 }
 
 function renderScore() {
   const score = $('#score');
   score.replaceChildren();
-  const notes = resolveTrackNotes(track(), project.bars * STEPS_PER_BAR);
-  for (let bar = 0; bar < project.bars; bar += 1) {
+  score.classList.toggle('deep-register', project.tracks.some(t => t.events.some(event => Math.abs(event.octave) > 2)));
+  const notes = resolveTrackNotes(track(), totalSteps(project));
+  const divisor = gridDivisor();
+  const barLength = stepsPerBar(project);
+  const pageEnd = Math.min(project.bars, pageStart + pageSize());
+  const events = new Map(track().events.map(event => [Math.round(event.step * 24), event]));
+  for (let bar = pageStart; bar < pageEnd; bar += 1) {
     const column = element('div', 'bar');
     column.append(element('div', 'bar-label', String(bar + 1).padStart(2, '0')));
-    for (let offset = 0; offset < STEPS_PER_BAR; offset += 1) {
-      const step = bar * STEPS_PER_BAR + offset;
-      const event = track().events.find(item => item.step === step);
+    for (let cellIndex = 0; cellIndex < Math.round(barLength * divisor); cellIndex += 1) {
+      const offset = cellIndex / divisor;
+      const step = tick(bar * barLength + offset);
+      const event = events.get(Math.round(step * 24));
       const note = notes.find(n => n.step <= step && n.step + n.duration > step);
       const cell = element('button', `note-cell${step === selectedStep ? ' selected' : ''}`);
       cell.dataset.step = step;
-      cell.tabIndex = step === Math.max(0, selectedStep) ? 0 : -1;
-      const beat = offset / 2 + 1;
+      cell.tabIndex = step === (selectedStep >= pageStart * barLength && selectedStep < pageEnd * barLength ? selectedStep : pageStart * barLength) ? 0 : -1;
+      const beat = Number((offset / (8 / project.meter.denominator) + 1).toFixed(3));
       const sound = event?.type === 'stop' ? '止, stop sound' : note ? `${event ? '' : 'continue '}${notation(note)}, ${frequencyLabel(note)}` : 'silent';
       const label = `Bar ${bar + 1}, beat ${beat}: ${sound}`;
       cell.setAttribute('aria-label', label);
@@ -245,13 +274,13 @@ function renderScore() {
         cell.append(element('span', 'glyph', '止'));
         if (showUnicode) cell.append(element('span', 'unicode-label', '止'));
       } else if (event?.type === 'note') {
-        const symbol = element('span', `note-symbol${note.octave ? ' with-prefix' : ''}${Math.abs(note.octave) === 2 ? ' double-prefix' : ''}`);
+        const symbol = element('span', `note-symbol${note.octave ? ' with-prefix' : ''}${Math.abs(note.octave) >= 2 ? ' double-prefix' : ''}`);
         if (note.octave) symbol.append(element('span', 'glyph octave-prefix', prefix(note.octave)));
         symbol.append(element('span', 'glyph', GLYPHS[note.pitch]));
         cell.append(symbol);
         if (showUnicode) cell.append(element('span', 'unicode-label', notation(note)));
       }
-      if (offset % 2 === 0) cell.append(element('span', 'beat-number', String(offset / 2 + 1)));
+      if (Number.isInteger(offset / (8 / project.meter.denominator))) cell.append(element('span', 'beat-number', String(beat)));
       cell.addEventListener('click', () => writeAt(step));
       cell.addEventListener('contextmenu', event => { event.preventDefault(); eraseAt(step); });
       cell.addEventListener('focus', () => { selectedStep = step; markSelection(); });
@@ -259,9 +288,16 @@ function renderScore() {
     }
     score.append(column);
   }
+  renderedCells = [...score.querySelectorAll('.note-cell')];
+  highlightedCell = undefined;
+  $('#previous-bars').disabled = pageStart === 0;
+  $('#next-bars').disabled = pageEnd >= project.bars;
+  $('#page-label').textContent = `${pageStart + 1}–${pageEnd}`;
+  $('.page-controls').hidden = project.bars <= pageSize();
+  $('#grid-resolution').title = `${divisor * 2} cells per quarter note; imported rhythms remain visible.`;
   $('#note-count').textContent = `${track().events.filter(event => event.type === 'note').length} notes`;
   $('#bar-count').textContent = `${project.bars} ${project.bars === 1 ? 'bar' : 'bars'}`;
-  $('#add-bar').disabled = project.bars >= 16;
+  $('#add-bar').disabled = project.bars >= MAX_BARS;
   $('#remove-bar').disabled = project.bars <= 1;
   updateTool();
 }
@@ -296,13 +332,16 @@ function renderPalette() {
 
 function render({ scrollToStart = false } = {}) {
   const scroll = $('#paper-viewport').scrollLeft;
+  if (scrollToStart) pageStart = 0;
   $('#project-title').value = project.title;
   $('#score-title').textContent = project.title;
   $('#active-track-name').textContent = track().name;
   $('#score-meta').textContent = `${project.bars} ${project.bars === 1 ? 'bar' : 'bars'} `;
   if (document.activeElement !== $('#tempo')) $('#tempo').value = Number(project.tempo.toFixed(6));
   $('#tempo').title = `${tempoToBpm(project.tempo).toFixed(5)} quarter notes per minute`;
+  $('#meter').textContent = `${project.meter.numerator} / ${project.meter.denominator}`;
   $('#voice').value = track().voice;
+  $('#percussion').checked = Boolean(track().percussion);
   $('#track-volume').value = Math.round(track().volume * 100);
   $('#track-volume-label').textContent = `${Math.round(track().volume * 100)}%`;
   $('#master-volume').value = Math.round(project.masterVolume * 100);
@@ -325,18 +364,30 @@ function render({ scrollToStart = false } = {}) {
 }
 
 function revealStep(step) {
-  const cell = $(`[data-step="${step}"]`);
+  const bar = Math.floor(step / stepsPerBar(project));
+  if (bar < pageStart || bar >= pageStart + pageSize()) {
+    pageStart = Math.floor(bar / pageSize()) * pageSize();
+    renderScore();
+    updateTransport();
+  }
+  const cell = cellAtStep(step);
   if (!cell) return;
+  scrollCellIntoView(cell);
+}
+
+function scrollCellIntoView(cell) {
   const viewport = $('#paper-viewport');
   const bounds = viewport.getBoundingClientRect();
   const rect = cell.getBoundingClientRect();
   if (rect.left < bounds.left + 12) viewport.scrollLeft -= bounds.left + 12 - rect.left;
   else if (rect.right > bounds.right - 12) viewport.scrollLeft += rect.right - bounds.right + 12;
+  if (rect.top < bounds.top + 12) viewport.scrollTop -= bounds.top + 12 - rect.top;
+  else if (rect.bottom > bounds.bottom - 12) viewport.scrollTop += rect.bottom - bounds.bottom + 12;
 }
 
 function audition(note) {
   engine.setVolume(project.masterVolume);
-  engine.preview(note, { tuning: project.tuning, voice: track().voice, volume: track().volume }).catch(error => toast(`Audio could not start: ${error.message}`));
+  engine.preview(note, { tuning: project.tuning, voice: track().voice, volume: track().volume, percussion: track().percussion }).catch(error => toast(`Audio could not start: ${error.message}`));
 }
 
 function selectPitch(index) {
@@ -358,7 +409,7 @@ function writeAt(step) {
     target.events.push(event);
   });
   markSelection();
-  $(`[data-step="${step}"]`)?.focus({ preventScroll: true });
+  $(`[data-step="${selectedStep}"]`)?.focus({ preventScroll: true });
   if (event.type === 'note') audition(event);
 }
 
@@ -369,7 +420,7 @@ function eraseAt(step) {
     target.events = target.events.filter(event => event.step !== step);
   });
   markSelection();
-  $(`[data-step="${step}"]`)?.focus({ preventScroll: true });
+  $(`[data-step="${selectedStep}"]`)?.focus({ preventScroll: true });
 }
 
 function updateTool() {
@@ -411,6 +462,10 @@ $('#tempo').onchange = event => {
   event.target.value = Number(project.tempo.toFixed(6));
 };
 $('#project-title').onchange = event => commit(draft => { draft.title = event.target.value.trim() || 'Untitled score'; });
+$('#percussion').onchange = event => commit(draft => { draft.tracks.find(t => t.id === activeTrackId).percussion = event.target.checked; });
+$('#grid-resolution').onchange = event => { gridChoice = Number(event.target.value); selectedStep = -1; render(); };
+$('#previous-bars').onclick = () => { pageStart = Math.max(0, pageStart - pageSize()); render(); $('#paper-viewport').scrollLeft = $('#paper-viewport').scrollWidth; };
+$('#next-bars').onclick = () => { pageStart += pageSize(); render(); $('#paper-viewport').scrollLeft = $('#paper-viewport').scrollWidth; };
 $('#voice').onchange = event => commit(draft => { draft.tracks.find(t => t.id === activeTrackId).voice = event.target.value; });
 $('#track-volume').oninput = event => { $('#track-volume-label').textContent = `${event.target.value}%`; };
 $('#track-volume').onchange = event => commit(draft => { draft.tracks.find(t => t.id === activeTrackId).volume = Number(event.target.value) / 100; });
@@ -426,20 +481,20 @@ $('#erase-tool').onclick = () => { tool = 'erase'; updateTool(); };
 $('#undo').onclick = () => history(true);
 $('#redo').onclick = () => history(false);
 $('#add-track').onclick = () => {
-  if (project.tracks.length >= 4) return;
+  if (project.tracks.length >= MAX_TRACKS) return;
   const id = `track-${Date.now()}`;
   commit(draft => { draft.tracks.push({ id, name: `Instrument ${draft.tracks.length + 1}`, voice: 'plucked', volume: 0.6, muted: false, solo: false, events: [] }); });
   activeTrackId = id;
   render();
 };
-$('#add-bar').onclick = () => commit(draft => { if (draft.bars < 16) draft.bars += 1; });
+$('#add-bar').onclick = () => commit(draft => { if (draft.bars < MAX_BARS) draft.bars += 1; });
 $('#remove-bar').onclick = () => {
   if (project.bars <= 1) return;
   const remove = () => commit(draft => {
     draft.bars -= 1;
-    draft.tracks.forEach(item => { item.events = item.events.filter(event => event.step < draft.bars * STEPS_PER_BAR); });
+    draft.tracks.forEach(item => { item.events = item.events.filter(event => event.step < totalSteps(draft)); });
   });
-  const hasNotes = project.tracks.some(item => item.events.some(event => event.step >= (project.bars - 1) * STEPS_PER_BAR) || resolveTrackNotes(item, project.bars * STEPS_PER_BAR).some(note => note.step + note.duration > (project.bars - 1) * STEPS_PER_BAR));
+  const hasNotes = project.tracks.some(item => item.events.some(event => event.step >= (project.bars - 1) * stepsPerBar(project)) || resolveTrackNotes(item, totalSteps(project)).some(note => note.step + note.duration > (project.bars - 1) * stepsPerBar(project)));
   if (hasNotes) confirmAction('Remove the last bar?', 'Notes in the last bar will be removed or shortened. You can restore them with Undo.', remove, 'Remove bar');
   else remove();
 };
@@ -483,6 +538,97 @@ $('#export-button').onclick = async () => {
   } catch (error) { toast(`Could not export audio: ${error.message}`); }
   finally { button.disabled = false; button.innerHTML = originalLabel; }
 };
+
+function abcFeedback(message, warnings = []) {
+  $('#abc-feedback').textContent = message;
+  $('#abc-warnings').replaceChildren(...warnings.map(warning => element('li', '', warning)));
+}
+$('#abc-button').onclick = () => { abcFeedback(''); $('#abc-dialog').showModal(); };
+$('#close-abc').onclick = () => $('#abc-dialog').close();
+$('#abc-open-file').onclick = () => { $('#abc-file').value = ''; $('#abc-file').click(); };
+$('#abc-file').onchange = async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    if (file.size > 1024 * 1024) throw new Error('Choose an ABC file smaller than 1 MB.');
+    $('#abc-source').value = await file.text();
+    abcFeedback(`${file.name} is ready to import.`);
+  } catch (error) { abcFeedback(error.message); }
+};
+$('#abc-example').onclick = async () => {
+  try {
+    const response = await fetch('./examples/jamata.abc');
+    if (!response.ok) throw new Error('The example could not be loaded.');
+    $('#abc-source').value = await response.text();
+    abcFeedback('jamata is ready to import: three parts, sixteen bars.');
+  } catch (error) { abcFeedback(error.message); }
+};
+$('#abc-import').onclick = () => {
+  try {
+    const { project: imported, warnings } = importABC($('#abc-source').value, { tuning: project.tuning });
+    abcFeedback(`${imported.title} · ${imported.bars} bars · ${imported.tracks.length} parts`, warnings);
+    confirmAction('Import this ABC score?', `“${imported.title}” will replace the current session. Undo can restore it. ${warnings.length ? 'Review the conversion notes in the ABC window.' : ''}`, () => {
+      commit(draft => Object.assign(draft, imported), { scrollToStart: true });
+      elapsedSeconds = 0;
+      currentStep = 0;
+      selectedStep = -1;
+      render({ scrollToStart: true });
+      toast('ABC score imported.');
+      if (!warnings.length) $('#abc-dialog').close();
+    }, 'Import score');
+  } catch (error) { abcFeedback(`Could not import: ${error.message}`); }
+};
+$('#abc-export').onclick = () => {
+  try {
+    download(new Blob([exportABC(project)], { type: 'text/vnd.abc;charset=utf-8' }), 'abc');
+    abcFeedback('ABC exported. Exact tuning and ctu tempo are retained for this app; other players use standard pitches and may round the tempo.');
+  } catch (error) { abcFeedback(`Could not export: ${error.message}`); }
+};
+
+function clearTunerReading() {
+  $('#tuner-prefix').textContent = '';
+  $('#tuner-note').textContent = '·';
+  $('#tuner-unicode').textContent = '';
+  $('#tuner-detail').textContent = 'Play or sing one steady note.';
+  $('#tuner-needle').style.opacity = '0';
+  $('.tuner-meter').setAttribute('aria-valuenow', '0');
+}
+$('#tuner-button').onclick = () => {
+  stop();
+  clearTunerReading();
+  $('#tuner-tuning').textContent = TUNINGS[project.tuning].name;
+  $('#tuner-dialog').showModal();
+};
+$('#close-tuner').onclick = () => $('#tuner-dialog').close();
+$('#tuner-dialog').addEventListener('close', () => tuner.stop());
+$('#tuner-dialog').addEventListener('cancel', () => tuner.stop());
+$('#tuner-stop').onclick = () => tuner.stop();
+$('#tuner-start').onclick = () => {
+  stop();
+  tuner.start({
+    onPitch(detected) {
+      const tone = detected && pitchForFrequency(detected.frequency, project.tuning);
+      if (!tone) { clearTunerReading(); return; }
+      const text = notation(tone);
+      $('#tuner-prefix').textContent = prefix(tone.octave);
+      $('#tuner-note').textContent = GLYPHS[tone.pitch];
+      $('#tuner-unicode').textContent = text;
+      $('#tuner-detail').textContent = `${Math.abs(tone.cents) < 5 ? 'In tune' : `${Math.abs(tone.cents).toFixed(0)} cents ${tone.cents > 0 ? 'high' : 'low'}`} · ${cyclesPerCtu(tone.frequency).toFixed(2)} / ctu (${tone.frequency.toFixed(2)} Hz)`;
+      $('#tuner-needle').style.left = `${50 + Math.max(-50, Math.min(50, tone.cents))}%`;
+      $('#tuner-needle').style.opacity = '1';
+      $('.tuner-meter').setAttribute('aria-valuenow', String(Math.round(tone.cents)));
+      $('.tuner-meter').setAttribute('aria-valuetext', `${text}, ${tone.cents.toFixed(0)} cents`);
+    },
+    onStatus(status) {
+      const active = status === 'requesting' || status === 'listening';
+      $('#tuner-start').disabled = active;
+      $('#tuner-stop').disabled = !active;
+      $('#tuner-status').textContent = status === 'requesting' ? 'Waiting for microphone access…' : status === 'listening' ? 'Listening. Play one note at a time.' : 'Microphone off.';
+      if (!active) clearTunerReading();
+    },
+    onError(error) { $('#tuner-status').textContent = error.message; },
+  });
+};
 $('#show-unicode').onclick = () => {
   showUnicode = !showUnicode;
   document.body.classList.toggle('show-unicode', showUnicode);
@@ -492,6 +638,20 @@ $('#show-unicode').onclick = () => {
   updateTransport();
 };
 $('#guide-button').onclick = () => $('#guide').showModal();
+$('#reference-example').onclick = async () => {
+  try {
+    const response = await fetch('./examples/wa-mind.json');
+    if (!response.ok) throw new Error('The example could not be loaded.');
+    const imported = validateProject(await response.json());
+    confirmAction('Open 我心常在汝?', 'Open the supplied 54-bar, four-part reference arrangement. Undo can restore this session. Sounds use the studio’s synthesized instruments.', () => {
+      commit(draft => Object.assign(draft, imported), { scrollToStart: true });
+      currentStep = 0; elapsedSeconds = 0; selectedStep = -1;
+      render({ scrollToStart: true });
+      $('#guide').close();
+      toast('Reference score opened.');
+    }, 'Open score');
+  } catch (error) { toast(error.message); }
+};
 $('#close-guide').onclick = () => $('#guide').close();
 $('#cancel-confirm').onclick = () => { confirmation = undefined; $('#confirm-dialog').close(); };
 $('#accept-confirm').onclick = () => { const action = confirmation; confirmation = undefined; $('#confirm-dialog').close(); action?.(); };
@@ -509,18 +669,19 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Backspace' || event.key === 'Delete') { if (selectedStep >= 0) { event.preventDefault(); eraseAt(selectedStep); } return; }
   const keyIndex = SHORTCUTS.indexOf(event.key.toLowerCase());
   if (keyIndex >= 0) { event.preventDefault(); if (!event.repeat) selectPitch(keyIndex); return; }
-  const moves = { ArrowDown: 1, ArrowUp: -1, ArrowLeft: STEPS_PER_BAR, ArrowRight: -STEPS_PER_BAR };
+  const increment = 1 / gridDivisor();
+  const moves = { ArrowDown: increment, ArrowUp: -increment, ArrowLeft: stepsPerBar(project), ArrowRight: -stepsPerBar(project) };
   if (Object.hasOwn(moves, event.key)) {
     event.preventDefault();
-    selectedStep = Math.max(0, Math.min(project.bars * STEPS_PER_BAR - 1, Math.max(0, selectedStep) + moves[event.key]));
+    selectedStep = tick(Math.max(0, Math.min(totalSteps(project) - increment, Math.max(0, selectedStep) + moves[event.key])));
     markSelection();
     revealStep(selectedStep);
     $(`[data-step="${selectedStep}"]`)?.focus({ preventScroll: true });
   }
 });
 
-document.addEventListener('visibilitychange', () => { if (document.hidden && playing) stop(); });
-window.addEventListener('pagehide', () => engine.stop());
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (playing) stop(); tuner.stop(); } });
+window.addEventListener('pagehide', () => { engine.stop(); tuner.stop(); });
 document.fonts.load('24px Linzklar', `${GLYPHS.join('')}下上止`).then(faces => {
   $('#font-status').textContent = faces.length ? 'Linzklar Rounded · loaded' : 'Notation font unavailable';
   if (!faces.length) toast('The notation font could not load. Unicode characters are shown.');

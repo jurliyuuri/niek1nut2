@@ -1,0 +1,134 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { importABC, exportABC } from '../dist/abc.js';
+import { createProject, validateProject, resolveTrackNotes, totalSteps, bpmToTempo, tempoToBpm } from '../dist/project.js';
+
+function abc(body, fields = '') {
+  return `X:1\nT:Test song\nM:4/4\nL:1/8\nQ:1/4=120\n${fields}K:C\n${body}\n`;
+}
+function notes(project) {
+  return project.tracks.map(track => resolveTrackNotes(track, totalSteps(project)));
+}
+function midiNotes(project) {
+  return notes(project).flatMap((track, voice) => track.map(note => ({ voice, step: note.step, duration: note.duration, midi: 62 + note.pitch + note.octave * 12 })));
+}
+
+test('the supplied jamata imports all three separated voices, 158 notes, sixteen bars and 240 BPM', async () => {
+  const text = await readFile(new URL('../dist/examples/jamata.abc', import.meta.url), 'utf8');
+  const { project, warnings } = importABC(text);
+  assert.equal(project.title, 'jamata');
+  assert.equal(project.tracks.length, 3);
+  assert.equal(project.bars, 16);
+  assert.equal(tempoToBpm(project.tempo), 240);
+  assert.deepEqual(notes(project).map(track => track.length), [45, 96, 17]);
+  assert.deepEqual(project.tracks.map(track => track.midiProgram), [25, 12, 74]);
+  assert.deepEqual(midiNotes(project)[0], { voice: 0, step: 2, duration: 4, midi: 60 });
+  assert.ok(warnings.some(warning => warning.includes('Accents')));
+  assert.deepEqual(midiNotes(importABC(exportABC(project)).project), midiNotes(project));
+});
+
+test('D4 maps to 一, with chromatic accidentals, octaves, key signatures and rests', () => {
+  const source = abc('D ^D E =F F, d z2 |').replace('K:C', 'K:G');
+  const { project } = importABC(source, { tuning: 'guqin' });
+  assert.equal(project.tuning, 'guqin');
+  assert.deepEqual(midiNotes(project).map(note => note.midi), [62, 63, 64, 65, 54, 74]);
+  assert.deepEqual(project.tracks[0].events.at(-1), { step: 6, type: 'stop' });
+});
+
+test('ties make one long tone and repeated sections and alternate endings unfold', () => {
+  const { project } = importABC(abc('|: D2-D2 |1 E4 :|2 F4 |'));
+  assert.deepEqual(midiNotes(project).map(({ step, duration, midi }) => [step, duration, midi]), [[0, 4, 62], [4, 4, 64], [8, 4, 62], [12, 4, 65]]);
+});
+
+test('overlapping chord tones become parallel tracks without losing onset or length', () => {
+  const { project } = importABC(abc('[CEG]4 D2 z2 |'));
+  assert.equal(project.tracks.length, 3);
+  assert.deepEqual(midiNotes(project), [
+    { voice: 0, step: 0, duration: 4, midi: 60 },
+    { voice: 0, step: 4, duration: 2, midi: 62 },
+    { voice: 1, step: 0, duration: 4, midi: 64 },
+    { voice: 2, step: 0, duration: 4, midi: 67 },
+  ]);
+});
+
+test('triplets and dotted or broken rhythms keep precise timing through ABC round trips', () => {
+  const { project } = importABC(abc('(3DEF G>A B/2c/2 d2 |'));
+  assert.deepEqual(midiNotes(project).slice(0, 5).map(({ step, duration }) => [Math.round(step * 24), Math.round(duration * 24)]), [[0, 16], [16, 16], [32, 16], [48, 36], [84, 12]]);
+  assert.deepEqual(midiNotes(importABC(exportABC(project)).project), midiNotes(project));
+});
+
+test('compound meter and decimal tempo are converted to quarter-note BPM', () => {
+  const source = abc('D6 |').replace('M:4/4', 'M:6/8').replace('Q:1/4=120', 'Q:3/8=80.25');
+  const { project } = importABC(source);
+  assert.deepEqual(project.meter, { numerator: 6, denominator: 8 });
+  assert.equal(project.bars, 1);
+  assert.equal(project.tempo, bpmToTempo(120.375));
+  assert.equal(notes(project)[0][0].duration, 6);
+});
+
+test('triplets followed by broken rhythm preserve the following ordinary notes and stop', () => {
+  const original = importABC('X:1\nM:4/4\nL:1/8\nK:C\n(3DEF G>A z4|').project;
+  assert.deepEqual(original.tracks[0].events.map(event => event.step), [0, 2 / 3, 4 / 3, 2, 3.5, 4]);
+  assert.deepEqual(importABC(exportABC(original)).project.tracks[0].events, original.tracks[0].events);
+});
+
+test('long fractional passages do not accumulate abcjs rounding drift', () => {
+  const project = createProject();
+  project.bars = 128;
+  project.tracks = project.tracks.slice(0, 1);
+  project.tracks[0].events = Array.from({ length: 2400 }, (_, i) => ({ step: i / 24, type: 'note', pitch: i % 12, octave: 0 }));
+  const imported = importABC(exportABC(project)).project;
+  assert.deepEqual(imported.tracks[0].events, project.tracks[0].events);
+});
+
+test('authored stops and long notes round trip alongside exact tuning, tempo and voice settings', () => {
+  const project = createProject();
+  project.tuning = 'guqin';
+  project.tempo = 5;
+  project.tracks[0].events = [{ step: 0, type: 'note', pitch: 1, octave: -3 }, { step: 1 / 3, type: 'stop' }, { step: 1, type: 'note', pitch: 11, octave: 4 }, { step: 21, type: 'stop' }];
+  project.tracks[1].events = [];
+  project.tracks[0].muted = true;
+  project.tracks[1].solo = true;
+  const result = importABC(exportABC(project));
+  assert.deepEqual(result.project, validateProject(project));
+  assert.deepEqual(result.warnings, []);
+});
+
+test('a changed ABC body cannot be overridden by stale app metadata', () => {
+  const original = importABC(abc('D8 |')).project;
+  original.tempo = 5;
+  original.tuning = 'guqin';
+  const edited = exportABC(original).replace('=D8', '=E8').replace('Q:1/4=185', 'Q:1/4=100');
+  const result = importABC(edited);
+  assert.equal(result.project.tempo, bpmToTempo(100));
+  assert.equal(result.project.tuning, 'qing');
+  assert.equal(notes(result.project)[0][0].pitch, 2);
+  assert.ok(result.warnings.some(warning => warning.includes('changed')));
+});
+
+test('silence-only tracks and ending rests keep their durations', () => {
+  const result = importABC(abc('V:1\nz8 |\nV:2\nD2 z6 |'));
+  assert.equal(result.project.tracks.length, 2);
+  assert.equal(notes(result.project)[0].length, 0);
+  assert.equal(notes(result.project)[1][0].duration, 2);
+  assert.deepEqual(midiNotes(importABC(exportABC(result.project)).project), midiNotes(result.project));
+});
+
+test('percussion and pitched voices retain separate MIDI semantics on export', () => {
+  const project = createProject();
+  project.tracks[0].percussion = true;
+  project.tracks[0].midiProgram = 0;
+  project.tracks[1].midiProgram = 74;
+  const plain = exportABC(project).split('\n').filter(line => !line.startsWith('% niek1nut2: ')).join('\n');
+  const result = importABC(plain).project;
+  assert.equal(result.tracks[0].percussion, true);
+  assert.equal(result.tracks[1].percussion, false);
+  assert.equal(result.tracks[1].midiProgram, 74);
+  assert.deepEqual(midiNotes(result), midiNotes(project));
+});
+
+test('unsupported changes, microtones, unsupported tuplets and malformed files fail clearly', () => {
+  for (const source of ['', 'not music', abc('D4 [Q:1/4=180] E4 |'), abc('D4 [M:3/4] E4 |'), abc('^/D8 |'), abc('(5ABCDE F3 |'), abc('D8 |') + '\nX:2\nK:C\nE8 |', abc('D8 @ |')])
+    assert.throws(() => importABC(source), /ABC:/);
+});

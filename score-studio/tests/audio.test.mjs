@@ -494,3 +494,105 @@ test('legacy WAV export renders one score pass and writes interleaved stereo PCM
   assert.deepEqual(Array.from({ length: 8 }, (_, index) => view.getInt16(44 + index * 2, true)),
     [16384, -16384, -16384, 16384, 32767, -32768, -32768, 32767]);
 });
+
+test('fractional eighth positions play and export at their exact triplet and dotted boundaries', async t => {
+  const browser = browserAudio(t);
+  const engine = browser.engine();
+  const project = ctuScore({ version: 3, meter: { numerator: 3, denominator: 4 }, tracks: [{ voice: 'sine', events: [
+    { step: 0, type: 'note', pitch: 0, octave: 0 },
+    { step: 1 / 3, type: 'note', pitch: 2, octave: 0 },
+    { step: 0.5, type: 'note', pitch: 4, octave: 0 },
+    { step: 1.25, type: 'stop' },
+  ] }] });
+  await engine.start(project);
+  const live = browser.contexts[0].oscillators;
+  assert.equal(live.length, 3, 'fractional onsets inside the lookahead all sound');
+  for (const [index, step] of [0, 1 / 3, 0.5].entries()) {
+    closeTo(live[index].startedAt, 0.055 + step * 0.16186, 'fractional live onset');
+  }
+  closeTo(live[0].stops[0], live[1].startedAt, 'triplet note ends at next onset');
+  closeTo(live[1].stops[0], live[2].startedAt, 'next onset gates exactly');
+  closeTo(live[2].stops[0], 0.055 + 1.25 * 0.16186, 'fractional stop boundary');
+  await engine.exportWav(project);
+  const offline = browser.offlineContexts[0];
+  assert.equal(offline.length, Math.ceil(6 * 0.16186 * 44100));
+  for (const [index, step] of [0, 1 / 3, 0.5].entries()) {
+    closeTo(offline.oscillators[index].startedAt, step * 0.16186, 'same fractional exported onset');
+  }
+});
+
+test('resuming at a fractional onset does not duplicate it and fromStep retains fractions', async t => {
+  const browser = browserAudio(t);
+  const engine = browser.engine();
+  const project = ctuScore({ version: 3, meter: { numerator: 4, denominator: 4 }, tracks: [{ voice: 'sine', events: [
+    { step: 0, type: 'note', pitch: 0, octave: 0 },
+    { step: 1 / 3, type: 'note', pitch: 4, octave: 0 },
+    { step: 2, type: 'stop' },
+  ] }] });
+  await engine.start(project, { fromStep: 1 / 3 });
+  const context = browser.contexts[0];
+  assert.equal(context.oscillators.length, 1);
+  assert.equal(context.oscillators[0].frequency.value, frequencyFor(4));
+  closeTo(engine.positionSeconds, 0.16186 / 3, 'fractional starting position');
+  closeTo(context.oscillators[0].stops[0] - context.oscillators[0].startedAt, (2 - 1 / 3) * 0.16186, 'remaining gate');
+});
+
+test('a fractional-length bar loops and ends at its actual meter boundary', async t => {
+  const browser = browserAudio(t);
+  const engine = browser.engine();
+  const project = ctuScore({ version: 3, meter: { numerator: 1, denominator: 16 }, loop: true });
+  await engine.start(project);
+  const [first, second] = browser.contexts[0].oscillators;
+  assert.ok(second, 'a new loop can start before the next whole eighth');
+  closeTo(second.startedAt - first.startedAt, 0.5 * 0.16186, 'one-sixteenth bar duration');
+  closeTo(first.stops[0], second.startedAt, 'gates end at fractional bar boundary');
+  browser.advanceTo(0.16);
+  closeTo(engine.positionSeconds, 0.16 - 0.055 - 0.5 * 0.16186, 'loop clock wraps correctly');
+  engine.stop();
+  let ended = 0;
+  await engine.start({ ...project, loop: false }, { onEnd: () => ended++ });
+  browser.advanceTo(0.31);
+  assert.equal(ended, 1);
+  closeTo(engine.positionSeconds, 0.5 * 0.16186, 'non-looping end follows meter');
+});
+
+test('a delayed scheduler starts only the remaining part of a missed sustained note', async t => {
+  const browser = browserAudio(t);
+  const engine = browser.engine();
+  await engine.start(ctuScore({ tracks: [{ voice: 'sine', events: [
+    { step: 0, type: 'stop' },
+    { step: 1, type: 'note', pitch: 4, octave: 0 },
+    { step: 4, type: 'stop' },
+  ] }] }));
+  assert.equal(browser.contexts[0].oscillators.length, 0);
+  browser.advanceTo(0.5);
+  const oscillator = browser.contexts[0].oscillators[0];
+  assert.equal(oscillator.startedAt, 0.5);
+  closeTo(oscillator.stops[0], 0.055 + 4 * 0.16186, 'late scheduling preserves original stop');
+});
+
+test('percussion uses short untuned drum sounds in live playback, preview and WAV export', async t => {
+  const browser = browserAudio(t);
+  const engine = browser.engine();
+  const project = ctuScore({ version: 3, meter: { numerator: 4, denominator: 4 }, tracks: [{ voice: 'sine', percussion: true, midiProgram: 0, events: [
+    { step: 0, type: 'note', pitch: 1, octave: 0 },
+    { step: 1, type: 'stop' },
+    { step: 2, type: 'note', pitch: 2, octave: 0 },
+  ] }] });
+  await engine.start(project);
+  const live = browser.contexts[0].oscillators;
+  assert.equal(live.length, 2, 'drum has two decaying partials');
+  assert.notEqual(live[0].frequency.value, frequencyFor(1));
+  closeTo(live[0].stops[0] - live[0].startedAt, 0.16186, 'early stop truncates drum');
+  await engine.exportWav(project);
+  const rendered = browser.offlineContexts[0].oscillators;
+  assert.equal(rendered.length, 4);
+  assert.equal(rendered[0].frequency.value, live[0].frequency.value);
+  closeTo(rendered[2].stops[0] - rendered[2].startedAt, 0.28, 'low conga decays without sustaining through blank cells');
+  engine.stop();
+  const previousCount = live.length;
+  await engine.start(project, { fromStep: 3 });
+  assert.equal(live.length, previousCount, 'resume does not repeat an earlier drum hit');
+  await engine.preview({ pitch: 0, octave: 0 }, { percussion: true });
+  assert.equal(live.length, previousCount + 2);
+});

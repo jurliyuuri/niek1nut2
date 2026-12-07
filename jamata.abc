@@ -1,0 +1,28 @@
+X:1
+T:jamata
+M:4/4
+L:1/4
+Q:240
+K:C
+
+V:1
+%%MIDI program 25
+%%MIDI control 7 127
+z C2 D | E2 C C | A G E A | G3 z |
+z c c A | G E C C | E E G D | C3 z |
+z E E D | C C C C | A, C D E | G3 z |
+A A A A | G E C C | !accent!A z !accent!G z | !accent!c3 z ||
+
+V:2
+%%MIDI program 12
+GGGA | AAGG | edce | GGGG |
+ggge | dcGG | c/c/ c/c/ d/d/ A/A/ | c/c/ c/c/ c/c/ c/c/ |
+c/c/c/c/ c/c/ A/A/ | G/G/ G/G/ G/G/ G/G/ | E/E/ G/G/ A/A/ c/c/ | G/G/ G/G/ G/G/ G/G/ |
+e/e/ e/e/ e/e/ e/e/ | d/d/ c/c/ G/G/ G/G/ | !accent!e z !accent!d z | c c/c/ c c/c/ ||
+
+V:3
+%%MIDI program 74
+C4 | C4 | A4 | G4 |
+G4 | G4 | E4 | C4 |
+E4 | C4 | A4 | G4 |
+A4 | G4 | A z G z | c3 z ||

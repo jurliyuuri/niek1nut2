@@ -6,6 +6,10 @@
   "scripts": {
     "dev": "node server.mjs",
     "test": "node --test tests/*.test.mjs",
-    "check": "node --check dist/app.js && node --check dist/audio.js && node --check dist/project.js"
+    "check": "node --check dist/app.js && node --check dist/audio.js && node --check dist/project.js && node --check dist/abc.js && node --check dist/tuner.js",
+    "vendor": "node scripts/vendor-abcjs.mjs"
+  },
+  "dependencies": {
+    "abcjs": "6.7.3"
   }
 }

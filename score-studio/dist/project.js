@@ -10,8 +10,23 @@ export const TUNINGS = Object.freeze({
 const VOICES = new Set(['plucked', 'soft', 'sine']);
 export const SECONDS_PER_CTU = 0.8093;
 export const STEPS_PER_BAR = 8;
+export const STEP_SUBDIVISIONS = 24;
+export const MAX_BARS = 256;
+export const MAX_TRACKS = 32;
+export const MIN_OCTAVE = -4;
+export const MAX_OCTAVE = 4;
 export const MIN_TEMPO = 0.25;
 export const MAX_TEMPO = 32;
+
+/** A step is always an eighth note, regardless of the displayed meter. */
+export function stepsPerBar(project) {
+  const meter = project.meter ?? { numerator: 4, denominator: 4 };
+  return meter.numerator * 8 / meter.denominator;
+}
+
+export function totalSteps(project) {
+  return project.bars * stepsPerBar(project);
+}
 
 /** Tempo counts eighth-note grid positions per ctu (two per quarter note). */
 export function bpmToTempo(bpm) {
@@ -154,21 +169,28 @@ function legacyNotes(source, path, totalSteps) {
   });
 }
 
-function trackEvents(source, path, totalSteps) {
-  if (!Array.isArray(source.events) || source.events.length > totalSteps) {
-    throw new Error(`${path} events must be an array with at most ${totalSteps} events.`);
+function trackEvents(source, path, length, modern) {
+  const subdivisions = modern ? STEP_SUBDIVISIONS : 1;
+  const maximumEvents = length * subdivisions;
+  if (!Array.isArray(source.events) || source.events.length > maximumEvents) {
+    throw new Error(`${path} events must be an array with at most ${maximumEvents} events.`);
   }
   const events = source.events.map((event, eventIndex) => {
     const eventPath = `${path}, event ${eventIndex + 1}`;
     object(event, eventPath);
-    const step = number(event.step, `${eventPath} step`, 0, totalSteps - 1, true);
+    const rawStep = number(event.step, `${eventPath} step`, 0, length - 1 / subdivisions);
+    const tick = Math.round(rawStep * subdivisions);
+    const step = tick / subdivisions;
+    if (Math.abs(rawStep - step) > 1e-7) {
+      throw new Error(`${eventPath} step must be a multiple of 1/${subdivisions} of an eighth note.`);
+    }
     if (event.type === 'stop') return { step, type: 'stop' };
     if (event.type !== 'note') throw new Error(`${eventPath} type must be note or stop.`);
     return {
       step,
       type: 'note',
       pitch: number(event.pitch, `${eventPath} pitch`, 0, GLYPHS.length - 1, true),
-      octave: number(event.octave, `${eventPath} octave`, -2, 2, true),
+      octave: number(event.octave, `${eventPath} octave`, modern ? MIN_OCTAVE : -2, modern ? MAX_OCTAVE : 2, true),
     };
   }).sort((a, b) => a.step - b.step);
 
@@ -183,15 +205,22 @@ function trackEvents(source, path, totalSteps) {
 /** Validate saved JSON, migrate legacy scores, and copy only recognized fields. */
 export function validateProject(input) {
   object(input, 'Project');
-  if (input.version !== 1 && input.version !== 2) {
-    throw new Error('Unsupported project version. Expected version 1 or 2.');
+  if (![1, 2, 3].includes(input.version)) {
+    throw new Error('Unsupported project version. Expected version 1, 2 or 3.');
   }
   if (input.tuning !== 'qing' && input.tuning !== 'guqin') {
     throw new Error('Tuning must be qing (清値声直) or guqin (古琴声直).');
   }
   const legacy = input.version === 1;
+  const modern = input.version === 3;
+  let meter = { numerator: 4, denominator: 4 };
+  if (modern) {
+    object(input.meter, 'Meter');
+    meter = { numerator: number(input.meter.numerator, 'Meter numerator', 1, 16, true), denominator: input.meter.denominator };
+    if (![2, 4, 8, 16].includes(meter.denominator)) throw new Error('Meter denominator must be 2, 4, 8 or 16.');
+  }
   const project = {
-    version: 2,
+    version: 3,
     title: label(input.title, 'Project title', 80),
     tuning: input.tuning,
     tempo: legacy
@@ -199,14 +228,15 @@ export function validateProject(input) {
       : number(input.tempo, 'Tempo', MIN_TEMPO, MAX_TEMPO),
     loop: boolean(input.loop, 'Loop'),
     masterVolume: number(input.masterVolume, 'Master volume', 0, 1),
-    bars: number(input.bars, 'Bars', 1, 16, true),
+    bars: number(input.bars, 'Bars', 1, MAX_BARS, true),
+    meter,
     tracks: [],
   };
-  if (!Array.isArray(input.tracks) || input.tracks.length < 1 || input.tracks.length > 4) {
-    throw new Error('A project must contain between 1 and 4 tracks.');
+  if (!Array.isArray(input.tracks) || input.tracks.length < 1 || input.tracks.length > MAX_TRACKS) {
+    throw new Error(`A project must contain between 1 and ${MAX_TRACKS} tracks.`);
   }
 
-  const totalSteps = project.bars * STEPS_PER_BAR;
+  const length = totalSteps(project);
   const trackIds = new Set();
   project.tracks = input.tracks.map((source, trackIndex) => {
     const path = `Track ${trackIndex + 1}`;
@@ -224,7 +254,9 @@ export function validateProject(input) {
       volume: number(source.volume, `${path} volume`, 0, 1),
       muted: boolean(source.muted, `${path} muted`),
       solo: boolean(source.solo, `${path} solo`),
-      events: legacy ? legacyNotes(source, path, totalSteps) : trackEvents(source, path, totalSteps),
+      ...(source.midiProgram === undefined ? {} : { midiProgram: number(source.midiProgram, `${path} MIDI program`, 0, 127, true) }),
+      ...(source.percussion === undefined ? {} : { percussion: boolean(source.percussion, `${path} percussion`) }),
+      events: legacy ? legacyNotes(source, path, length) : trackEvents(source, path, length, modern),
     };
   });
   return project;

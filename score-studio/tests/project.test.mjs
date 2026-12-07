@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   GLYPHS, TUNINGS, SECONDS_PER_CTU, STEPS_PER_BAR, MIN_TEMPO, MAX_TEMPO,
   createProject, emptyProject, validateProject, formatTime,
-  bpmToTempo, tempoToBpm, stepSeconds, cyclesPerCtu, resolveTrackNotes,
+  bpmToTempo, tempoToBpm, stepSeconds, cyclesPerCtu, resolveTrackNotes, stepsPerBar, totalSteps,
 } from '../dist/project.js';
 
 const note = (step, pitch = 0, octave = 0) => ({ step, type: 'note', pitch, octave });
@@ -44,10 +44,10 @@ test('the ctu reference and strike tempo reproduce the historical example', () =
   closeTo(cyclesPerCtu(TUNINGS.guqin.frequency), 244.319577);
 });
 
-test('the V2 demo round-trips through JSON and each new project is independent', () => {
+test('the V3 demo round-trips through JSON and each new project is independent', () => {
   const first = createProject();
   const second = createProject();
-  assert.equal(first.version, 2);
+  assert.equal(first.version, 3);
   closeTo(first.tempo, bpmToTempo(96));
   assert.deepEqual(validateProject(JSON.parse(JSON.stringify(first))), first);
   assert.equal(first.tracks.length, 2);
@@ -66,6 +66,63 @@ test('an empty score retains playable track settings and no demo notes or stops'
   assert.deepEqual(project.tracks.map(track => track.events), [[], []]);
   assert.deepEqual(validateProject(project), project);
   assert.ok(createProject().tracks[0].events.length > 0);
+});
+
+test('V2 migration retains every event and tempo and supplies the original meter', () => {
+  const source = emptyProject();
+  source.version = 2;
+  delete source.meter;
+  source.tracks[0].events = [note(0), note(11, 7, 2), stop(31)];
+  const migrated = validateProject(source);
+  assert.equal(migrated.version, 3);
+  assert.deepEqual(migrated.meter, { numerator: 4, denominator: 4 });
+  assert.equal(migrated.tempo, source.tempo);
+  assert.deepEqual(migrated.tracks, source.tracks);
+  assert.equal(Object.hasOwn(source, 'meter'), false);
+});
+
+test('a 54-bar arrangement and independent parts retain their end boundaries', () => {
+  const source = emptyProject();
+  source.bars = 54;
+  source.tracks = Array.from({ length: 4 }, (_, index) => ({
+    ...source.tracks[0], id: `part-${index}`, events: [note(index), note(424, index, index % 3 - 1)],
+  }));
+  const project = validateProject(source);
+  assert.equal(totalSteps(project), 432);
+  for (const track of project.tracks) assert.equal(resolveTrackNotes(track, totalSteps(project)).at(-1).duration, 8);
+});
+
+test('meter and fractional onsets preserve dotted rhythms, triplets and tick precision', () => {
+  const source = emptyProject();
+  source.bars = 2;
+  source.meter = { numerator: 7, denominator: 8 };
+  source.tracks[0].events = [note(0), note(1 / 3 + 1e-9), note(0.5), stop(13 + 23 / 24)];
+  const project = validateProject(source);
+  assert.equal(stepsPerBar(project), 7);
+  assert.equal(totalSteps(project), 14);
+  assert.equal(project.tracks[0].events[1].step, 1 / 3);
+  assert.equal(resolveTrackNotes(project.tracks[0], 14)[0].duration, 1 / 3);
+  assert.deepEqual(validateProject(JSON.parse(JSON.stringify(project))), project);
+  source.tracks[0].events = [note(0.5), stop(0.5 + 1e-9)];
+  assert.throws(() => validateProject(source), /multiple events/);
+  for (const meter of [null, { numerator: 0, denominator: 4 }, { numerator: 17, denominator: 4 },
+    { numerator: 3.5, denominator: 4 }, { numerator: 3, denominator: 3 }, { numerator: 3, denominator: '4' }]) {
+    source.meter = meter;
+    assert.throws(() => validateProject(source), /Meter/);
+  }
+});
+
+test('MIDI instrument and percussion settings survive import and reject malformed values', () => {
+  const source = emptyProject();
+  Object.assign(source.tracks[0], { midiProgram: 127, percussion: true });
+  assert.deepEqual(validateProject(source).tracks[0], source.tracks[0]);
+  for (const midiProgram of [-1, 128, 1.5, '25', null]) {
+    source.tracks[0].midiProgram = midiProgram;
+    assert.throws(() => validateProject(source), /MIDI program/);
+  }
+  source.tracks[0].midiProgram = 25;
+  source.tracks[0].percussion = 'true';
+  assert.throws(() => validateProject(source), /percussion/);
 });
 
 test('import normalizes ordering, copies nested data, and discards unknown properties', () => {
@@ -95,10 +152,10 @@ test('import normalizes ordering, copies nested data, and discards unknown prope
 test('malformed numeric values, field types and project bounds are rejected', () => {
   const cases = [
     ['tempo', MIN_TEMPO - 0.001], ['tempo', MAX_TEMPO + 0.001], ['tempo', NaN], ['tempo', Infinity], ['tempo', '5'],
-    ['bars', 0], ['bars', 17], ['bars', 2.5],
+    ['bars', 0], ['bars', 257], ['bars', 2.5],
     ['masterVolume', -0.1], ['masterVolume', 1.01], ['masterVolume', null],
     ['loop', 'true'], ['title', ''], ['title', 'x'.repeat(81)], ['title', 'title\nline'],
-    ['version', 3], ['version', '2'], ['tuning', 'unknown'],
+    ['version', 4], ['version', '2'], ['tuning', 'unknown'],
   ];
   for (const [field, value] of cases) {
     const project = createProject();
@@ -111,8 +168,8 @@ test('malformed numeric values, field types and project bounds are rejected', ()
 test('invalid event types, pitches, octave shifts and steps cannot enter the score', () => {
   const cases = [
     ['pitch', -1], ['pitch', 12], ['pitch', 0.5], ['pitch', '0'], ['pitch', undefined],
-    ['octave', -3], ['octave', 3], ['octave', 0.5], ['octave', null],
-    ['step', -1], ['step', 32], ['step', 0.5], ['step', NaN],
+    ['octave', -5], ['octave', 5], ['octave', 0.5], ['octave', null],
+    ['step', -1], ['step', 32], ['step', 0.1], ['step', NaN],
     ['type', 'rest'], ['type', null],
   ];
   for (const [field, value] of cases) {
@@ -128,8 +185,8 @@ test('invalid event types, pitches, octave shifts and steps cannot enter the sco
   const project = emptyProject();
   project.tracks[0].events = [stop(32)];
   assert.throws(() => validateProject(project), /step/);
-  project.tracks[0].events = Array.from({ length: 33 }, (_, index) => stop(index));
-  assert.throws(() => validateProject(project), /at most 32 events/);
+  project.tracks[0].events = Array.from({ length: 769 }, (_, index) => stop(index / 24));
+  assert.throws(() => validateProject(project), /at most 768 events/);
 });
 
 test('each step accepts one note or stop and adjacent events remain valid', () => {
@@ -187,17 +244,17 @@ test('track identities, track limits and required settings are validated', () =>
   }
   const project = createProject();
   project.tracks = [];
-  assert.throws(() => validateProject(project), /between 1 and 4 tracks/);
-  project.tracks = Array.from({ length: 5 }, (_, index) => ({ ...createProject().tracks[0], id: `track-${index}` }));
-  assert.throws(() => validateProject(project), /between 1 and 4 tracks/);
+  assert.throws(() => validateProject(project), /between 1 and 32 tracks/);
+  project.tracks = Array.from({ length: 33 }, (_, index) => ({ ...createProject().tracks[0], id: `track-${index}` }));
+  assert.throws(() => validateProject(project), /between 1 and 32 tracks/);
 });
 
 test('the maximum score length, tempo range and boundary pitches can be imported', () => {
   const project = emptyProject();
-  project.bars = 16;
+  project.bars = 256;
   project.masterVolume = 1;
   project.tuning = 'guqin';
-  project.tracks[0].events = [note(0, 0, -2), note(127, 11, 2)];
+  project.tracks[0].events = [note(0, 0, -4), note(2048 - 1 / 24, 11, 4)];
   for (const tempo of [MIN_TEMPO, MAX_TEMPO]) {
     project.tempo = tempo;
     assert.deepEqual(validateProject(project), project);
@@ -214,7 +271,7 @@ test('V1 migration preserves onsets, gaps, durations, final silence and seconds 
   const source = legacyProject([...notes].reverse());
   source.tempo = 185.35;
   const migrated = validateProject(source);
-  assert.equal(migrated.version, 2);
+  assert.equal(migrated.version, 3);
   closeTo(stepSeconds(migrated.tempo), 30 / source.tempo);
   assert.deepEqual(migrated.tracks[0].events, [
     note(2, 0, -1), stop(4), note(7, 5), note(10, 7, 1), stop(18), note(24, 11), stop(25),

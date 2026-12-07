@@ -1,0 +1,3859 @@
+{
+  "version": 3,
+  "title": "我心常在汝",
+  "tuning": "qing",
+  "tempo": 4.000094738,
+  "loop": false,
+  "masterVolume": 0.7,
+  "bars": 54,
+  "meter": {
+    "numerator": 4,
+    "denominator": 4
+  },
+  "tracks": [
+    {
+      "id": "reference-1",
+      "name": "カヴァキーニョ",
+      "voice": "plucked",
+      "volume": 0.7,
+      "muted": false,
+      "solo": false,
+      "midiProgram": 25,
+      "percussion": false,
+      "events": [
+        {
+          "step": 0,
+          "type": "note",
+          "pitch": 8,
+          "octave": 0
+        },
+        {
+          "step": 2,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 3,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 4,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 6,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 7,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 8,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 10,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 11,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 12,
+          "type": "note",
+          "pitch": 8,
+          "octave": 0
+        },
+        {
+          "step": 14,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 16,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 18,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 19,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 20,
+          "type": "note",
+          "pitch": 8,
+          "octave": 0
+        },
+        {
+          "step": 22,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 23,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 24,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 26,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 27,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 28,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 31,
+          "type": "stop"
+        },
+        {
+          "step": 32,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 34,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 35,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 36,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 38,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 39,
+          "type": "note",
+          "pitch": 8,
+          "octave": 0
+        },
+        {
+          "step": 40,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 42,
+          "type": "note",
+          "pitch": 8,
+          "octave": 0
+        },
+        {
+          "step": 43,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 44,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 46,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 48,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 50,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 51,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 52,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 54,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 55,
+          "type": "note",
+          "pitch": 8,
+          "octave": -1
+        },
+        {
+          "step": 56,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 57,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 58,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 60,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 63,
+          "type": "stop"
+        },
+        {
+          "step": 64,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 66,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 67,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 68,
+          "type": "note",
+          "pitch": 8,
+          "octave": 0
+        },
+        {
+          "step": 70,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 71,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 72,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 74,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 75,
+          "type": "note",
+          "pitch": 8,
+          "octave": 0
+        },
+        {
+          "step": 76,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 78,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 80,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 82,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 83,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 84,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 86,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 87,
+          "type": "note",
+          "pitch": 8,
+          "octave": -1
+        },
+        {
+          "step": 88,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 89,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 90,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 92,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 95,
+          "type": "stop"
+        },
+        {
+          "step": 96,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 98,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 99,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 100,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 102,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 103,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 104,
+          "type": "note",
+          "pitch": 8,
+          "octave": 0
+        },
+        {
+          "step": 106,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 107,
+          "type": "note",
+          "pitch": 8,
+          "octave": 0
+        },
+        {
+          "step": 108,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 110,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 112,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 114,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 115,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 116,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 117,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 118,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 119,
+          "type": "note",
+          "pitch": 8,
+          "octave": 0
+        },
+        {
+          "step": 120,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 122,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 123,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 124,
+          "type": "note",
+          "pitch": 8,
+          "octave": 0
+        },
+        {
+          "step": 127,
+          "type": "stop"
+        },
+        {
+          "step": 128,
+          "type": "note",
+          "pitch": 8,
+          "octave": 0
+        },
+        {
+          "step": 130,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 131,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 132,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 134,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 135,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 136,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 138,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 139,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 140,
+          "type": "note",
+          "pitch": 8,
+          "octave": 0
+        },
+        {
+          "step": 142,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 144,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 146,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 147,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 148,
+          "type": "note",
+          "pitch": 8,
+          "octave": 0
+        },
+        {
+          "step": 150,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 151,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 152,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 154,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 155,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 156,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 159,
+          "type": "stop"
+        },
+        {
+          "step": 160,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 162,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 163,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 164,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 166,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 167,
+          "type": "note",
+          "pitch": 8,
+          "octave": 0
+        },
+        {
+          "step": 168,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 170,
+          "type": "note",
+          "pitch": 8,
+          "octave": 0
+        },
+        {
+          "step": 171,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 172,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 174,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 176,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 178,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 179,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 180,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 182,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 183,
+          "type": "note",
+          "pitch": 8,
+          "octave": -1
+        },
+        {
+          "step": 184,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 185,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 186,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 188,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 191,
+          "type": "stop"
+        },
+        {
+          "step": 192,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 194,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 195,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 196,
+          "type": "note",
+          "pitch": 8,
+          "octave": 0
+        },
+        {
+          "step": 198,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 199,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 200,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 202,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 203,
+          "type": "note",
+          "pitch": 8,
+          "octave": 0
+        },
+        {
+          "step": 204,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 206,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 208,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 210,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 211,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 212,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 214,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 215,
+          "type": "note",
+          "pitch": 8,
+          "octave": -1
+        },
+        {
+          "step": 216,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 217,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 218,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 220,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 223,
+          "type": "stop"
+        },
+        {
+          "step": 224,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 226,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 227,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 228,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 230,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 231,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 232,
+          "type": "note",
+          "pitch": 8,
+          "octave": 0
+        },
+        {
+          "step": 234,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 235,
+          "type": "note",
+          "pitch": 8,
+          "octave": 0
+        },
+        {
+          "step": 236,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 238,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 240,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 242,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 243,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 244,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 245,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 246,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 247,
+          "type": "note",
+          "pitch": 8,
+          "octave": 0
+        },
+        {
+          "step": 248,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 250,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 251,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 252,
+          "type": "note",
+          "pitch": 8,
+          "octave": 0
+        },
+        {
+          "step": 255,
+          "type": "stop"
+        },
+        {
+          "step": 256,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 258,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 259,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 260,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 262,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 263,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 264,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 266,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 267,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 268,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 270,
+          "type": "note",
+          "pitch": 8,
+          "octave": -1
+        },
+        {
+          "step": 272,
+          "type": "note",
+          "pitch": 5,
+          "octave": -1
+        },
+        {
+          "step": 274,
+          "type": "note",
+          "pitch": 5,
+          "octave": -1
+        },
+        {
+          "step": 275,
+          "type": "note",
+          "pitch": 3,
+          "octave": -1
+        },
+        {
+          "step": 276,
+          "type": "note",
+          "pitch": 8,
+          "octave": -1
+        },
+        {
+          "step": 278,
+          "type": "note",
+          "pitch": 8,
+          "octave": -1
+        },
+        {
+          "step": 279,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 280,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 282,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 283,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 284,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 286,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 288,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 290,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 291,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 292,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 294,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 295,
+          "type": "note",
+          "pitch": 8,
+          "octave": 0
+        },
+        {
+          "step": 296,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 298,
+          "type": "note",
+          "pitch": 8,
+          "octave": 0
+        },
+        {
+          "step": 299,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 300,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 302,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 304,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 306,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 307,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 308,
+          "type": "note",
+          "pitch": 8,
+          "octave": -1
+        },
+        {
+          "step": 310,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 311,
+          "type": "note",
+          "pitch": 8,
+          "octave": -1
+        },
+        {
+          "step": 312,
+          "type": "note",
+          "pitch": 5,
+          "octave": -1
+        },
+        {
+          "step": 314,
+          "type": "note",
+          "pitch": 3,
+          "octave": -1
+        },
+        {
+          "step": 315,
+          "type": "note",
+          "pitch": 3,
+          "octave": -1
+        },
+        {
+          "step": 316,
+          "type": "note",
+          "pitch": 8,
+          "octave": -1
+        },
+        {
+          "step": 319,
+          "type": "stop"
+        },
+        {
+          "step": 320,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 322,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 323,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 324,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 326,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 327,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 328,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 330,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 331,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 332,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 334,
+          "type": "note",
+          "pitch": 8,
+          "octave": -1
+        },
+        {
+          "step": 336,
+          "type": "note",
+          "pitch": 5,
+          "octave": -1
+        },
+        {
+          "step": 338,
+          "type": "note",
+          "pitch": 5,
+          "octave": -1
+        },
+        {
+          "step": 339,
+          "type": "note",
+          "pitch": 3,
+          "octave": -1
+        },
+        {
+          "step": 340,
+          "type": "note",
+          "pitch": 8,
+          "octave": -1
+        },
+        {
+          "step": 342,
+          "type": "note",
+          "pitch": 8,
+          "octave": -1
+        },
+        {
+          "step": 343,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 344,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 346,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 347,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 348,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 350,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 352,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 354,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 355,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 356,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 358,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 359,
+          "type": "note",
+          "pitch": 8,
+          "octave": 0
+        },
+        {
+          "step": 360,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 362,
+          "type": "note",
+          "pitch": 8,
+          "octave": 0
+        },
+        {
+          "step": 363,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 364,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 366,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 368,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 370,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 371,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 372,
+          "type": "note",
+          "pitch": 8,
+          "octave": -1
+        },
+        {
+          "step": 374,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 375,
+          "type": "note",
+          "pitch": 8,
+          "octave": -1
+        },
+        {
+          "step": 376,
+          "type": "note",
+          "pitch": 5,
+          "octave": -1
+        },
+        {
+          "step": 378,
+          "type": "note",
+          "pitch": 3,
+          "octave": -1
+        },
+        {
+          "step": 379,
+          "type": "note",
+          "pitch": 3,
+          "octave": -1
+        },
+        {
+          "step": 380,
+          "type": "note",
+          "pitch": 8,
+          "octave": -1
+        },
+        {
+          "step": 383,
+          "type": "stop"
+        },
+        {
+          "step": 384,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 386,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 387,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 388,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 390,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 391,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 392,
+          "type": "note",
+          "pitch": 8,
+          "octave": 0
+        },
+        {
+          "step": 394,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 395,
+          "type": "note",
+          "pitch": 8,
+          "octave": 0
+        },
+        {
+          "step": 396,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 398,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 400,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 404,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 406,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 408,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 410,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 412,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 414,
+          "type": "note",
+          "pitch": 8,
+          "octave": 0
+        },
+        {
+          "step": 416,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 420,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 422,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 424,
+          "type": "note",
+          "pitch": 8,
+          "octave": 0
+        },
+        {
+          "step": 430,
+          "type": "stop"
+        }
+      ]
+    },
+    {
+      "id": "reference-2",
+      "name": "ピッコロ",
+      "voice": "sine",
+      "volume": 0.25984251968503935,
+      "muted": false,
+      "solo": false,
+      "midiProgram": 72,
+      "percussion": false,
+      "events": [
+        {
+          "step": 0,
+          "type": "note",
+          "pitch": 8,
+          "octave": 1
+        },
+        {
+          "step": 4,
+          "type": "note",
+          "pitch": 0,
+          "octave": 2
+        },
+        {
+          "step": 8,
+          "type": "note",
+          "pitch": 0,
+          "octave": 2
+        },
+        {
+          "step": 12,
+          "type": "note",
+          "pitch": 8,
+          "octave": 1
+        },
+        {
+          "step": 16,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 20,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 24,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 28,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 32,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 36,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 40,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 44,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 48,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 52,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 56,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 60,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 64,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 68,
+          "type": "note",
+          "pitch": 8,
+          "octave": 1
+        },
+        {
+          "step": 72,
+          "type": "note",
+          "pitch": 10,
+          "octave": 1
+        },
+        {
+          "step": 76,
+          "type": "note",
+          "pitch": 0,
+          "octave": 2
+        },
+        {
+          "step": 80,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 84,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 88,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 92,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 96,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 100,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 104,
+          "type": "note",
+          "pitch": 8,
+          "octave": 1
+        },
+        {
+          "step": 108,
+          "type": "note",
+          "pitch": 10,
+          "octave": 1
+        },
+        {
+          "step": 112,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 116,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 120,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 124,
+          "type": "note",
+          "pitch": 8,
+          "octave": 1
+        },
+        {
+          "step": 128,
+          "type": "note",
+          "pitch": 8,
+          "octave": 1
+        },
+        {
+          "step": 132,
+          "type": "note",
+          "pitch": 0,
+          "octave": 2
+        },
+        {
+          "step": 136,
+          "type": "note",
+          "pitch": 0,
+          "octave": 2
+        },
+        {
+          "step": 140,
+          "type": "note",
+          "pitch": 8,
+          "octave": 1
+        },
+        {
+          "step": 144,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 148,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 152,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 156,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 160,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 164,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 168,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 172,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 176,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 180,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 184,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 188,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 192,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 196,
+          "type": "note",
+          "pitch": 8,
+          "octave": 1
+        },
+        {
+          "step": 200,
+          "type": "note",
+          "pitch": 10,
+          "octave": 1
+        },
+        {
+          "step": 204,
+          "type": "note",
+          "pitch": 0,
+          "octave": 2
+        },
+        {
+          "step": 208,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 212,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 216,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 220,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 224,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 228,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 232,
+          "type": "note",
+          "pitch": 8,
+          "octave": 1
+        },
+        {
+          "step": 236,
+          "type": "note",
+          "pitch": 10,
+          "octave": 1
+        },
+        {
+          "step": 240,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 244,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 248,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 252,
+          "type": "note",
+          "pitch": 8,
+          "octave": 1
+        },
+        {
+          "step": 256,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 260,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 264,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 268,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 272,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 276,
+          "type": "note",
+          "pitch": 8,
+          "octave": 1
+        },
+        {
+          "step": 280,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 284,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 288,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 292,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 296,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 300,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 304,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 308,
+          "type": "note",
+          "pitch": 8,
+          "octave": 1
+        },
+        {
+          "step": 312,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 316,
+          "type": "note",
+          "pitch": 8,
+          "octave": 1
+        },
+        {
+          "step": 320,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 324,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 328,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 332,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 336,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 340,
+          "type": "note",
+          "pitch": 8,
+          "octave": 1
+        },
+        {
+          "step": 344,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 348,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 352,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 356,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 360,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 364,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 368,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 372,
+          "type": "note",
+          "pitch": 8,
+          "octave": 1
+        },
+        {
+          "step": 376,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 380,
+          "type": "note",
+          "pitch": 8,
+          "octave": 1
+        },
+        {
+          "step": 384,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 388,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 392,
+          "type": "note",
+          "pitch": 8,
+          "octave": 1
+        },
+        {
+          "step": 396,
+          "type": "note",
+          "pitch": 10,
+          "octave": 1
+        },
+        {
+          "step": 400,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 408,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 416,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 424,
+          "type": "note",
+          "pitch": 8,
+          "octave": 1
+        }
+      ]
+    },
+    {
+      "id": "reference-3",
+      "name": "C Tin Whistle",
+      "voice": "sine",
+      "volume": 0.25984251968503935,
+      "muted": false,
+      "solo": false,
+      "midiProgram": 78,
+      "percussion": false,
+      "events": [
+        {
+          "step": 0,
+          "type": "stop"
+        },
+        {
+          "step": 8,
+          "type": "stop"
+        },
+        {
+          "step": 16,
+          "type": "stop"
+        },
+        {
+          "step": 24,
+          "type": "stop"
+        },
+        {
+          "step": 32,
+          "type": "stop"
+        },
+        {
+          "step": 40,
+          "type": "stop"
+        },
+        {
+          "step": 48,
+          "type": "stop"
+        },
+        {
+          "step": 56,
+          "type": "stop"
+        },
+        {
+          "step": 64,
+          "type": "stop"
+        },
+        {
+          "step": 72,
+          "type": "stop"
+        },
+        {
+          "step": 80,
+          "type": "stop"
+        },
+        {
+          "step": 88,
+          "type": "stop"
+        },
+        {
+          "step": 96,
+          "type": "stop"
+        },
+        {
+          "step": 104,
+          "type": "stop"
+        },
+        {
+          "step": 112,
+          "type": "stop"
+        },
+        {
+          "step": 120,
+          "type": "stop"
+        },
+        {
+          "step": 128,
+          "type": "note",
+          "pitch": 8,
+          "octave": 1
+        },
+        {
+          "step": 132,
+          "type": "note",
+          "pitch": 0,
+          "octave": 2
+        },
+        {
+          "step": 136,
+          "type": "note",
+          "pitch": 0,
+          "octave": 2
+        },
+        {
+          "step": 140,
+          "type": "note",
+          "pitch": 8,
+          "octave": 1
+        },
+        {
+          "step": 144,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 148,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 152,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 156,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 160,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 164,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 168,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 172,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 176,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 180,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 184,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 188,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 192,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 196,
+          "type": "note",
+          "pitch": 8,
+          "octave": 1
+        },
+        {
+          "step": 200,
+          "type": "note",
+          "pitch": 10,
+          "octave": 1
+        },
+        {
+          "step": 204,
+          "type": "note",
+          "pitch": 0,
+          "octave": 2
+        },
+        {
+          "step": 208,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 212,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 216,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 220,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 224,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 228,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 232,
+          "type": "note",
+          "pitch": 8,
+          "octave": 1
+        },
+        {
+          "step": 236,
+          "type": "note",
+          "pitch": 10,
+          "octave": 1
+        },
+        {
+          "step": 240,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 244,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 248,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 252,
+          "type": "note",
+          "pitch": 8,
+          "octave": 1
+        },
+        {
+          "step": 256,
+          "type": "stop"
+        },
+        {
+          "step": 264,
+          "type": "stop"
+        },
+        {
+          "step": 272,
+          "type": "stop"
+        },
+        {
+          "step": 280,
+          "type": "stop"
+        },
+        {
+          "step": 288,
+          "type": "stop"
+        },
+        {
+          "step": 296,
+          "type": "stop"
+        },
+        {
+          "step": 304,
+          "type": "stop"
+        },
+        {
+          "step": 312,
+          "type": "stop"
+        },
+        {
+          "step": 320,
+          "type": "note",
+          "pitch": 7,
+          "octave": 1
+        },
+        {
+          "step": 324,
+          "type": "note",
+          "pitch": 0,
+          "octave": 2
+        },
+        {
+          "step": 328,
+          "type": "note",
+          "pitch": 7,
+          "octave": 1
+        },
+        {
+          "step": 332,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 336,
+          "type": "note",
+          "pitch": 0,
+          "octave": 2
+        },
+        {
+          "step": 340,
+          "type": "note",
+          "pitch": 3,
+          "octave": 2
+        },
+        {
+          "step": 344,
+          "type": "note",
+          "pitch": 10,
+          "octave": 1
+        },
+        {
+          "step": 348,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 352,
+          "type": "note",
+          "pitch": 7,
+          "octave": 1
+        },
+        {
+          "step": 356,
+          "type": "note",
+          "pitch": 7,
+          "octave": 1
+        },
+        {
+          "step": 360,
+          "type": "note",
+          "pitch": 0,
+          "octave": 2
+        },
+        {
+          "step": 364,
+          "type": "note",
+          "pitch": 10,
+          "octave": 1
+        },
+        {
+          "step": 368,
+          "type": "note",
+          "pitch": 10,
+          "octave": 1
+        },
+        {
+          "step": 372,
+          "type": "note",
+          "pitch": 3,
+          "octave": 2
+        },
+        {
+          "step": 376,
+          "type": "note",
+          "pitch": 0,
+          "octave": 2
+        },
+        {
+          "step": 380,
+          "type": "note",
+          "pitch": 3,
+          "octave": 2
+        },
+        {
+          "step": 384,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 388,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 392,
+          "type": "note",
+          "pitch": 8,
+          "octave": 1
+        },
+        {
+          "step": 396,
+          "type": "note",
+          "pitch": 10,
+          "octave": 1
+        },
+        {
+          "step": 400,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 408,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 412,
+          "type": "stop"
+        },
+        {
+          "step": 416,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 424,
+          "type": "note",
+          "pitch": 8,
+          "octave": 1
+        }
+      ]
+    },
+    {
+      "id": "reference-4",
+      "name": "コンガ",
+      "voice": "sine",
+      "volume": 0.5,
+      "muted": false,
+      "solo": false,
+      "midiProgram": 48,
+      "percussion": true,
+      "events": [
+        {
+          "step": 0,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 2,
+          "type": "stop"
+        },
+        {
+          "step": 4,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 6,
+          "type": "stop"
+        },
+        {
+          "step": 8,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 10,
+          "type": "stop"
+        },
+        {
+          "step": 12,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 14,
+          "type": "stop"
+        },
+        {
+          "step": 16,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 18,
+          "type": "stop"
+        },
+        {
+          "step": 20,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 22,
+          "type": "stop"
+        },
+        {
+          "step": 24,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 26,
+          "type": "stop"
+        },
+        {
+          "step": 28,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 30,
+          "type": "stop"
+        },
+        {
+          "step": 32,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 34,
+          "type": "stop"
+        },
+        {
+          "step": 36,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 38,
+          "type": "stop"
+        },
+        {
+          "step": 40,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 42,
+          "type": "stop"
+        },
+        {
+          "step": 44,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 46,
+          "type": "stop"
+        },
+        {
+          "step": 48,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 50,
+          "type": "stop"
+        },
+        {
+          "step": 52,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 54,
+          "type": "stop"
+        },
+        {
+          "step": 56,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 58,
+          "type": "stop"
+        },
+        {
+          "step": 60,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 62,
+          "type": "stop"
+        },
+        {
+          "step": 64,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 66,
+          "type": "stop"
+        },
+        {
+          "step": 68,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 70,
+          "type": "stop"
+        },
+        {
+          "step": 72,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 74,
+          "type": "stop"
+        },
+        {
+          "step": 76,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 78,
+          "type": "stop"
+        },
+        {
+          "step": 80,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 82,
+          "type": "stop"
+        },
+        {
+          "step": 84,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 86,
+          "type": "stop"
+        },
+        {
+          "step": 88,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 90,
+          "type": "stop"
+        },
+        {
+          "step": 92,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 94,
+          "type": "stop"
+        },
+        {
+          "step": 96,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 98,
+          "type": "stop"
+        },
+        {
+          "step": 100,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 102,
+          "type": "stop"
+        },
+        {
+          "step": 104,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 106,
+          "type": "stop"
+        },
+        {
+          "step": 108,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 110,
+          "type": "stop"
+        },
+        {
+          "step": 112,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 114,
+          "type": "stop"
+        },
+        {
+          "step": 116,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 118,
+          "type": "stop"
+        },
+        {
+          "step": 120,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 122,
+          "type": "stop"
+        },
+        {
+          "step": 124,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 126,
+          "type": "stop"
+        },
+        {
+          "step": 128,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 130,
+          "type": "stop"
+        },
+        {
+          "step": 132,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 134,
+          "type": "stop"
+        },
+        {
+          "step": 136,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 138,
+          "type": "stop"
+        },
+        {
+          "step": 140,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 142,
+          "type": "stop"
+        },
+        {
+          "step": 144,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 146,
+          "type": "stop"
+        },
+        {
+          "step": 148,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 150,
+          "type": "stop"
+        },
+        {
+          "step": 152,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 154,
+          "type": "stop"
+        },
+        {
+          "step": 156,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 158,
+          "type": "stop"
+        },
+        {
+          "step": 160,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 162,
+          "type": "stop"
+        },
+        {
+          "step": 164,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 166,
+          "type": "stop"
+        },
+        {
+          "step": 168,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 170,
+          "type": "stop"
+        },
+        {
+          "step": 172,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 174,
+          "type": "stop"
+        },
+        {
+          "step": 176,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 178,
+          "type": "stop"
+        },
+        {
+          "step": 180,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 182,
+          "type": "stop"
+        },
+        {
+          "step": 184,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 186,
+          "type": "stop"
+        },
+        {
+          "step": 188,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 190,
+          "type": "stop"
+        },
+        {
+          "step": 192,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 194,
+          "type": "stop"
+        },
+        {
+          "step": 196,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 198,
+          "type": "stop"
+        },
+        {
+          "step": 200,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 202,
+          "type": "stop"
+        },
+        {
+          "step": 204,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 206,
+          "type": "stop"
+        },
+        {
+          "step": 208,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 210,
+          "type": "stop"
+        },
+        {
+          "step": 212,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 214,
+          "type": "stop"
+        },
+        {
+          "step": 216,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 218,
+          "type": "stop"
+        },
+        {
+          "step": 220,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 222,
+          "type": "stop"
+        },
+        {
+          "step": 224,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 226,
+          "type": "stop"
+        },
+        {
+          "step": 228,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 230,
+          "type": "stop"
+        },
+        {
+          "step": 232,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 234,
+          "type": "stop"
+        },
+        {
+          "step": 236,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 238,
+          "type": "stop"
+        },
+        {
+          "step": 240,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 242,
+          "type": "stop"
+        },
+        {
+          "step": 244,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 246,
+          "type": "stop"
+        },
+        {
+          "step": 248,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 250,
+          "type": "stop"
+        },
+        {
+          "step": 252,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 254,
+          "type": "stop"
+        },
+        {
+          "step": 256,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 258,
+          "type": "stop"
+        },
+        {
+          "step": 260,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 262,
+          "type": "stop"
+        },
+        {
+          "step": 264,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 266,
+          "type": "stop"
+        },
+        {
+          "step": 268,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 270,
+          "type": "stop"
+        },
+        {
+          "step": 272,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 274,
+          "type": "stop"
+        },
+        {
+          "step": 276,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 278,
+          "type": "stop"
+        },
+        {
+          "step": 280,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 282,
+          "type": "stop"
+        },
+        {
+          "step": 284,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 286,
+          "type": "stop"
+        },
+        {
+          "step": 288,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 290,
+          "type": "stop"
+        },
+        {
+          "step": 292,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 294,
+          "type": "stop"
+        },
+        {
+          "step": 296,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 298,
+          "type": "stop"
+        },
+        {
+          "step": 300,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 302,
+          "type": "stop"
+        },
+        {
+          "step": 304,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 306,
+          "type": "stop"
+        },
+        {
+          "step": 308,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 310,
+          "type": "stop"
+        },
+        {
+          "step": 312,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 314,
+          "type": "stop"
+        },
+        {
+          "step": 316,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 318,
+          "type": "stop"
+        },
+        {
+          "step": 320,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 322,
+          "type": "stop"
+        },
+        {
+          "step": 324,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 326,
+          "type": "stop"
+        },
+        {
+          "step": 328,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 330,
+          "type": "stop"
+        },
+        {
+          "step": 332,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 334,
+          "type": "stop"
+        },
+        {
+          "step": 336,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 338,
+          "type": "stop"
+        },
+        {
+          "step": 340,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 342,
+          "type": "stop"
+        },
+        {
+          "step": 344,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 346,
+          "type": "stop"
+        },
+        {
+          "step": 348,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 350,
+          "type": "stop"
+        },
+        {
+          "step": 352,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 354,
+          "type": "stop"
+        },
+        {
+          "step": 356,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 358,
+          "type": "stop"
+        },
+        {
+          "step": 360,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 362,
+          "type": "stop"
+        },
+        {
+          "step": 364,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 366,
+          "type": "stop"
+        },
+        {
+          "step": 368,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 370,
+          "type": "stop"
+        },
+        {
+          "step": 372,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 374,
+          "type": "stop"
+        },
+        {
+          "step": 376,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 378,
+          "type": "stop"
+        },
+        {
+          "step": 380,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 382,
+          "type": "stop"
+        },
+        {
+          "step": 384,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 386,
+          "type": "stop"
+        },
+        {
+          "step": 388,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 390,
+          "type": "stop"
+        },
+        {
+          "step": 392,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 394,
+          "type": "stop"
+        },
+        {
+          "step": 396,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 398,
+          "type": "stop"
+        },
+        {
+          "step": 400,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 408,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 416,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 424,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        }
+      ]
+    }
+  ]
+}

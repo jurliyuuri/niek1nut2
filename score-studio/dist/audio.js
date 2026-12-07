@@ -1,4 +1,4 @@
-import { resolveTrackNotes, stepSeconds, STEPS_PER_BAR, validateProject } from './project.js';
+import { resolveTrackNotes, stepSeconds, totalSteps, validateProject } from './project.js';
 
 /** The first logogram is the reference pitch, with no equal-temperament rounding. */
 export function frequencyFor(pitch, octave = 0, tuning = 'qing') {
@@ -12,31 +12,30 @@ const clampVolume = value => Math.min(1, Math.max(0, Number.isFinite(Number(valu
 
 function prepareProject(project = {}) {
   const normalized = validateProject(project);
-  const totalSteps = normalized.bars * STEPS_PER_BAR;
+  const length = totalSteps(normalized);
   const tracks = normalized.tracks.map(track => {
-    const notes = resolveTrackNotes(track, totalSteps);
-    const byStep = new Map();
-    for (const note of notes) {
-      if (!byStep.has(note.step)) byStep.set(note.step, []);
-      byStep.get(note.step).push(note);
-    }
+    const notes = resolveTrackNotes(track, length);
     return {
       notes,
-      byStep,
       voice: track.voice,
+      percussion: Boolean(track.percussion),
       volume: clampVolume(track.volume ?? 0.7),
       muted: Boolean(track.muted),
       solo: Boolean(track.solo),
     };
   });
   const hasSolo = tracks.some(track => track.solo);
+  const audibleTracks = tracks.filter(track => !track.muted && (!hasSolo || track.solo));
   return {
-    totalSteps,
+    totalSteps: length,
     stepSeconds: stepSeconds(normalized.tempo),
     loop: normalized.loop,
     tuning: normalized.tuning,
     masterVolume: normalized.masterVolume,
-    tracks: tracks.filter(track => !track.muted && (!hasSolo || track.solo)),
+    tracks: audibleTracks,
+    // Sorting actual onsets retains triplets and other fractional positions.
+    onsets: audibleTracks.flatMap(track => track.notes.map(note => ({ note, track })))
+      .sort((a, b) => a.note.step - b.note.step),
   };
 }
 
@@ -54,8 +53,53 @@ function createOutput(context, volume) {
   return { master, compressor };
 }
 
+/** Small synthesized drum approximations; percussion numbers are never tuned as pitches. */
+function scheduleDrum(context, destination, note, when, gateSeconds, options, onFinished) {
+  const volume = clampVolume(options.volume);
+  if (volume === 0 || !Number.isFinite(gateSeconds) || gateSeconds <= 0) return null;
+  const midi = 62 + note.pitch + 12 * (note.octave ?? 0);
+  const mutedConga = midi === 62;
+  const lowConga = midi === 64;
+  const frequency = mutedConga ? 220 : midi === 63 ? 190 : lowConga ? 145 : midi <= 36 ? 70 : 170;
+  const gate = Math.min(gateSeconds, mutedConga ? 0.09 : lowConga ? 0.28 : 0.22);
+  const end = when + gate;
+  const envelope = context.createGain();
+  const nodes = [envelope];
+  const oscillators = [];
+  const group = { oscillators, nodes, finished: false };
+  envelope.connect(destination);
+  envelope.gain.setValueAtTime(0.00001, when);
+  envelope.gain.exponentialRampToValueAtTime(Math.max(0.00001, volume * 0.45), when + Math.min(0.002, gate * 0.1));
+  envelope.gain.exponentialRampToValueAtTime(0.00001, end - Math.min(0.003, gate * 0.1));
+  envelope.gain.linearRampToValueAtTime(0, end);
+  let remaining = 2;
+  for (const [ratio, level] of [[1, 1], [1.47, 0.24]]) {
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(frequency * ratio * 1.3, when);
+    oscillator.frequency.exponentialRampToValueAtTime(frequency * ratio, when + Math.min(0.035, gate * 0.5));
+    gain.gain.value = level;
+    oscillator.connect(gain);
+    gain.connect(envelope);
+    nodes.push(oscillator, gain);
+    oscillators.push(oscillator);
+    oscillator.onended = () => {
+      remaining -= 1;
+      if (remaining || group.finished) return;
+      group.finished = true;
+      for (const node of nodes) node.disconnect();
+      if (onFinished) onFinished(group);
+    };
+    oscillator.start(when);
+    oscillator.stop(end);
+  }
+  return group;
+}
+
 /** Shared synthesis keeps the downloaded audio and live playback in agreement. */
 function scheduleNote(context, destination, note, when, gateSeconds, options, onFinished) {
+  if (options.percussion) return scheduleDrum(context, destination, note, when, gateSeconds, options, onFinished);
   const frequency = frequencyFor(note.pitch, note.octave ?? 0, options.tuning);
   if (!Number.isFinite(frequency) || frequency <= 0 || frequency >= context.sampleRate / 2) return null;
   const voice = VOICES.has(options.voice) ? options.voice : 'plucked';
@@ -197,11 +241,11 @@ export class AudioEngine {
     }
   }
 
-  async preview(note, { tuning = 'qing', voice = 'plucked', volume = 0.7 } = {}) {
+  async preview(note, { tuning = 'qing', voice = 'plucked', volume = 0.7, percussion = false } = {}) {
     const generation = this._generation;
     await this.unlock();
     if (generation !== this._generation) return;
-    this._playNote(note, this.context.currentTime + 0.005, 0.55, { tuning, voice, volume });
+    this._playNote(note, this.context.currentTime + 0.005, 0.55, { tuning, voice, volume, percussion });
   }
 
   _playNote(note, when, gate, options) {
@@ -231,7 +275,7 @@ export class AudioEngine {
     await this.unlock();
     if (generation !== this._generation) return;
     this.setVolume(prepared.masterVolume);
-    const firstStep = Math.max(0, Math.min(prepared.totalSteps - 1, Math.floor(Number(fromStep) || 0)));
+    const firstStep = Math.max(0, Math.min(prepared.totalSteps, Number(fromStep) || 0));
     const initialSeconds = Number.isFinite(fromSeconds)
       ? Math.max(0, Math.min(prepared.totalSteps * prepared.stepSeconds, fromSeconds))
       : firstStep * prepared.stepSeconds;
@@ -240,22 +284,28 @@ export class AudioEngine {
       project: prepared,
       startTime: this.context.currentTime + 0.055,
       initialSeconds,
-      nextStep: Math.ceil(initialSeconds / prepared.stepSeconds - 1e-10),
+      nextOnset: prepared.onsets.findIndex(({ note }) => note.step * prepared.stepSeconds >= initialSeconds - 1e-10),
+      nextCycle: 0,
       lastReportedStep: -1,
       onStep,
       onTime,
       onEnd,
     };
+    if (this._transport.nextOnset < 0) {
+      this._transport.nextOnset = 0;
+      this._transport.nextCycle = 1;
+    }
     // Resuming inside a held note restarts its remaining duration after pause silenced it.
     for (const track of prepared.tracks) {
       for (const note of track.notes) {
         const onset = note.step * prepared.stepSeconds;
         const end = (note.step + note.duration) * prepared.stepSeconds;
-        if (onset < initialSeconds && end > initialSeconds) {
+        if (!track.percussion && onset < initialSeconds - 1e-10 && end > initialSeconds + 1e-10) {
           this._playNote(note, this._transport.startTime, end - initialSeconds, {
             tuning: prepared.tuning,
             voice: track.voice,
             volume: track.volume,
+            percussion: track.percussion,
           });
         }
       }
@@ -270,12 +320,12 @@ export class AudioEngine {
     const { project, startTime, initialSeconds } = transport;
     const now = this.context.currentTime;
     const elapsed = now - startTime;
-    const absoluteStep = Math.floor((initialSeconds + Math.max(0, elapsed)) / project.stepSeconds + 1e-10);
+    const absolutePosition = (initialSeconds + Math.max(0, elapsed)) / project.stepSeconds;
     this._positionSeconds = this.positionSeconds;
     if (transport.onTime) transport.onTime(this._positionSeconds);
     if (transport !== this._transport) return;
 
-    if (!project.loop && elapsed >= 0 && absoluteStep >= project.totalSteps) {
+    if (!project.loop && elapsed >= 0 && absolutePosition >= project.totalSteps - 1e-10) {
       clearInterval(this._timer);
       this._timer = null;
       this._transport = null;
@@ -284,29 +334,35 @@ export class AudioEngine {
       return;
     }
 
-    // A background tab may miss timer ticks; resume at the current position.
-    if (transport.nextStep < absoluteStep && elapsed >= 0) transport.nextStep = absoluteStep;
-    while (project.loop || transport.nextStep < project.totalSteps) {
-      const when = startTime + transport.nextStep * project.stepSeconds - initialSeconds;
+    // Skip whole missed loops, but allow a still-active unscheduled note to resume.
+    const currentCycle = Math.floor(absolutePosition / project.totalSteps);
+    if (project.loop && transport.nextCycle < currentCycle) {
+      transport.nextCycle = currentCycle;
+      transport.nextOnset = 0;
+    }
+    while (project.onsets.length && (project.loop || transport.nextCycle === 0)) {
+      const { note, track } = project.onsets[transport.nextOnset];
+      const onset = transport.nextCycle * project.totalSteps + note.step;
+      const when = startTime + onset * project.stepSeconds - initialSeconds;
       if (when >= now + LOOKAHEAD_SECONDS) break;
-      const step = transport.nextStep % project.totalSteps;
-      if (when >= now - 0.03) {
-        for (const track of project.tracks) {
-          for (const note of track.byStep.get(step) || []) {
-            const actualStart = Math.max(now, when);
-            const remaining = when + note.duration * project.stepSeconds - actualStart;
-            this._playNote(note, actualStart, remaining, {
-              tuning: project.tuning,
-              voice: track.voice,
-              volume: track.volume,
-            });
-          }
-        }
+      const actualStart = Math.max(now, when);
+      const remaining = when + note.duration * project.stepSeconds - actualStart;
+      if (remaining > 0 && (!track.percussion || when >= now - 0.03)) {
+        this._playNote(note, actualStart, remaining, {
+          tuning: project.tuning,
+          voice: track.voice,
+          volume: track.volume,
+          percussion: track.percussion,
+        });
       }
-      transport.nextStep += 1;
+      transport.nextOnset += 1;
+      if (transport.nextOnset === project.onsets.length) {
+        transport.nextOnset = 0;
+        transport.nextCycle += 1;
+      }
     }
     if (elapsed >= 0) {
-      const step = absoluteStep % project.totalSteps;
+      const step = Math.floor((absolutePosition % project.totalSteps) + 1e-10);
       if (transport.lastReportedStep !== step) {
         transport.lastReportedStep = step;
         if (transport.onStep) transport.onStep(step);
@@ -347,6 +403,7 @@ export class AudioEngine {
           tuning: prepared.tuning,
           voice: track.voice,
           volume: track.volume,
+          percussion: track.percussion,
         });
       }
     }
