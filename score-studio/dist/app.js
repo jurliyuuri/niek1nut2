@@ -78,7 +78,7 @@ const notation = note => note.type === 'stop' || note.pitch === null ? '止' : `
 const writtenNote = (note, instrument = track()) => instrument.percussion ? note : toWritten(note, project.capo);
 const soundingNote = note => track().percussion ? note : toSounding(note, project.capo);
 const writable = note => { const sounding = soundingNote(note); return sounding.octave >= MIN_OCTAVE && sounding.octave <= MAX_OCTAVE; };
-const frequencyLabel = (note, tuning = project.tuning) => `${cyclesPerCtu(frequencyFor(note.pitch, note.octave, tuning)).toFixed(3)} / ctu`;
+const frequencyLabel = (note, tuning = project.tuning) => `${cyclesPerCtu(frequencyFor(note.pitch, note.octave, tuning)).toFixed(0)} / stususn`;
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -353,7 +353,7 @@ function renderCapo() {
   $('#auto-capo').disabled = !chosen.noteCount || project.capo === best;
   $('#auto-capo').title = `Best capo: ${best} (${scores[best].score} points). Ties retain the current capo, otherwise the lowest wins.`;
   const reference = frequencyFor(project.capo, 0, project.tuning);
-  $('#capo-reference').textContent = ` = ${cyclesPerCtu(reference).toFixed(3)} / ctu`;
+  $('#capo-reference').textContent = ` = ${cyclesPerCtu(reference).toFixed(0)} / ctu`;
   $('#capo-reference').title = `${reference.toFixed(3)} Hz`;
 }
 
@@ -648,7 +648,7 @@ $('#tuner-start').onclick = () => {
       $('#tuner-prefix').textContent = prefix(tone.octave);
       $('#tuner-note').textContent = GLYPHS[tone.pitch];
       $('#tuner-unicode').textContent = text;
-      $('#tuner-detail').textContent = `${Math.abs(tone.cents) < 5 ? 'In tune' : `${Math.abs(tone.cents).toFixed(0)} cents ${tone.cents > 0 ? 'high' : 'low'}`} · ${cyclesPerCtu(tone.frequency).toFixed(2)} / ctu (${tone.frequency.toFixed(2)} Hz)`;
+      $('#tuner-detail').textContent = `${Math.abs(tone.cents) < 5 ? 'In tune' : `${Math.abs(tone.cents).toFixed(0)} cents ${tone.cents > 0 ? 'high' : 'low'}`} · ${cyclesPerCtu(tone.frequency).toFixed(0)} / stususn (${tone.frequency.toFixed(2)} Hz)`;
       $('#tuner-needle').style.left = `${50 + Math.max(-50, Math.min(50, tone.cents))}%`;
       $('#tuner-needle').style.opacity = '1';
       $('.tuner-meter').setAttribute('aria-valuenow', String(Math.round(tone.cents)));
