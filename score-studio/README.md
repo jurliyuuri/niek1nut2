@@ -21,7 +21,15 @@ The [publishing workflow](../.github/workflows/pages.yml) checks JavaScript synt
 
 The repository's **Settings → Pages → Source** must be **GitHub Actions**. The site inherits the account's `jurliyuuri.com` domain and enforces HTTPS. All app assets and example paths are relative, so the studio works at the repository URL without a build or renamed folders. The HTTPS site supports the microphone tuner; visitors grant microphone access only when they start listening.
 
-Browser autosaves belong to the website where they were created. To move a score from the earlier hosted site or localhost, use **Save project** there, then **Open** the downloaded JSON on GitHub Pages.
+Browser autosaves belong to the website where they were created. To move a score from the earlier hosted site or localhost, download its JSON backup there, then use **Load data → Project JSON** on GitHub Pages. The older interface calls these actions **Save project** and **Open**.
+
+## Finding your files and samples
+
+- **Load preset samples:** open `jamata` or `我心常在汝` directly.
+- **Load data:** choose a saved project JSON, or switch to ABC notation to paste a score or choose an ABC file.
+- **Export:** download ABC notation, WAV audio, or a complete editable JSON backup.
+
+The tuner and Quick guide remain separate. The guide starts with the essentials; longer explanations expand by topic. Loading a score asks before replacing the current session and can be undone.
 
 ## Notation and time
 
@@ -71,7 +79,7 @@ New ABC imports automatically select the highest-scoring capo. Saved JSON and un
 
 ## ABC exchange
 
-Use **ABC** in the header to choose a `.abc` file, paste notation, try `jamata`, or export the current score. Import is undoable and reports conversion limitations before replacement. Parsing and conversion run locally using pinned [abcjs 6.7.3](https://github.com/paulrosen/abcjs); [its sequencing API](https://docs.abcjs.net/visual/render-abc-result#setupaudio) supplies performed notes.
+Use **Load data → ABC notation** to choose a `.abc` file or paste notation. **Export → Export ABC** downloads the current score. Import is undoable and reports conversion limitations before replacement. Parsing and conversion run locally using pinned [abcjs 6.7.3](https://github.com/paulrosen/abcjs); [its sequencing API](https://docs.abcjs.net/visual/render-abc-result#setupaudio) supplies performed notes.
 
 **ABC D4 (MIDI 62) maps to 一**, following the explicit “D = 300.27 Hz” marking in the supplied MuseScore file. Other pitches retain their semitone offsets. Playback uses the selected app tuning, not A440.
 
@@ -83,8 +91,8 @@ Limitations are reported rather than silently quantized: multiple tunes per file
 
 ## Supplied reference arrangements
 
-- **jamata:** available in the ABC window. Sixteen 4/4 bars, three parts, 158 notes, quarter note = 240 BPM.
-- **我心常在汝:** available in Quick guide. Fifty-four 4/4 bars, four parts, 542 notes and 136 rest/stop events, quarter note = 148.2798 BPM. Cavaquinho, piccolo and whistle use synthesized substitutes; conga uses the percussion mode. Its notes, rests and rhythms are preserved, including dotted durations and the later whistle entrance.
+- **jamata:** available in Load preset samples. Sixteen 4/4 bars, three parts, 158 notes, quarter note = 240 BPM.
+- **我心常在汝:** available in Load preset samples. Fifty-four 4/4 bars, four parts, 542 notes and 136 rest/stop events, quarter note = 148.2798 BPM. Cavaquinho, piccolo and whistle use synthesized substitutes; conga uses the percussion mode. Its notes, rests and rhythms are preserved, including dotted durations and the later whistle entrance.
 
 The original root-level `.abc` and `.mscz` files remain untouched. `scripts/convert-reference-score.py` is a strict converter for this particular MuseScore reference, with checks against unsupported constructs. The website does **not** offer general MSCZ import.
 

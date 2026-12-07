@@ -14,8 +14,17 @@
 <body>
   <header class="app-header">
     <a class="brand" href="./" aria-label="連川 home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span><strong class="glyph brand-name" title="連川">連川</strong><small class="glyph">生行琴笛</small></span></a>
-    <div class="header-actions"><button id="guide-button" class="quiet">Quick guide</button><button id="tuner-button" class="quiet">Tuner</button><span class="divider"></span><button id="import-button" class="quiet">Open</button><button id="save-button" class="quiet">Save project</button><button id="abc-button" class="quiet">ABC</button><button id="export-button" class="primary export-button">Export audio</button></div>
-    <input id="import-file" type="file" accept=".json,application/json" hidden>
+    <div class="header-actions">
+      <div class="file-actions" role="group" aria-label="Scores and files">
+        <button id="presets-button" class="quiet" aria-haspopup="dialog">Load preset samples</button>
+        <button id="load-button" class="quiet" aria-haspopup="dialog">Load data</button>
+        <button id="exports-button" class="primary" aria-haspopup="dialog">Export</button>
+      </div>
+      <div class="utility-actions" role="group" aria-label="Tools and help">
+        <button id="tuner-button" class="quiet" aria-haspopup="dialog">Tuner</button>
+        <button id="guide-button" class="quiet" aria-haspopup="dialog">Quick guide</button>
+      </div>
+    </div>
   </header>
   <div class="studio">
     <aside class="sidebar" aria-label="Project controls">
@@ -53,15 +62,44 @@
     </main>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <dialog id="abc-dialog" aria-labelledby="abc-title">
-    <div class="dialog-heading"><h2 id="abc-title">ABC notation</h2><button id="close-abc" class="icon-button" aria-label="Close ABC notation">×</button></div>
-    <p>Open a file or paste a score. ABC’s D4 corresponds to <span class="glyph">一</span> at capo 0. New imports choose the highest-scoring capo; sounding pitches are preserved.</p>
-    <div class="abc-file-actions"><button id="abc-open-file" class="quiet">Choose ABC file</button><button id="abc-example" class="quiet">Try jamata</button><button id="abc-export" class="quiet">Export current score</button></div>
-    <input id="abc-file" type="file" accept=".abc,.txt,text/plain,text/vnd.abc" hidden>
-    <label class="field-label" for="abc-source">ABC score</label><textarea id="abc-source" rows="10" spellcheck="false" placeholder="X:1&#10;T:My score&#10;M:4/4&#10;L:1/8&#10;Q:1/4=120&#10;K:C&#10;D8 |"></textarea>
-    <p id="abc-feedback" role="status"></p><ul id="abc-warnings"></ul>
-    <p class="muted">ABC exchange preserves notes and timing. Sound presets, lyrics, and printed ornaments may differ. JSON remains the complete editable project.</p>
-    <div class="confirm-actions"><button id="abc-import" class="primary">Import score</button></div>
+  <dialog id="presets-dialog" aria-labelledby="presets-title">
+    <div class="dialog-heading"><h2 id="presets-title">Load preset samples</h2><button id="close-presets" class="icon-button" aria-label="Close preset samples">×</button></div>
+    <div class="sample-options">
+      <button id="abc-example" class="sample-choice"><strong>jamata</strong><span>16 bars · 3 parts</span></button>
+      <button id="reference-example" class="sample-choice"><strong>我心常在汝</strong><span>54 bars · 4 parts</span></button>
+    </div>
+    <p id="preset-feedback" class="dialog-feedback" role="status"></p><ul id="preset-warnings" class="conversion-notes"></ul>
+    <p class="dialog-note">Loading a sample replaces the current score. Undo brings it back.</p>
+  </dialog>
+  <dialog id="load-dialog" aria-labelledby="load-title">
+    <div class="dialog-heading"><h2 id="load-title">Load data</h2><button id="close-load" class="icon-button" aria-label="Close load data">×</button></div>
+    <div class="load-tabs" role="tablist" aria-label="Data format">
+      <button id="load-json-tab" role="tab" aria-selected="true" aria-controls="load-json-panel">Project JSON</button>
+      <button id="load-abc-tab" role="tab" aria-selected="false" aria-controls="load-abc-panel" tabindex="-1">ABC notation</button>
+    </div>
+    <section id="load-json-panel" class="load-panel" role="tabpanel" aria-labelledby="load-json-tab">
+      <p>Open a saved project with all its notes and settings.</p>
+      <button id="import-button" class="primary">Choose JSON file</button>
+      <input id="import-file" type="file" accept=".json,application/json" hidden>
+      <p id="json-feedback" class="dialog-feedback" role="status"></p>
+    </section>
+    <section id="load-abc-panel" class="load-panel" role="tabpanel" aria-labelledby="load-abc-tab" hidden>
+      <div class="abc-input-heading"><label for="abc-source">Paste ABC notation</label><button id="abc-open-file" class="quiet">Choose ABC file</button></div>
+      <input id="abc-file" type="file" accept=".abc,.txt,text/plain,text/vnd.abc" hidden>
+      <textarea id="abc-source" rows="7" spellcheck="false" placeholder="X:1&#10;T:My score&#10;M:4/4&#10;L:1/8&#10;Q:1/4=120&#10;K:C&#10;D8 |"></textarea>
+      <p class="dialog-note">Notes and timing are imported. A readable capo is chosen automatically.</p>
+      <p id="abc-feedback" class="dialog-feedback" role="status"></p><ul id="abc-warnings" class="conversion-notes"></ul>
+      <div class="confirm-actions"><button id="abc-import" class="primary">Import ABC</button></div>
+    </section>
+  </dialog>
+  <dialog id="export-dialog" aria-labelledby="export-title">
+    <div class="dialog-heading"><h2 id="export-title">Export</h2><button id="close-export" class="icon-button" aria-label="Close export">×</button></div>
+    <div class="export-options">
+      <div class="file-option"><div><h3>ABC notation</h3><p>Use your score in other music tools.</p></div><button id="abc-export" class="quiet">Export ABC</button></div>
+      <div class="file-option"><div><h3>Audio</h3><p>A WAV recording with the selected tuning.</p></div><button id="export-button" class="quiet">Export WAV</button></div>
+      <div class="file-option"><div><h3>Project JSON</h3><p>Keep an editable backup of all notes and settings.</p></div><button id="save-button" class="quiet">Save JSON</button></div>
+    </div>
+    <p id="export-feedback" class="dialog-feedback" role="status"></p>
   </dialog>
   <dialog id="tuner-dialog" aria-labelledby="tuner-title">
     <div class="dialog-heading"><h2 id="tuner-title">Find a tone</h2><button id="close-tuner" class="icon-button" aria-label="Close tuner">×</button></div>
@@ -74,7 +112,20 @@
     <p id="tuner-detail">—</p><p id="tuner-status" role="status">Ready to listen.</p>
     <div class="confirm-actions"><button id="tuner-start" class="primary">Start listening</button><button id="tuner-stop" class="quiet" disabled>Stop listening</button></div>
   </dialog>
-  <dialog id="guide"><div class="dialog-heading"><h2>A score that reads downward.</h2><button id="close-guide" class="icon-button" aria-label="Close guide">×</button></div><p>Choose one of the twelve tones, then click a score cell. Music travels from the top of each column to the bottom, starting with the rightmost column.</p><ol><li><strong>Compose.</strong> Set the octave, then write. A tone continues through unmarked cells until a new note or 止. Select 止 beside the octave control to end a tone. Erase or Delete removes only the symbol in that cell.</li><li><strong>Listen.</strong> Press Play or Space. Instruments play together; each track’s M button mutes it and S button solos it. Editing pauses playback.</li><li><strong>Keep your work.</strong> Changes save in this browser. Save project downloads an editable JSON file; Export audio renders a WAV with your exact tuning. Older projects are converted with explicit 止 markers to preserve their pauses. Use ABC to import or export conventional notation, and Tuner to identify a note through your microphone.</li></ol><div class="guide-note"><strong>Time and notation</strong><p>1 ctu is exactly 0.8093 seconds. The clock counts ctu; 一ctu撃 gives the number of eighth-note grid steps per ctu. A value of 5 corresponds to approximately 185.35 quarter notes per minute. Each column is one bar. The grid expands for finer imported rhythms; the tempo always counts eighth-note units. Long scores are shown a page at a time. 上 raises a tone by an octave and 下 lowers it. A tone also ends at the score or loop boundary.</p></div><div class="guide-note"><strong>Global capo</strong><p>A capo of 1 writes every pitched note one semitone lower while preserving its sound. Find best compares all twelve capo settings across all pitched tracks: each note written as 一, 二, 三, 四 or 五 earns +2, 六 earns +1, and all others earn 0. Each attack counts once, regardless of length, mute or solo. Percussion and 止 are excluded. Ties keep your current capo, otherwise the lowest setting wins. New ABC imports choose automatically; saved project settings are retained. The palette and tuner use the capo-relative notation too.</p></div><div class="guide-note"><strong>Reference scores</strong><p>Try jamata in the ABC window, or open the supplied four-part, 54-bar arrangement below. Instrument sounds are synthesized approximations.</p><button id="reference-example" class="quiet">Open 我心常在汝</button></div><p class="muted">Arrow keys move through the score; Enter writes. ⌘/Ctrl Z undoes.</p><a href="https://yasusho.github.io/linmarn_font_project/" target="_blank" rel="noreferrer">Linmarn font project</a></dialog>
-  <dialog id="confirm-dialog"><h2 id="confirm-title">為生新歌?</h2><p id="confirm-text">Your current score can be restored with Undo.</p><div class="confirm-actions"><button id="cancel-confirm" class="quiet">Cancel</button><button id="accept-confirm" class="primary">Continue</button></div></dialog>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="dialog-heading"><h2 id="guide-title">Quick guide</h2><button id="close-guide" class="icon-button" aria-label="Close guide">×</button></div>
+    <p>Read downward, starting with the rightmost column.</p>
+    <ol class="guide-basics">
+      <li><strong>Write.</strong> Choose a tone and click a cell. It continues until the next note or 止. Erase removes a symbol.</li>
+      <li><strong>Listen.</strong> Press Play or Space. All instruments play together; M mutes a part and S solos it.</li>
+      <li><strong>Keep.</strong> Changes save in this browser. Use Export → Project JSON for a backup, and Load data to reopen it.</li>
+    </ol>
+    <details class="guide-detail"><summary>Time and octaves</summary><p>1 ctu is exactly 0.8093 seconds. 一ctu撃 counts eighth-note units per ctu; 5 corresponds to about 185.35 quarter notes per minute. Each column is a bar. Finer grid cells do not change the tempo.</p><p>上 raises a tone by one octave; 下 lowers it. Prefixes can repeat. A tone also ends at the score or loop boundary.</p></details>
+    <details class="guide-detail"><summary>Global capo</summary><p>Capo changes the written notes while preserving their sound. The palette and tuner use the same relative notation.</p><p>Find best gives +2 for each 一, 二, 三, 四 or 五 and +1 for 六. Every pitched attack counts once; duration, mute and solo do not affect scoring. Percussion and 止 are excluded. Ties keep the current capo when possible, otherwise the lowest wins.</p><p>New ABC imports choose automatically; saved projects keep their setting.</p></details>
+    <details class="guide-detail"><summary>Files and ABC notation</summary><p>Load preset samples opens either reference arrangement. Load data accepts saved JSON projects or pasted/uploaded ABC. Export offers ABC, WAV audio and complete JSON backups.</p><p>ABC D4 corresponds to 一 at capo 0. Notes and timing are preserved; printed ornaments, lyrics and sound presets may differ. Other ABC players use their own tuning and may round the tempo. Imported scores report conversion notes before replacing your session.</p><p>Autosaves stay in this browser and on this website. Download JSON to move your work elsewhere.</p></details>
+    <details class="guide-detail"><summary>Keyboard shortcuts</summary><p>R I F K V , U E J D M C select the twelve tones. Arrows move through the score; Enter writes. Delete/Backspace erases, Space plays or pauses, and ⌘/Ctrl Z undoes (Shift redoes).</p></details>
+    <a href="https://yasusho.github.io/linmarn_font_project/" target="_blank" rel="noreferrer">Linmarn font project</a>
+  </dialog>
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title"><h2 id="confirm-title">為生新歌?</h2><p id="confirm-text">Your current score can be restored with Undo.</p><details id="confirm-notes" class="guide-detail" hidden><summary id="confirm-notes-summary">Conversion notes</summary><ul id="confirm-warnings" class="conversion-notes"></ul></details><div class="confirm-actions"><button id="cancel-confirm" class="quiet">Cancel</button><button id="accept-confirm" class="primary">Continue</button></div></dialog>
 </body>
 </html>

@@ -35,7 +35,7 @@ try {
   if (saved) project = validateProject(JSON.parse(saved));
 } catch {
   storageAvailable = false;
-  loadMessage = 'The saved session could not be opened. A demo is ready; use Save project to keep your work.';
+  loadMessage = 'The saved session could not be opened. A demo is ready; use Export → Project JSON to keep your work.';
 }
 let activeTrackId = project.tracks[0].id;
 let pitch = 0;
@@ -99,7 +99,7 @@ function persist() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(project));
     storageAvailable = true;
   } catch { storageAvailable = false; }
-  $('#save-status').textContent = storageAvailable ? '筆終於此機' : 'Use Save project to keep your work';
+  $('#save-status').textContent = storageAvailable ? '筆終於此機' : 'Use Export → Project JSON to keep your work';
 }
 
 function stop(reset = false) {
@@ -205,10 +205,14 @@ function history(backward) {
   render();
 }
 
-function confirmAction(title, text, action, buttonText = 'Continue') {
+function confirmAction(title, text, action, buttonText = 'Continue', warnings = []) {
   $('#confirm-title').textContent = title;
   $('#confirm-text').textContent = text;
   $('#accept-confirm').textContent = buttonText;
+  $('#confirm-notes').hidden = !warnings.length;
+  $('#confirm-notes').open = false;
+  $('#confirm-notes-summary').textContent = `Conversion notes (${warnings.length})`;
+  $('#confirm-warnings').replaceChildren(...warnings.map(warning => element('li', '', warning)));
   confirmation = action;
   $('#confirm-dialog').showModal();
 }
@@ -538,85 +542,165 @@ $('#new-button').onclick = () => confirmAction('為生新歌?', 'The current ses
   selectedStep = -1;
   render({ scrollToStart: true });
 }, 'New score');
-$('#save-button').onclick = () => {
-  download(new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' }), 'json');
-  toast('Project saved as an editable JSON file.');
+function openProject(imported, dialog, message) {
+  commit(draft => Object.assign(draft, imported), { scrollToStart: true });
+  currentStep = 0;
+  elapsedSeconds = 0;
+  selectedStep = -1;
+  render({ scrollToStart: true });
+  dialog.close();
+  toast(message);
+}
+
+function abcFeedback(message, warnings = []) {
+  $('#abc-feedback').textContent = message;
+  $('#abc-warnings').replaceChildren(...warnings.map(warning => element('li', '', warning)));
+}
+function exportFeedback(message) { $('#export-feedback').textContent = message; }
+const loadTabs = ['json', 'abc'];
+function selectLoadTab(name, focus = false) {
+  for (const item of loadTabs) {
+    const selected = item === name;
+    const tab = $(`#load-${item}-tab`);
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    $(`#load-${item}-panel`).hidden = !selected;
+    if (selected && focus) tab.focus();
+  }
+}
+for (const [index, name] of loadTabs.entries()) {
+  const tab = $(`#load-${name}-tab`);
+  tab.onclick = () => selectLoadTab(name);
+  tab.onkeydown = event => {
+    let next;
+    if (event.key === 'ArrowRight') next = (index + 1) % loadTabs.length;
+    else if (event.key === 'ArrowLeft') next = (index + loadTabs.length - 1) % loadTabs.length;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = loadTabs.length - 1;
+    else return;
+    event.preventDefault();
+    selectLoadTab(loadTabs[next], true);
+  };
+}
+let jsonLoadRequest = 0;
+let abcFileRequest = 0;
+$('#load-button').onclick = () => {
+  $('#json-feedback').textContent = '';
+  abcFeedback('');
+  selectLoadTab('json');
+  $('#load-dialog').showModal();
 };
+$('#close-load').onclick = () => $('#load-dialog').close();
+$('#load-dialog').addEventListener('close', () => { jsonLoadRequest += 1; abcFileRequest += 1; });
 $('#import-button').onclick = () => { $('#import-file').value = ''; $('#import-file').click(); };
 $('#import-file').onchange = async event => {
   const file = event.target.files[0];
   if (!file) return;
+  const request = ++jsonLoadRequest;
+  $('#json-feedback').textContent = 'Reading project…';
   try {
     if (file.size > 1024 * 1024) throw new Error('Project files must be smaller than 1 MB.');
     const imported = validateProject(JSON.parse(await file.text()));
+    if (request !== jsonLoadRequest || !$('#load-dialog').open) return;
+    $('#json-feedback').textContent = `${imported.title} · ${imported.bars} bars · ${imported.tracks.length} parts`;
     confirmAction('Open this project?', `“${imported.title}” will replace the current session. You can restore this session with Undo.`, () => {
-      commit(draft => Object.assign(draft, imported), { scrollToStart: true });
-      currentStep = 0;
-      elapsedSeconds = 0;
-      selectedStep = -1;
-      render({ scrollToStart: true });
-      toast('Project opened.');
+      if (request === jsonLoadRequest && $('#load-dialog').open) openProject(imported, $('#load-dialog'), 'Project opened.');
     }, 'Open project');
-  } catch (error) { toast(`Could not open project: ${error.message}`); }
+  } catch (error) {
+    if (request === jsonLoadRequest && $('#load-dialog').open) $('#json-feedback').textContent = `Could not open project: ${error.message}`;
+  }
+};
+$('#exports-button').onclick = () => {
+  if (!$('#export-button').disabled) exportFeedback('');
+  $('#export-dialog').showModal();
+};
+$('#close-export').onclick = () => $('#export-dialog').close();
+$('#save-button').onclick = () => {
+  try {
+    download(new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' }), 'json');
+    exportFeedback('Project saved as an editable JSON file.');
+  } catch (error) { exportFeedback(`Could not save project: ${error.message}`); }
 };
 $('#export-button').onclick = async () => {
   const button = $('#export-button');
   const originalLabel = button.innerHTML;
   button.disabled = true;
   button.textContent = 'Rendering…';
+  exportFeedback('Rendering audio…');
   try {
     const wav = await engine.exportWav(project);
     download(wav, 'wav');
-    toast('WAV exported: one full pass with your selected tuning.');
-  } catch (error) { toast(`Could not export audio: ${error.message}`); }
+    exportFeedback('WAV exported: one full pass with your selected tuning.');
+  } catch (error) { exportFeedback(`Could not export audio: ${error.message}`); }
   finally { button.disabled = false; button.innerHTML = originalLabel; }
 };
 
-function abcFeedback(message, warnings = []) {
-  $('#abc-feedback').textContent = message;
-  $('#abc-warnings').replaceChildren(...warnings.map(warning => element('li', '', warning)));
-}
-$('#abc-button').onclick = () => { abcFeedback(''); $('#abc-dialog').showModal(); };
-$('#close-abc').onclick = () => $('#abc-dialog').close();
 $('#abc-open-file').onclick = () => { $('#abc-file').value = ''; $('#abc-file').click(); };
+$('#abc-source').addEventListener('input', () => { abcFileRequest += 1; abcFeedback(''); });
 $('#abc-file').onchange = async event => {
   const file = event.target.files[0];
   if (!file) return;
+  const request = ++abcFileRequest;
   try {
     if (file.size > 1024 * 1024) throw new Error('Choose an ABC file smaller than 1 MB.');
-    $('#abc-source').value = await file.text();
+    const source = await file.text();
+    if (request !== abcFileRequest || !$('#load-dialog').open) return;
+    $('#abc-source').value = source;
     abcFeedback(`${file.name} is ready to import.`);
-  } catch (error) { abcFeedback(error.message); }
-};
-$('#abc-example').onclick = async () => {
-  try {
-    const response = await fetch('./examples/jamata.abc');
-    if (!response.ok) throw new Error('The example could not be loaded.');
-    $('#abc-source').value = await response.text();
-    abcFeedback('jamata is ready to import: three parts, sixteen bars.');
-  } catch (error) { abcFeedback(error.message); }
+  } catch (error) { if (request === abcFileRequest && $('#load-dialog').open) abcFeedback(error.message); }
 };
 $('#abc-import').onclick = () => {
   try {
     const { project: imported, warnings } = importABC($('#abc-source').value, { tuning: project.tuning });
     abcFeedback(`${imported.title} · ${imported.bars} bars · ${imported.tracks.length} parts · capo ${imported.capo}`, warnings);
-    confirmAction('Import this ABC score?', `“${imported.title}” will replace the current session. Undo can restore it. ${warnings.length ? 'Review the conversion notes in the ABC window.' : ''}`, () => {
-      commit(draft => Object.assign(draft, imported), { scrollToStart: true });
-      elapsedSeconds = 0;
-      currentStep = 0;
-      selectedStep = -1;
-      render({ scrollToStart: true });
-      toast('ABC score imported.');
-      if (!warnings.length) $('#abc-dialog').close();
-    }, 'Import score');
+    confirmAction('Import this ABC score?', `“${imported.title}” will replace the current session. Undo can restore it.`, () => {
+      if ($('#load-dialog').open) openProject(imported, $('#load-dialog'), 'ABC score imported.');
+    }, 'Import score', warnings);
   } catch (error) { abcFeedback(`Could not import: ${error.message}`); }
 };
 $('#abc-export').onclick = () => {
   try {
     download(new Blob([exportABC(project)], { type: 'text/vnd.abc;charset=utf-8' }), 'abc');
-    abcFeedback('ABC exported. Exact tuning and ctu tempo are retained for this app; other players use standard pitches and may round the tempo.');
-  } catch (error) { abcFeedback(`Could not export: ${error.message}`); }
+    exportFeedback('ABC exported. Exact tuning and ctu tempo are retained for this app; other players use standard pitches and may round the tempo.');
+  } catch (error) { exportFeedback(`Could not export ABC: ${error.message}`); }
 };
+
+let presetRequest = 0;
+function presetFeedback(message, warnings = []) {
+  $('#preset-feedback').textContent = message;
+  $('#preset-warnings').replaceChildren(...warnings.map(warning => element('li', '', warning)));
+}
+function setPresetsBusy(busy) {
+  $('#abc-example').disabled = busy;
+  $('#reference-example').disabled = busy;
+}
+$('#presets-button').onclick = () => { presetFeedback(''); $('#presets-dialog').showModal(); };
+$('#close-presets').onclick = () => $('#presets-dialog').close();
+$('#presets-dialog').addEventListener('close', () => { presetRequest += 1; setPresetsBusy(false); });
+async function openPreset(kind) {
+  const request = ++presetRequest;
+  setPresetsBusy(true);
+  presetFeedback('Loading sample…');
+  try {
+    const response = await fetch(kind === 'abc' ? './examples/jamata.abc' : './examples/pai2hia1ket0aim2mua2.json');
+    if (!response.ok) throw new Error('The sample could not be loaded.');
+    const result = kind === 'abc'
+      ? importABC(await response.text(), { tuning: project.tuning })
+      : { project: validateProject(await response.json()), warnings: [] };
+    if (request !== presetRequest || !$('#presets-dialog').open) return;
+    const { project: imported, warnings } = result;
+    presetFeedback(`${imported.title} · ${imported.bars} bars · ${imported.tracks.length} parts`, warnings);
+    confirmAction(`Open ${kind === 'abc' ? 'jamata' : '我心常在汝'}?`, 'This sample will replace the current session. Undo can restore it.', () => {
+      if (request === presetRequest && $('#presets-dialog').open) openProject(imported, $('#presets-dialog'), 'Sample opened.');
+    }, 'Open sample', warnings);
+  } catch (error) {
+    if (request === presetRequest && $('#presets-dialog').open) presetFeedback(error.message);
+  } finally {
+    if (request === presetRequest) setPresetsBusy(false);
+  }
+}
+$('#abc-example').onclick = () => openPreset('abc');
+$('#reference-example').onclick = () => openPreset('json');
 
 function clearTunerReading() {
   $('#tuner-prefix').textContent = '';
@@ -673,20 +757,6 @@ $('#show-unicode').onclick = () => {
   updateTransport();
 };
 $('#guide-button').onclick = () => $('#guide').showModal();
-$('#reference-example').onclick = async () => {
-  try {
-    const response = await fetch('./examples/pai2hia1ket0aim2mua2.json');
-    if (!response.ok) throw new Error('The example could not be loaded.');
-    const imported = validateProject(await response.json());
-    confirmAction('Open 我心常在汝?', 'Open the supplied 54-bar, four-part reference arrangement. Undo can restore this session. Sounds use the studio’s synthesized instruments.', () => {
-      commit(draft => Object.assign(draft, imported), { scrollToStart: true });
-      currentStep = 0; elapsedSeconds = 0; selectedStep = -1;
-      render({ scrollToStart: true });
-      $('#guide').close();
-      toast('Reference score opened.');
-    }, 'Open score');
-  } catch (error) { toast(error.message); }
-};
 $('#close-guide').onclick = () => $('#guide').close();
 $('#cancel-confirm').onclick = () => { confirmation = undefined; $('#confirm-dialog').close(); };
 $('#accept-confirm').onclick = () => { const action = confirmation; confirmation = undefined; $('#confirm-dialog').close(); action?.(); };
