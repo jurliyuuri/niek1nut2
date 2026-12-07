@@ -1,8 +1,9 @@
-import { GLYPHS, TUNINGS, createProject, emptyProject, validateProject, formatTime } from './project.js';
+import { GLYPHS, TUNINGS, createProject, emptyProject, validateProject, formatTime, STEPS_PER_BAR, MIN_TEMPO, MAX_TEMPO, stepSeconds, cyclesPerCtu, resolveTrackNotes, tempoToBpm } from './project.js';
 import { AudioEngine, frequencyFor } from './audio.js';
 
 const $ = selector => document.querySelector(selector);
-const STORAGE_KEY = 'niek1nut2.score.v1';
+const STORAGE_KEY = 'niek1nut2.score.v2';
+const LEGACY_STORAGE_KEY = 'niek1nut2.score.v1';
 const SHORTCUTS = [
 
 /* Astra wrote the Halberstadt keyboard layout:
@@ -21,13 +22,13 @@ which gives:
 
 'r', 'i', 'f', 'k', 'v', ',', 'u', 'e', 'j', 'd', 'm', 'c'
 ];
-const VOICE_NAMES = { plucked: 'Plucked strings', soft: 'Soft keys', sine: 'Pure tone' };
+const VOICE_NAMES = { plucked: '琴', soft: 'Soft keys', sine: 'Pure tone' };
 const engine = new AudioEngine();
 let project = createProject();
 let storageAvailable = true;
 let loadMessage = '';
 try {
-  const saved = localStorage.getItem(STORAGE_KEY);
+  const saved = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
   if (saved) project = validateProject(JSON.parse(saved));
 } catch {
   storageAvailable = false;
@@ -36,11 +37,11 @@ try {
 let activeTrackId = project.tracks[0].id;
 let pitch = 0;
 let octave = 0;
-let duration = 2;
 let tool = 'draw';
 let selectedStep = -1;
 let playing = false;
 let currentStep = 0;
+let elapsedSeconds = 0;
 let playRequest = 0;
 let showUnicode = false;
 let toastTimer;
@@ -49,7 +50,8 @@ const undoStack = [];
 const redoStack = [];
 const track = () => project.tracks.find(item => item.id === activeTrackId) || project.tracks[0];
 const prefix = value => (value < 0 ? '下' : '上').repeat(Math.abs(value));
-const notation = note => `${prefix(note.octave)}${GLYPHS[note.pitch]}`;
+const notation = note => note.type === 'stop' || note.pitch === null ? '止' : `${prefix(note.octave)}${GLYPHS[note.pitch]}`;
+const frequencyLabel = (note, tuning = project.tuning) => `${cyclesPerCtu(frequencyFor(note.pitch, note.octave, tuning)).toFixed(3)} / ctu`;
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -75,10 +77,15 @@ function persist() {
 
 function stop(reset = false) {
   playRequest += 1;
+  if (playing) elapsedSeconds = engine.positionSeconds;
   engine.stop();
   playing = false;
-  if (reset) currentStep = 0;
+  if (reset) { currentStep = 0; elapsedSeconds = 0; }
   updateTransport();
+}
+
+function updateClock() {
+  $('#elapsed').textContent = formatTime(elapsedSeconds);
 }
 
 function updateTransport() {
@@ -88,30 +95,37 @@ function updateTransport() {
   button.innerHTML = playing
     ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>'
     : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 11 7-11 7Z"/></svg>';
-  $('#elapsed').textContent = formatTime(currentStep * 30 / project.tempo);
-  $('#position').textContent = `BAR ${String(Math.floor(currentStep / 8) + 1).padStart(2, '0')} · BEAT ${Math.floor(currentStep % 8 / 2) + 1}`;
+  updateClock();
+  $('#position').textContent = `BAR ${String(Math.floor(currentStep / STEPS_PER_BAR) + 1).padStart(2, '0')} · BEAT ${Math.floor(currentStep % STEPS_PER_BAR / 2) + 1}`;
   document.querySelectorAll('.note-cell.playing').forEach(cell => cell.classList.remove('playing'));
   if (playing) $(`[data-step="${currentStep}"]`)?.classList.add('playing');
 }
 
 async function togglePlayback() {
   if (playing) { stop(); return; }
+  if (elapsedSeconds >= project.bars * STEPS_PER_BAR * stepSeconds(project.tempo)) { currentStep = 0; elapsedSeconds = 0; }
   const request = ++playRequest;
   playing = true;
   updateTransport();
   try {
     await engine.start(project, {
-      fromStep: currentStep,
+      fromSeconds: elapsedSeconds,
+      onTime(seconds) {
+        if (request !== playRequest) return;
+        elapsedSeconds = seconds;
+        updateClock();
+      },
       onStep(step) {
         if (request !== playRequest) return;
         currentStep = step;
         updateTransport();
-        if (step % 8 === 0) revealStep(step);
+        if (step % STEPS_PER_BAR === 0) revealStep(step);
       },
       onEnd() {
         if (request !== playRequest) return;
         playing = false;
-        currentStep = 0;
+        currentStep = project.bars * STEPS_PER_BAR - 1;
+        elapsedSeconds = project.bars * STEPS_PER_BAR * stepSeconds(project.tempo);
         updateTransport();
       },
     });
@@ -132,19 +146,23 @@ function commit(change, { scrollToStart = false, stopPlayback = true } = {}) {
   catch (error) { toast(error.message); render(); return; }
   if (JSON.stringify(next) === previous) return;
   if (stopPlayback) stop();
+  const musicalPosition = elapsedSeconds / stepSeconds(project.tempo);
   undoStack.push(previous);
   if (undoStack.length > 100) undoStack.shift();
   redoStack.length = 0;
   project = next;
-  reconcile();
+  reconcile(musicalPosition);
   persist();
   render({ scrollToStart });
 }
 
-function reconcile() {
+function reconcile(musicalPosition = currentStep) {
   if (!project.tracks.some(item => item.id === activeTrackId)) activeTrackId = project.tracks[0].id;
-  currentStep = Math.min(currentStep, project.bars * 8 - 1);
-  selectedStep = Math.min(selectedStep, project.bars * 8 - 1);
+  const totalSteps = project.bars * STEPS_PER_BAR;
+  const position = Math.min(musicalPosition, totalSteps);
+  currentStep = Math.min(Math.floor(position), totalSteps - 1);
+  elapsedSeconds = position * stepSeconds(project.tempo);
+  selectedStep = Math.min(selectedStep, totalSteps - 1);
 }
 
 function history(backward) {
@@ -152,9 +170,10 @@ function history(backward) {
   const destination = backward ? redoStack : undoStack;
   if (!source.length) return;
   stop();
+  const musicalPosition = elapsedSeconds / stepSeconds(project.tempo);
   destination.push(JSON.stringify(project));
   project = validateProject(JSON.parse(source.pop()));
-  reconcile();
+  reconcile(musicalPosition);
   persist();
   render();
 }
@@ -205,28 +224,33 @@ function renderTracks() {
 function renderScore() {
   const score = $('#score');
   score.replaceChildren();
+  const notes = resolveTrackNotes(track(), project.bars * STEPS_PER_BAR);
   for (let bar = 0; bar < project.bars; bar += 1) {
     const column = element('div', 'bar');
     column.append(element('div', 'bar-label', String(bar + 1).padStart(2, '0')));
-    for (let offset = 0; offset < 8; offset += 1) {
-      const step = bar * 8 + offset;
-      const note = track().notes.find(n => n.step <= step && n.step + n.duration > step);
-      const starts = note?.step === step;
+    for (let offset = 0; offset < STEPS_PER_BAR; offset += 1) {
+      const step = bar * STEPS_PER_BAR + offset;
+      const event = track().events.find(item => item.step === step);
+      const note = notes.find(n => n.step <= step && n.step + n.duration > step);
       const cell = element('button', `note-cell${step === selectedStep ? ' selected' : ''}`);
       cell.dataset.step = step;
       cell.tabIndex = step === Math.max(0, selectedStep) ? 0 : -1;
       const beat = offset / 2 + 1;
-      const label = `Bar ${bar + 1}, beat ${beat}: ${note ? `${starts ? '' : 'sustain '}${notation(note)}, ${note.duration / 2} beats, ${frequencyFor(note.pitch, note.octave, project.tuning).toFixed(2)} Hz` : 'empty'}`;
+      const sound = event?.type === 'stop' ? '止, stop sound' : note ? `${event ? '' : 'continue '}${notation(note)}, ${frequencyLabel(note)}` : 'silent';
+      const label = `Bar ${bar + 1}, beat ${beat}: ${sound}`;
       cell.setAttribute('aria-label', label);
-      cell.title = `${label}. ${tool === 'erase' ? 'Click to erase' : `Click to write ${notation({ pitch, octave })}`}.`;
-      if (starts) {
+      cell.dataset.label = label;
+      if (event?.type === 'stop') {
+        cell.classList.add('stop-cell');
+        cell.append(element('span', 'glyph', '止'));
+        if (showUnicode) cell.append(element('span', 'unicode-label', '止'));
+      } else if (event?.type === 'note') {
         const symbol = element('span', `note-symbol${note.octave ? ' with-prefix' : ''}${Math.abs(note.octave) === 2 ? ' double-prefix' : ''}`);
         if (note.octave) symbol.append(element('span', 'glyph octave-prefix', prefix(note.octave)));
         symbol.append(element('span', 'glyph', GLYPHS[note.pitch]));
         cell.append(symbol);
         if (showUnicode) cell.append(element('span', 'unicode-label', notation(note)));
-      } else if (note) cell.append(element('span', 'note-line'));
-      else cell.append(element('span', 'rest-dot'));
+      }
       if (offset % 2 === 0) cell.append(element('span', 'beat-number', String(offset / 2 + 1)));
       cell.addEventListener('click', () => writeAt(step));
       cell.addEventListener('contextmenu', event => { event.preventDefault(); eraseAt(step); });
@@ -235,10 +259,11 @@ function renderScore() {
     }
     score.append(column);
   }
-  $('#note-count').textContent = `${track().notes.length} notes`;
+  $('#note-count').textContent = `${track().events.filter(event => event.type === 'note').length} notes`;
   $('#bar-count').textContent = `${project.bars} ${project.bars === 1 ? 'bar' : 'bars'}`;
   $('#add-bar').disabled = project.bars >= 16;
   $('#remove-bar').disabled = project.bars <= 1;
+  updateTool();
 }
 
 function markSelection() {
@@ -255,14 +280,18 @@ function renderPalette() {
   GLYPHS.forEach((glyph, index) => {
     const button = element('button', `tone-key${index === pitch ? ' selected' : ''}`);
     button.dataset.pitch = index;
-    button.setAttribute('aria-label', `${glyph}, ${frequencyFor(index, octave, project.tuning).toFixed(2)} Hz, key ${SHORTCUTS[index].toUpperCase()}`);
+    button.setAttribute('aria-label', `${glyph}, ${frequencyLabel({ pitch: index, octave })}, key ${SHORTCUTS[index].toUpperCase()}`);
     button.setAttribute('aria-pressed', String(index === pitch));
-    button.title = `${prefix(octave)}${glyph} · ${frequencyFor(index, octave, project.tuning).toFixed(2)} Hz`;
+    button.title = `${prefix(octave)}${glyph} · ${frequencyLabel({ pitch: index, octave })}`;
     button.append(element('span', 'glyph', glyph), element('span', 'key-shortcut', SHORTCUTS[index].toUpperCase()), element('span', 'tone-unicode', glyph));
     button.addEventListener('click', () => selectPitch(index));
     palette.append(button);
   });
-  $('#selected-frequency').textContent = `${frequencyFor(pitch, octave, project.tuning).toFixed(2)} Hz`;
+  $('#selected-frequency').textContent = pitch === null ? '止' : frequencyLabel({ pitch, octave });
+  $('#selected-frequency').classList.toggle('glyph', pitch === null);
+  $('#stop-note').classList.toggle('selected', pitch === null);
+  $('#stop-note').setAttribute('aria-pressed', String(pitch === null));
+  $('#octave').disabled = pitch === null;
 }
 
 function render({ scrollToStart = false } = {}) {
@@ -271,7 +300,8 @@ function render({ scrollToStart = false } = {}) {
   $('#score-title').textContent = project.title;
   $('#active-track-name').textContent = track().name;
   $('#score-meta').textContent = `${project.bars} ${project.bars === 1 ? 'bar' : 'bars'} `;
-  $('#tempo').value = project.tempo;
+  if (document.activeElement !== $('#tempo')) $('#tempo').value = Number(project.tempo.toFixed(6));
+  $('#tempo').title = `${tempoToBpm(project.tempo).toFixed(5)} quarter notes per minute`;
   $('#voice').value = track().voice;
   $('#track-volume').value = Math.round(track().volume * 100);
   $('#track-volume-label').textContent = `${Math.round(track().volume * 100)}%`;
@@ -282,6 +312,8 @@ function render({ scrollToStart = false } = {}) {
     const active = button.dataset.tuning === project.tuning;
     button.classList.toggle('active', active);
     button.setAttribute('aria-pressed', String(active));
+    const tuning = TUNINGS[button.dataset.tuning];
+    button.title = `${tuning.name}: 一 = ${cyclesPerCtu(tuning.frequency).toFixed(6)} cycles/ctu (${tuning.frequency} Hz)`;
   });
   $('#undo').disabled = undoStack.length === 0;
   $('#redo').disabled = redoStack.length === 0;
@@ -312,28 +344,29 @@ function selectPitch(index) {
   tool = 'draw';
   updateTool();
   renderPalette();
-  audition({ pitch, octave });
+  if (pitch !== null) audition({ pitch, octave });
+  else stop();
 }
 
 function writeAt(step) {
   selectedStep = step;
   if (tool === 'erase') { eraseAt(step); return; }
-  const note = { step, pitch, octave, duration: Math.min(duration, project.bars * 8 - step) };
+  const event = pitch === null ? { step, type: 'stop' } : { step, type: 'note', pitch, octave };
   commit(draft => {
     const target = draft.tracks.find(t => t.id === activeTrackId);
-    target.notes = target.notes.filter(n => n.step + n.duration <= step || n.step >= step + note.duration);
-    target.notes.push(note);
+    target.events = target.events.filter(item => item.step !== step);
+    target.events.push(event);
   });
   markSelection();
   $(`[data-step="${step}"]`)?.focus({ preventScroll: true });
-  audition(note);
+  if (event.type === 'note') audition(event);
 }
 
 function eraseAt(step) {
   selectedStep = step;
   commit(draft => {
     const target = draft.tracks.find(t => t.id === activeTrackId);
-    target.notes = target.notes.filter(n => !(n.step <= step && n.step + n.duration > step));
+    target.events = target.events.filter(event => event.step !== step);
   });
   markSelection();
   $(`[data-step="${step}"]`)?.focus({ preventScroll: true });
@@ -344,6 +377,9 @@ function updateTool() {
     $(`#${name}-tool`).classList.toggle('active', tool === name);
     $(`#${name}-tool`).setAttribute('aria-pressed', String(tool === name));
   }
+  document.querySelectorAll('.note-cell').forEach(cell => {
+    cell.title = `${cell.dataset.label}. ${tool === 'erase' ? 'Click to erase this symbol' : `Click to write ${notation({ pitch, octave })}`}.`;
+  });
 }
 
 function download(blob, extension) {
@@ -361,10 +397,18 @@ $('#play').onclick = togglePlayback;
 $('#stop').onclick = () => stop(true);
 $('#rewind').onclick = () => { stop(true); revealStep(0); };
 $('#loop').onclick = () => commit(draft => { draft.loop = !draft.loop; });
+$('#tempo').oninput = event => {
+  const value = Number(event.target.value);
+  // Let incomplete decimals stay in the field while typing; commit valid rates immediately.
+  if (event.target.value !== '' && Number.isFinite(value) && value >= MIN_TEMPO && value <= MAX_TEMPO) {
+    commit(draft => { draft.tempo = value; });
+  }
+};
 $('#tempo').onchange = event => {
   const value = Number(event.target.value);
-  if (!Number.isFinite(value) || value < 40 || value > 220) { toast('Choose a tempo between 40 and 220 BPM.'); event.target.value = project.tempo; return; }
+  if (!Number.isFinite(value) || value < MIN_TEMPO || value > MAX_TEMPO) { toast(`Choose a tempo between ${MIN_TEMPO} and ${MAX_TEMPO} steps per ctu.`); event.target.value = Number(project.tempo.toFixed(6)); return; }
   commit(draft => { draft.tempo = value; });
+  event.target.value = Number(project.tempo.toFixed(6));
 };
 $('#project-title').onchange = event => commit(draft => { draft.title = event.target.value.trim() || 'Untitled score'; });
 $('#voice').onchange = event => commit(draft => { draft.tracks.find(t => t.id === activeTrackId).voice = event.target.value; });
@@ -375,8 +419,8 @@ $('#master-volume').oninput = event => {
 };
 $('#master-volume').onchange = event => commit(draft => { draft.masterVolume = Number(event.target.value) / 100; }, { stopPlayback: false });
 document.querySelectorAll('[data-tuning]').forEach(button => { button.onclick = () => commit(draft => { draft.tuning = button.dataset.tuning; }); });
-$('#octave').onchange = event => { octave = Number(event.target.value); renderPalette(); audition({ pitch, octave }); };
-$('#duration').onchange = event => { duration = Number(event.target.value); };
+$('#octave').onchange = event => { octave = Number(event.target.value); renderPalette(); updateTool(); if (pitch !== null) audition({ pitch, octave }); };
+$('#stop-note').onclick = () => selectPitch(null);
 $('#draw-tool').onclick = () => { tool = 'draw'; updateTool(); };
 $('#erase-tool').onclick = () => { tool = 'erase'; updateTool(); };
 $('#undo').onclick = () => history(true);
@@ -384,7 +428,7 @@ $('#redo').onclick = () => history(false);
 $('#add-track').onclick = () => {
   if (project.tracks.length >= 4) return;
   const id = `track-${Date.now()}`;
-  commit(draft => { draft.tracks.push({ id, name: `Instrument ${draft.tracks.length + 1}`, voice: 'plucked', volume: 0.6, muted: false, solo: false, notes: [] }); });
+  commit(draft => { draft.tracks.push({ id, name: `Instrument ${draft.tracks.length + 1}`, voice: 'plucked', volume: 0.6, muted: false, solo: false, events: [] }); });
   activeTrackId = id;
   render();
 };
@@ -393,15 +437,16 @@ $('#remove-bar').onclick = () => {
   if (project.bars <= 1) return;
   const remove = () => commit(draft => {
     draft.bars -= 1;
-    draft.tracks.forEach(item => { item.notes = item.notes.filter(n => n.step < draft.bars * 8).map(n => ({ ...n, duration: Math.min(n.duration, draft.bars * 8 - n.step) })); });
+    draft.tracks.forEach(item => { item.events = item.events.filter(event => event.step < draft.bars * STEPS_PER_BAR); });
   });
-  const hasNotes = project.tracks.some(item => item.notes.some(n => n.step + n.duration > (project.bars - 1) * 8));
+  const hasNotes = project.tracks.some(item => item.events.some(event => event.step >= (project.bars - 1) * STEPS_PER_BAR) || resolveTrackNotes(item, project.bars * STEPS_PER_BAR).some(note => note.step + note.duration > (project.bars - 1) * STEPS_PER_BAR));
   if (hasNotes) confirmAction('Remove the last bar?', 'Notes in the last bar will be removed or shortened. You can restore them with Undo.', remove, 'Remove bar');
   else remove();
 };
-$('#new-button').onclick = () => confirmAction('Start a new score?', 'The current session will be replaced with an empty score. Save it first if you want a file; Undo can restore it during this session.', () => {
+$('#new-button').onclick = () => confirmAction('為生新歌?', 'The current session will be replaced with an empty score. Save it first if you want a file; Undo can restore it during this session.', () => {
   commit(draft => Object.assign(draft, emptyProject()), { scrollToStart: true });
   currentStep = 0;
+  elapsedSeconds = 0;
   selectedStep = -1;
   render({ scrollToStart: true });
 }, 'New score');
@@ -419,6 +464,7 @@ $('#import-file').onchange = async event => {
     confirmAction('Open this project?', `“${imported.title}” will replace the current session. You can restore this session with Undo.`, () => {
       commit(draft => Object.assign(draft, imported), { scrollToStart: true });
       currentStep = 0;
+      elapsedSeconds = 0;
       selectedStep = -1;
       render({ scrollToStart: true });
       toast('Project opened.');
@@ -463,10 +509,10 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Backspace' || event.key === 'Delete') { if (selectedStep >= 0) { event.preventDefault(); eraseAt(selectedStep); } return; }
   const keyIndex = SHORTCUTS.indexOf(event.key.toLowerCase());
   if (keyIndex >= 0) { event.preventDefault(); if (!event.repeat) selectPitch(keyIndex); return; }
-  const moves = { ArrowDown: 1, ArrowUp: -1, ArrowLeft: 8, ArrowRight: -8 };
+  const moves = { ArrowDown: 1, ArrowUp: -1, ArrowLeft: STEPS_PER_BAR, ArrowRight: -STEPS_PER_BAR };
   if (Object.hasOwn(moves, event.key)) {
     event.preventDefault();
-    selectedStep = Math.max(0, Math.min(project.bars * 8 - 1, Math.max(0, selectedStep) + moves[event.key]));
+    selectedStep = Math.max(0, Math.min(project.bars * STEPS_PER_BAR - 1, Math.max(0, selectedStep) + moves[event.key]));
     markSelection();
     revealStep(selectedStep);
     $(`[data-step="${selectedStep}"]`)?.focus({ preventScroll: true });
@@ -475,7 +521,7 @@ document.addEventListener('keydown', event => {
 
 document.addEventListener('visibilitychange', () => { if (document.hidden && playing) stop(); });
 window.addEventListener('pagehide', () => engine.stop());
-document.fonts.load('24px Linzklar', `${GLYPHS.join('')}下上`).then(faces => {
+document.fonts.load('24px Linzklar', `${GLYPHS.join('')}下上止`).then(faces => {
   $('#font-status').textContent = faces.length ? 'Linzklar Rounded · loaded' : 'Notation font unavailable';
   if (!faces.length) toast('The notation font could not load. Unicode characters are shown.');
 }).catch(() => {

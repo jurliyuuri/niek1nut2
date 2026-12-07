@@ -8,10 +8,31 @@ export const TUNINGS = Object.freeze({
 });
 
 const VOICES = new Set(['plucked', 'soft', 'sine']);
-const STEPS_PER_BAR = 8;
+export const SECONDS_PER_CTU = 0.8093;
+export const STEPS_PER_BAR = 8;
+export const MIN_TEMPO = 0.25;
+export const MAX_TEMPO = 32;
+
+/** Tempo counts eighth-note grid positions per ctu (two per quarter note). */
+export function bpmToTempo(bpm) {
+  return bpm * SECONDS_PER_CTU / 30;
+}
+
+export function tempoToBpm(tempo) {
+  return tempo * 30 / SECONDS_PER_CTU;
+}
+
+export function stepSeconds(tempo) {
+  return SECONDS_PER_CTU / tempo;
+}
+
+export function cyclesPerCtu(hertz) {
+  return hertz * SECONDS_PER_CTU;
+}
 
 export function createProject() {
-  return {
+  // Migrate the original demo so its rhythm and silences remain unchanged.
+  return validateProject({
     version: 1,
     title: 'First light',
     tuning: 'qing',
@@ -59,13 +80,13 @@ export function createProject() {
         ],
       },
     ],
-  };
+  });
 }
 
 export function emptyProject() {
   const project = createProject();
   project.title = 'Untitled score';
-  for (const track of project.tracks) track.notes = [];
+  for (const track of project.tracks) track.events = [];
   return project;
 }
 
@@ -99,19 +120,83 @@ function label(value, path, maximum) {
   return value.trim();
 }
 
-/** Validate saved JSON and copy only the fields the application understands. */
+function legacyNotes(source, path, totalSteps) {
+  if (!Array.isArray(source.notes) || source.notes.length > totalSteps) {
+    throw new Error(`${path} notes must be an array with at most ${totalSteps} notes.`);
+  }
+  const notes = source.notes.map((note, noteIndex) => {
+    const notePath = `${path}, note ${noteIndex + 1}`;
+    object(note, notePath);
+    const step = number(note.step, `${notePath} step`, 0, totalSteps - 1, true);
+    return {
+      step,
+      pitch: number(note.pitch, `${notePath} pitch`, 0, GLYPHS.length - 1, true),
+      octave: number(note.octave, `${notePath} octave`, -2, 2, true),
+      duration: number(note.duration, `${notePath} duration`, 1, Math.min(8, totalSteps - step), true),
+    };
+  }).sort((a, b) => a.step - b.step);
+
+  for (let index = 1; index < notes.length; index += 1) {
+    const previous = notes[index - 1];
+    if (previous.step + previous.duration > notes[index].step) {
+      throw new Error(`${path} contains overlapping notes at step ${notes[index].step + 1}. Each track plays one note at a time.`);
+    }
+  }
+
+  // A following note already releases the previous tone. An explicit stop is
+  // needed only where a legacy duration ends before that following note.
+  return notes.flatMap((note, index) => {
+    const event = { step: note.step, type: 'note', pitch: note.pitch, octave: note.octave };
+    const end = note.step + note.duration;
+    return end < (notes[index + 1]?.step ?? totalSteps)
+      ? [event, { step: end, type: 'stop' }]
+      : [event];
+  });
+}
+
+function trackEvents(source, path, totalSteps) {
+  if (!Array.isArray(source.events) || source.events.length > totalSteps) {
+    throw new Error(`${path} events must be an array with at most ${totalSteps} events.`);
+  }
+  const events = source.events.map((event, eventIndex) => {
+    const eventPath = `${path}, event ${eventIndex + 1}`;
+    object(event, eventPath);
+    const step = number(event.step, `${eventPath} step`, 0, totalSteps - 1, true);
+    if (event.type === 'stop') return { step, type: 'stop' };
+    if (event.type !== 'note') throw new Error(`${eventPath} type must be note or stop.`);
+    return {
+      step,
+      type: 'note',
+      pitch: number(event.pitch, `${eventPath} pitch`, 0, GLYPHS.length - 1, true),
+      octave: number(event.octave, `${eventPath} octave`, -2, 2, true),
+    };
+  }).sort((a, b) => a.step - b.step);
+
+  for (let index = 1; index < events.length; index += 1) {
+    if (events[index - 1].step === events[index].step) {
+      throw new Error(`${path} contains multiple events at step ${events[index].step + 1}. Each position can contain one note or stop.`);
+    }
+  }
+  return events;
+}
+
+/** Validate saved JSON, migrate legacy scores, and copy only recognized fields. */
 export function validateProject(input) {
   object(input, 'Project');
-  if (input.version !== 1) throw new Error('Unsupported project version. Expected version 1.');
+  if (input.version !== 1 && input.version !== 2) {
+    throw new Error('Unsupported project version. Expected version 1 or 2.');
+  }
   if (input.tuning !== 'qing' && input.tuning !== 'guqin') {
     throw new Error('Tuning must be qing (清値声直) or guqin (古琴声直).');
   }
-
+  const legacy = input.version === 1;
   const project = {
-    version: 1,
+    version: 2,
     title: label(input.title, 'Project title', 80),
     tuning: input.tuning,
-    tempo: number(input.tempo, 'Tempo', 40, 220),
+    tempo: legacy
+      ? bpmToTempo(number(input.tempo, 'Tempo', 40, 220))
+      : number(input.tempo, 'Tempo', MIN_TEMPO, MAX_TEMPO),
     loop: boolean(input.loop, 'Loop'),
     masterVolume: number(input.masterVolume, 'Master volume', 0, 1),
     bars: number(input.bars, 'Bars', 1, 16, true),
@@ -132,42 +217,30 @@ export function validateProject(input) {
     if (trackIds.has(source.id)) throw new Error(`Track IDs must be unique: "${source.id}" is repeated.`);
     trackIds.add(source.id);
     if (!VOICES.has(source.voice)) throw new Error(`${path} voice must be plucked, soft or sine.`);
-    if (!Array.isArray(source.notes) || source.notes.length > totalSteps) {
-      throw new Error(`${path} notes must be an array with at most ${totalSteps} notes.`);
-    }
-
-    const track = {
+    return {
       id: source.id,
       name: label(source.name, `${path} name`, 32),
       voice: source.voice,
       volume: number(source.volume, `${path} volume`, 0, 1),
       muted: boolean(source.muted, `${path} muted`),
       solo: boolean(source.solo, `${path} solo`),
-      notes: source.notes.map((note, noteIndex) => {
-        const notePath = `${path}, note ${noteIndex + 1}`;
-        object(note, notePath);
-        const step = number(note.step, `${notePath} step`, 0, totalSteps - 1, true);
-        return {
-          step,
-          pitch: number(note.pitch, `${notePath} pitch`, 0, GLYPHS.length - 1, true),
-          octave: number(note.octave, `${notePath} octave`, -2, 2, true),
-          duration: number(note.duration, `${notePath} duration`, 1, Math.min(8, totalSteps - step), true),
-        };
-      }).sort((a, b) => a.step - b.step),
+      events: legacy ? legacyNotes(source, path, totalSteps) : trackEvents(source, path, totalSteps),
     };
-
-    for (let index = 1; index < track.notes.length; index += 1) {
-      const previous = track.notes[index - 1];
-      if (previous.step + previous.duration > track.notes[index].step) {
-        throw new Error(`${path} contains overlapping notes at step ${track.notes[index].step + 1}. Each track plays one note at a time.`);
-      }
-    }
-    return track;
   });
   return project;
 }
 
+/** Resolve unmarked sustained tones into durations for audio and export. */
+export function resolveTrackNotes(track, totalSteps) {
+  const events = track.events.filter(event => event.step < totalSteps).sort((a, b) => a.step - b.step);
+  return events.flatMap((event, index) => {
+    if (event.type !== 'note') return [];
+    const duration = (events[index + 1]?.step ?? totalSteps) - event.step;
+    return duration > 0 ? [{ step: event.step, pitch: event.pitch, octave: event.octave, duration }] : [];
+  });
+}
+
 export function formatTime(seconds) {
-  const wholeSeconds = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
-  return `${String(Math.floor(wholeSeconds / 60)).padStart(2, '0')}:${String(wholeSeconds % 60).padStart(2, '0')}`;
+  const elapsed = Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
+  return (elapsed / SECONDS_PER_CTU).toFixed(2);
 }

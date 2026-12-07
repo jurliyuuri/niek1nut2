@@ -153,7 +153,9 @@ function browserAudio(t, { suspended = false } = {}) {
 }
 
 function score(overrides = {}) {
-  return {
+  const project = {
+    version: 1,
+    title: 'Audio test',
     bars: 1,
     tempo: 120,
     tuning: 'qing',
@@ -162,7 +164,195 @@ function score(overrides = {}) {
     tracks: [{ id: 'one', voice: 'sine', volume: 0.7, notes: [{ step: 0, pitch: 0, octave: 0, duration: 1 }] }],
     ...overrides,
   };
+  project.tracks = project.tracks.map((track, index) => ({
+    id: `track-${index}`,
+    name: `Track ${index + 1}`,
+    volume: 0.7,
+    muted: false,
+    solo: false,
+    ...track,
+    notes: track.notes.map(note => ({ octave: 0, ...note })),
+  }));
+  return project;
 }
+
+function ctuScore(overrides = {}) {
+  const project = {
+    version: 2,
+    title: 'Ctu audio test',
+    bars: 1,
+    tempo: 5,
+    tuning: 'qing',
+    loop: false,
+    masterVolume: 0.7,
+    tracks: [{ voice: 'sine', events: [{ step: 0, type: 'note', pitch: 0, octave: 0 }] }],
+    ...overrides,
+  };
+  project.tracks = project.tracks.map((track, index) => ({
+    id: `track-${index}`, name: `Track ${index + 1}`, volume: 0.7,
+    muted: false, solo: false, ...track,
+  }));
+  return project;
+}
+
+const envelopeOf = oscillator => oscillator.connections[0].connections[0].connections[0];
+
+test('five strikes per ctu spaces notes by 0.16186 seconds and cuts them at note or stop events', async t => {
+  const browser = browserAudio(t);
+  const engine = browser.engine();
+  const project = ctuScore({ tracks: [{ voice: 'sine', events: [
+    { step: 0, type: 'note', pitch: 0, octave: 0 },
+    { step: 1, type: 'note', pitch: 4, octave: 0 },
+    { step: 3, type: 'stop' },
+  ] }] });
+  await engine.start(project);
+  browser.advanceTo(0.1);
+  const [first, second] = browser.contexts[0].oscillators;
+  assert.equal(browser.contexts[0].oscillators.length, 2);
+  closeTo(second.startedAt - first.startedAt, 0.16186, 'one strike interval');
+  closeTo(first.stops[0], second.startedAt, 'first note ends at its successor');
+  closeTo(second.stops[0], first.startedAt + 3 * 0.16186, 'stop event ends held second note');
+  browser.advanceTo(0.6);
+  assert.equal(browser.contexts[0].oscillators.length, 2, 'a stop event produces no oscillator');
+  for (const oscillator of [first, second]) {
+    const finalGain = envelopeOf(oscillator).gain.events.at(-1);
+    assert.equal(finalGain.value, 0);
+    closeTo(finalGain.time, oscillator.stops[0], 'fade reaches silence at event boundary');
+  }
+});
+
+test('blank cells sustain a note across bars and soft and sine voices hold a level until their final fade', async t => {
+  const browser = browserAudio(t);
+  const engine = browser.engine();
+  await engine.start(ctuScore({ bars: 3, tracks: [
+    { voice: 'sine', events: [{ step: 0, type: 'note', pitch: 0, octave: 0 }, { step: 20, type: 'stop' }] },
+    { voice: 'soft', events: [{ step: 0, type: 'note', pitch: 4, octave: 0 }] },
+  ] }));
+  const context = browser.contexts[0];
+  closeTo(context.oscillators[0].stops[0] - context.oscillators[0].startedAt, 20 * 0.16186, 'sustain across two bar boundaries');
+  closeTo(context.oscillators[1].stops[0] - context.oscillators[1].startedAt, 24 * 0.16186, 'open tone continues to score end');
+  for (const oscillator of [context.oscillators[0], context.oscillators[1]]) {
+    const events = envelopeOf(oscillator).gain.events;
+    const sustain = events.at(-2);
+    assert.equal(sustain.type, 'set');
+    assert.ok(sustain.value > 0.1, 'the held tone remains audible');
+    assert.equal(sustain.value, events.at(-3).value, 'sustain holds the level reached after attack');
+    closeTo(oscillator.stops[0] - sustain.time, 0.006, 'only the last six milliseconds fade out');
+  }
+});
+
+test('the fastest allowed tempo still stops every voice within its grid interval', async t => {
+  const browser = browserAudio(t);
+  const engine = browser.engine();
+  await engine.start(ctuScore({ tempo: 32, tracks: ['sine', 'soft', 'plucked'].map(voice => ({ voice, events: [
+    { step: 0, type: 'note', pitch: 0, octave: 0 }, { step: 1, type: 'stop' },
+  ] })) }));
+  for (const oscillator of browser.contexts[0].oscillators) {
+    closeTo(oscillator.stops[0] - oscillator.startedAt, 0.8093 / 32, 'short gate is not lengthened');
+    const events = envelopeOf(oscillator).gain.events;
+    assert.equal(events.at(-1).value, 0);
+    for (let index = 1; index < events.length; index += 1) {
+      assert.ok(events[index].time >= events[index - 1].time, 'short-gate envelope times stay ordered');
+    }
+  }
+});
+
+test('ctu clock reports fractional audio time and preserves exact position when stopped', async t => {
+  const browser = browserAudio(t);
+  const engine = browser.engine();
+  const times = [];
+  await engine.start(ctuScore(), { onTime: seconds => times.push(seconds) });
+  assert.deepEqual(times, [0]);
+  browser.advanceTo(0.1);
+  closeTo(times.at(-1), 0.045, 'time before the second grid position');
+  browser.advanceTo(0.13);
+  closeTo(times.at(-1), 0.075, 'time advances between grid positions');
+  browser.contexts[0].currentTime = 0.147;
+  closeTo(engine.positionSeconds, 0.092, 'getter uses current audio time between ticks');
+  engine.stop();
+  browser.advanceTo(0.5);
+  closeTo(engine.positionSeconds, 0.092, 'stopped clock keeps its exact final position');
+});
+
+test('fractional resume preserves time and plays only the remaining held duration', async t => {
+  const browser = browserAudio(t);
+  const engine = browser.engine();
+  const times = [];
+  const steps = [];
+  const project = ctuScore({ tracks: [{ voice: 'sine', events: [
+    { step: 0, type: 'note', pitch: 0, octave: 0 }, { step: 4, type: 'stop' },
+  ] }] });
+  await engine.start(project, { fromSeconds: 0.25, onTime: time => times.push(time), onStep: step => steps.push(step) });
+  assert.deepEqual(times, [0.25]);
+  const oscillator = browser.contexts[0].oscillators[0];
+  closeTo(oscillator.stops[0] - oscillator.startedAt, 4 * 0.16186 - 0.25, 'remaining duration from fractional position');
+  browser.advanceTo(0.065);
+  closeTo(times.at(-1), 0.26, 'resumed fractional time');
+  assert.deepEqual(steps, [1], 'current grid position floors the fractional position');
+});
+
+test('resuming exactly at a stop stays silent and resuming at a note starts only that note', async t => {
+  const browser = browserAudio(t);
+  const engine = browser.engine();
+  const project = ctuScore({ tracks: [{ voice: 'sine', events: [
+    { step: 0, type: 'note', pitch: 0, octave: 0 },
+    { step: 2, type: 'stop' },
+    { step: 4, type: 'note', pitch: 4, octave: 0 },
+  ] }] });
+  await engine.start(project, { fromSeconds: 2 * 0.16186 });
+  assert.equal(browser.contexts[0].oscillators.length, 0);
+  engine.stop();
+  await engine.start(project, { fromSeconds: 4 * 0.16186 });
+  assert.equal(browser.contexts[0].oscillators.length, 1);
+  assert.equal(browser.contexts[0].oscillators[0].frequency.value, frequencyFor(4));
+});
+
+test('ctu loop ends its held tone at the score boundary and wraps the fractional clock', async t => {
+  const browser = browserAudio(t);
+  const engine = browser.engine();
+  const times = [];
+  await engine.start(ctuScore({ loop: true }), { fromSeconds: 7.5 * 0.16186, onTime: time => times.push(time) });
+  const context = browser.contexts[0];
+  const [held, restarted] = context.oscillators;
+  assert.equal(context.oscillators.length, 2, 'held note and upcoming next-loop note are scheduled');
+  closeTo(held.stops[0], restarted.startedAt, 'held note ends exactly at loop restart');
+  browser.advanceTo(0.16);
+  closeTo(times.at(-1), 0.16 - 0.055 - 0.5 * 0.16186, 'clock wraps to the beginning');
+});
+
+test('a completed non-looping score reports its exact total time and holds the clock there', async t => {
+  const browser = browserAudio(t);
+  const engine = browser.engine();
+  const times = [];
+  let ended = 0;
+  await engine.start(ctuScore(), { onTime: time => times.push(time), onEnd: () => ended++ });
+  browser.advanceTo(2);
+  closeTo(times.at(-1), 8 * 0.16186, 'completed score time');
+  assert.equal(ended, 1);
+  assert.equal(browser.timers.size, 0);
+  browser.advanceTo(3);
+  closeTo(engine.positionSeconds, 8 * 0.16186, 'completed clock remains at end');
+});
+
+test('ctu WAV export uses the same note and stop boundaries and renders exact score length', async t => {
+  const browser = browserAudio(t);
+  const engine = browser.engine();
+  await engine.exportWav(ctuScore({ bars: 2, loop: true, tracks: [{ voice: 'plucked', events: [
+    { step: 0, type: 'note', pitch: 0, octave: 0 },
+    { step: 10, type: 'note', pitch: 4, octave: 0 },
+    { step: 12, type: 'stop' },
+  ] }] }));
+  const context = browser.offlineContexts[0];
+  const fundamentals = context.oscillators.filter(oscillator => [frequencyFor(0), frequencyFor(4)].includes(oscillator.frequency.value));
+  assert.equal(fundamentals.length, 2, 'stop produces no sound in export');
+  closeTo(fundamentals[0].stops[0], 10 * 0.16186, 'long pluck stops at next note');
+  closeTo(fundamentals[1].startedAt, 10 * 0.16186, 'second exported note onset');
+  closeTo(fundamentals[1].stops[0], 12 * 0.16186, 'plucked release cannot extend past stop');
+  assert.equal(context.length, Math.ceil(16 * 0.16186 * 44100));
+  for (const oscillator of context.oscillators) {
+    assert.ok(oscillator.stops[0] <= 12 * 0.16186 + 1e-12);
+  }
+});
 
 test('playback schedules the selected tuning and reports steps when audio time reaches them', async t => {
   const browser = browserAudio(t);
@@ -182,7 +372,8 @@ test('playback schedules the selected tuning and reports steps when audio time r
   browser.advanceTo(2.06);
   assert.equal(ended, 1);
   assert.equal(browser.timers.size, 0);
-  assert.equal(context.oscillators[0].disconnected, false, 'natural completion leaves the scheduled release intact');
+  assert.equal(context.oscillators[0].stops[0], context.oscillators[0].startedAt + 0.25,
+    'legacy note duration is migrated to a stop boundary');
 });
 
 test('resume retriggers a held note for only its remaining duration', async t => {
@@ -201,7 +392,7 @@ test('resume retriggers a held note for only its remaining duration', async t =>
   const resumed = context.oscillators.slice(previousCount);
   assert.equal(resumed.length, 1);
   assert.equal(resumed[0].frequency.value, 300.27);
-  closeTo(resumed[0].stops[0] - resumed[0].startedAt, 0.5 + 0.14 + 0.01, 'two remaining eighth notes plus sine release');
+  closeTo(resumed[0].stops[0] - resumed[0].startedAt, 0.5, 'two remaining eighth notes end at the following note');
 });
 
 test('resume does not replay expired notes or duplicate a note that starts at the resume step', async t => {
@@ -270,11 +461,11 @@ test('solo and mute selection apply to both normal notes and held notes on resum
   assert.equal(browser.contexts[0].oscillators[0].frequency.value, frequencyFor(4));
 });
 
-test('WAV export renders one pass with release tails and writes interleaved stereo PCM16', async t => {
+test('legacy WAV export renders one score pass and writes interleaved stereo PCM16', async t => {
   const browser = browserAudio(t);
   const engine = browser.engine();
   const blob = await engine.exportWav(score({ loop: true, tuning: 'guqin', tracks: [
-    { voice: 'sine', notes: [{ step: 7, pitch: 11, octave: 1, duration: 4 }] },
+    { voice: 'sine', notes: [{ step: 7, pitch: 11, octave: 1, duration: 1 }] },
     { voice: 'sine', muted: true, notes: [{ step: 0, pitch: 0, duration: 1 }] },
   ] }));
   assert.equal(blob.type, 'audio/wav');
@@ -282,7 +473,8 @@ test('WAV export renders one pass with release tails and writes interleaved ster
   assert.equal(context.oscillators.length, 1);
   assert.equal(context.oscillators[0].frequency.value, frequencyFor(11, 1, 'guqin'));
   assert.equal(context.oscillators[0].startedAt, 7 * 0.25);
-  assert.ok(context.length / context.sampleRate >= 11 * 0.25 + 0.14);
+  assert.equal(context.length / context.sampleRate, 2);
+  assert.equal(context.oscillators[0].stops[0], 2, 'the last note ends at the score boundary');
   assert.equal(browser.timers.size, 0, 'offline export does not start live transport');
   const bytes = await blob.arrayBuffer();
   const view = new DataView(bytes);

@@ -1,35 +1,20 @@
+import { resolveTrackNotes, stepSeconds, STEPS_PER_BAR, validateProject } from './project.js';
+
 /** The first logogram is the reference pitch, with no equal-temperament rounding. */
 export function frequencyFor(pitch, octave = 0, tuning = 'qing') {
   return (tuning === 'guqin' ? 301.89 : 300.27) * 2 ** ((pitch + 12 * octave) / 12);
 }
 
-const STEPS_PER_BAR = 8;
 const LOOKAHEAD_SECONDS = 0.14;
 const TIMER_INTERVAL_MS = 25;
-const RELEASE_SECONDS = { plucked: 0.48, soft: 0.38, sine: 0.14 };
+const VOICES = new Set(['plucked', 'soft', 'sine']);
 const clampVolume = value => Math.min(1, Math.max(0, Number.isFinite(Number(value)) ? Number(value) : 0.7));
 
 function prepareProject(project = {}) {
-  const bars = Number(project.bars ?? 4);
-  const tempo = Number(project.tempo ?? 96);
-  if (!Number.isInteger(bars) || bars < 1 || bars > 1024) {
-    throw new Error('A score must contain between 1 and 1,024 bars.');
-  }
-  if (!Number.isFinite(tempo) || tempo < 10 || tempo > 1000) {
-    throw new Error('The tempo must be between 10 and 1,000 BPM.');
-  }
-  const totalSteps = bars * STEPS_PER_BAR;
-  const tracks = (Array.isArray(project.tracks) ? project.tracks : []).map(track => {
-    const notes = (Array.isArray(track.notes) ? track.notes : []).filter(note =>
-      Number.isInteger(note.step) && note.step >= 0 && note.step < totalSteps &&
-      Number.isInteger(note.pitch) && note.pitch >= 0 && note.pitch < 12 &&
-      Number.isInteger(note.octave ?? 0)
-    ).map(note => ({
-      step: note.step,
-      pitch: note.pitch,
-      octave: note.octave ?? 0,
-      duration: Math.max(1, Math.min(8, Math.round(Number(note.duration) || 1))),
-    }));
+  const normalized = validateProject(project);
+  const totalSteps = normalized.bars * STEPS_PER_BAR;
+  const tracks = normalized.tracks.map(track => {
+    const notes = resolveTrackNotes(track, totalSteps);
     const byStep = new Map();
     for (const note of notes) {
       if (!byStep.has(note.step)) byStep.set(note.step, []);
@@ -38,7 +23,7 @@ function prepareProject(project = {}) {
     return {
       notes,
       byStep,
-      voice: Object.hasOwn(RELEASE_SECONDS, track.voice) ? track.voice : 'plucked',
+      voice: track.voice,
       volume: clampVolume(track.volume ?? 0.7),
       muted: Boolean(track.muted),
       solo: Boolean(track.solo),
@@ -47,10 +32,10 @@ function prepareProject(project = {}) {
   const hasSolo = tracks.some(track => track.solo);
   return {
     totalSteps,
-    stepSeconds: 30 / tempo,
-    loop: Boolean(project.loop),
-    tuning: project.tuning === 'guqin' ? 'guqin' : 'qing',
-    masterVolume: clampVolume(project.masterVolume ?? 0.7),
+    stepSeconds: stepSeconds(normalized.tempo),
+    loop: normalized.loop,
+    tuning: normalized.tuning,
+    masterVolume: normalized.masterVolume,
     tracks: tracks.filter(track => !track.muted && (!hasSolo || track.solo)),
   };
 }
@@ -73,12 +58,13 @@ function createOutput(context, volume) {
 function scheduleNote(context, destination, note, when, gateSeconds, options, onFinished) {
   const frequency = frequencyFor(note.pitch, note.octave ?? 0, options.tuning);
   if (!Number.isFinite(frequency) || frequency <= 0 || frequency >= context.sampleRate / 2) return null;
-  const voice = Object.hasOwn(RELEASE_SECONDS, options.voice) ? options.voice : 'plucked';
+  const voice = VOICES.has(options.voice) ? options.voice : 'plucked';
   const volume = clampVolume(options.volume);
-  if (volume === 0) return null;
-  const gate = Math.max(0.03, gateSeconds);
-  const release = RELEASE_SECONDS[voice];
-  const end = when + gate + release;
+  if (volume === 0 || !Number.isFinite(gateSeconds) || gateSeconds <= 0) return null;
+  const gate = gateSeconds;
+  const end = when + gate;
+  // Complete the tiny fade before the next note, 止, or score boundary.
+  const fadeStart = end - Math.min(0.006, gate * 0.15);
   const envelope = context.createGain();
   const filter = context.createBiquadFilter();
   const peak = (voice === 'plucked' ? 0.28 : 0.21) * volume;
@@ -93,17 +79,18 @@ function scheduleNote(context, destination, note, when, gateSeconds, options, on
 
   if (voice === 'plucked') {
     // A fast attack, naturally fading body, and darker upper harmonics evoke a string.
-    envelope.gain.exponentialRampToValueAtTime(Math.max(0.00001, peak), when + 0.004);
+    envelope.gain.exponentialRampToValueAtTime(Math.max(0.00001, peak), when + Math.min(0.004, gate * 0.2));
     envelope.gain.exponentialRampToValueAtTime(Math.max(0.00001, peak * 0.42), when + Math.min(0.2, gate * 0.6));
-    envelope.gain.exponentialRampToValueAtTime(Math.max(0.00001, peak * 0.16), when + gate);
-    envelope.gain.exponentialRampToValueAtTime(0.00001, end);
+    envelope.gain.exponentialRampToValueAtTime(Math.max(0.00001, peak * 0.16), fadeStart);
+    envelope.gain.linearRampToValueAtTime(0, end);
     filter.frequency.setValueAtTime(Math.min(context.sampleRate * 0.45, frequency * 15), when);
     filter.frequency.exponentialRampToValueAtTime(Math.min(context.sampleRate * 0.4, frequency * 4), when + Math.min(gate, 0.3));
   } else {
     const attack = Math.min(voice === 'soft' ? 0.055 : 0.012, gate * 0.3);
     envelope.gain.linearRampToValueAtTime(peak, when + attack);
-    envelope.gain.linearRampToValueAtTime(peak * 0.76, when + gate);
-    envelope.gain.exponentialRampToValueAtTime(0.00001, end);
+    envelope.gain.linearRampToValueAtTime(peak * 0.76, when + Math.min(attack + 0.08, gate * 0.6));
+    envelope.gain.setValueAtTime(peak * 0.76, fadeStart);
+    envelope.gain.linearRampToValueAtTime(0, end);
     filter.frequency.value = Math.min(context.sampleRate * 0.45, frequency * (voice === 'soft' ? 5 : 12));
   }
 
@@ -137,7 +124,7 @@ function scheduleNote(context, destination, note, when, gateSeconds, options, on
       if (remaining === 0) cleanUp();
     };
     oscillator.start(when);
-    oscillator.stop(end + 0.01);
+    oscillator.stop(end);
   }
   if (remaining === 0) cleanUp();
   return group;
@@ -184,6 +171,7 @@ export class AudioEngine {
     this._volume = 0.7;
     this._generation = 0;
     this._transport = null;
+    this._positionSeconds = 0;
     this._timer = null;
     this._voices = new Set();
   }
@@ -221,8 +209,22 @@ export class AudioEngine {
     if (group && !group.finished) this._voices.add(group);
   }
 
-  /** Each start captures a project snapshot. A later stop also cancels a pending unlock. */
-  async start(project, { onStep, onEnd, fromStep = 0 } = {}) {
+  /** Current score position in seconds, including the fraction between grid steps. */
+  get positionSeconds() {
+    const transport = this._transport;
+    if (!transport) return this._positionSeconds;
+    const { project, startTime, initialSeconds } = transport;
+    const duration = project.totalSteps * project.stepSeconds;
+    const position = initialSeconds + Math.max(0, this.context.currentTime - startTime);
+    return project.loop ? position % duration : Math.min(duration, position);
+  }
+
+  /**
+   * Each start captures a project snapshot. A later stop also cancels a pending unlock.
+   * onTime(secondsWithinScore) reports audio-clock time every tick, including fractions.
+   * fromSeconds resumes between grid positions; when omitted, fromStep selects a cell.
+   */
+  async start(project, { onStep, onTime, onEnd, fromStep = 0, fromSeconds } = {}) {
     this.stop();
     const generation = this._generation;
     const prepared = prepareProject(project);
@@ -230,20 +232,27 @@ export class AudioEngine {
     if (generation !== this._generation) return;
     this.setVolume(prepared.masterVolume);
     const firstStep = Math.max(0, Math.min(prepared.totalSteps - 1, Math.floor(Number(fromStep) || 0)));
+    const initialSeconds = Number.isFinite(fromSeconds)
+      ? Math.max(0, Math.min(prepared.totalSteps * prepared.stepSeconds, fromSeconds))
+      : firstStep * prepared.stepSeconds;
+    this._positionSeconds = initialSeconds;
     this._transport = {
       project: prepared,
       startTime: this.context.currentTime + 0.055,
-      firstStep,
-      nextStep: firstStep,
+      initialSeconds,
+      nextStep: Math.ceil(initialSeconds / prepared.stepSeconds - 1e-10),
       lastReportedStep: -1,
       onStep,
+      onTime,
       onEnd,
     };
     // Resuming inside a held note restarts its remaining duration after pause silenced it.
     for (const track of prepared.tracks) {
       for (const note of track.notes) {
-        if (note.step < firstStep && note.step + note.duration > firstStep) {
-          this._playNote(note, this._transport.startTime, (note.step + note.duration - firstStep) * prepared.stepSeconds, {
+        const onset = note.step * prepared.stepSeconds;
+        const end = (note.step + note.duration) * prepared.stepSeconds;
+        if (onset < initialSeconds && end > initialSeconds) {
+          this._playNote(note, this._transport.startTime, end - initialSeconds, {
             tuning: prepared.tuning,
             voice: track.voice,
             volume: track.volume,
@@ -252,22 +261,25 @@ export class AudioEngine {
       }
     }
     this._tick();
-    this._timer = setInterval(() => this._tick(), TIMER_INTERVAL_MS);
+    if (this._transport) this._timer = setInterval(() => this._tick(), TIMER_INTERVAL_MS);
   }
 
   _tick() {
     const transport = this._transport;
     if (!transport) return;
-    const { project, startTime, firstStep } = transport;
+    const { project, startTime, initialSeconds } = transport;
     const now = this.context.currentTime;
     const elapsed = now - startTime;
-    const absoluteStep = firstStep + Math.floor(Math.max(0, elapsed) / project.stepSeconds);
+    const absoluteStep = Math.floor((initialSeconds + Math.max(0, elapsed)) / project.stepSeconds + 1e-10);
+    this._positionSeconds = this.positionSeconds;
+    if (transport.onTime) transport.onTime(this._positionSeconds);
+    if (transport !== this._transport) return;
 
     if (!project.loop && elapsed >= 0 && absoluteStep >= project.totalSteps) {
       clearInterval(this._timer);
       this._timer = null;
       this._transport = null;
-      // Let already playing notes finish their release envelopes naturally.
+      // Every voice is already scheduled to become silent at its event boundary.
       if (transport.onEnd) transport.onEnd();
       return;
     }
@@ -275,13 +287,15 @@ export class AudioEngine {
     // A background tab may miss timer ticks; resume at the current position.
     if (transport.nextStep < absoluteStep && elapsed >= 0) transport.nextStep = absoluteStep;
     while (project.loop || transport.nextStep < project.totalSteps) {
-      const when = startTime + (transport.nextStep - firstStep) * project.stepSeconds;
+      const when = startTime + transport.nextStep * project.stepSeconds - initialSeconds;
       if (when >= now + LOOKAHEAD_SECONDS) break;
       const step = transport.nextStep % project.totalSteps;
       if (when >= now - 0.03) {
         for (const track of project.tracks) {
           for (const note of track.byStep.get(step) || []) {
-            this._playNote(note, Math.max(now, when), note.duration * project.stepSeconds, {
+            const actualStart = Math.max(now, when);
+            const remaining = when + note.duration * project.stepSeconds - actualStart;
+            this._playNote(note, actualStart, remaining, {
               tuning: project.tuning,
               voice: track.voice,
               volume: track.volume,
@@ -302,6 +316,7 @@ export class AudioEngine {
 
   /** Explicit stop silences previews, releases, and future scheduled notes immediately. */
   stop() {
+    this._positionSeconds = this.positionSeconds;
     this._generation += 1;
     clearInterval(this._timer);
     this._timer = null;
@@ -316,17 +331,12 @@ export class AudioEngine {
     this._voices.clear();
   }
 
-  /** Render exactly one score pass regardless of loop, including sustained notes and tails. */
+  /** Render exactly one score pass regardless of loop, ending every sound at its boundary. */
   async exportWav(project) {
     const prepared = prepareProject(project);
     const OfflineContext = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
     if (!OfflineContext) throw new Error('This browser does not support WAV rendering.');
-    let duration = prepared.totalSteps * prepared.stepSeconds + 0.6;
-    for (const track of prepared.tracks) {
-      for (const note of track.notes) {
-        duration = Math.max(duration, (note.step + note.duration) * prepared.stepSeconds + RELEASE_SECONDS[track.voice] + 0.05);
-      }
-    }
+    const duration = prepared.totalSteps * prepared.stepSeconds;
     if (duration > 600) throw new Error('WAV export is limited to scores shorter than 10 minutes.');
     const sampleRate = 44100;
     const context = new OfflineContext(2, Math.ceil(duration * sampleRate), sampleRate);
