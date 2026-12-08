@@ -757,6 +757,7 @@ async function openPreset(kind) {
       : { project: validateProject(await response.json()), warnings: [] };
     if (request !== presetRequest || !$('#presets-dialog').open) return;
     const { project: imported, warnings } = result;
+    imported.capo = recommendCapo(imported);
     presetFeedback(`${imported.title} · ${imported.bars} bars · ${imported.tracks.length} parts`, warnings);
     confirmAction(`Open ${kind === 'abc' ? 'jamata' : '我心常在汝'}?`, 'This sample will replace the current session. Undo can restore it.', () => {
       if (request === presetRequest && $('#presets-dialog').open) openProject(imported, $('#presets-dialog'), 'Sample opened.');
