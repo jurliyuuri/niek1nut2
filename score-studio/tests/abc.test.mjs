@@ -30,6 +30,7 @@ test('the supplied jamata imports all three separated voices, 158 notes, sixteen
   assert.equal(tempoToBpm(project.tempo), 240);
   assert.deepEqual(notes(project).map(track => track.length), [45, 96, 17]);
   assert.deepEqual(project.tracks.map(track => track.midiProgram), [25, 12, 74]);
+  assert.deepEqual(project.tracks.map(track => track.voice), ['cavaquinho', 'soft', 'soft']);
   assert.deepEqual(midiNotes(project)[0], { voice: 0, step: 2, duration: 4, midi: 60 });
   assert.ok(warnings.some(warning => warning.includes('Accents')));
   assert.deepEqual(midiNotes(importABC(exportABC(project)).project), midiNotes(project));
@@ -176,6 +177,41 @@ test('percussion and pitched voices retain separate MIDI semantics on export', (
   assert.equal(result.tracks[1].percussion, false);
   assert.equal(result.tracks[1].midiProgram, 74);
   assert.deepEqual(midiNotes(result), midiNotes(project));
+});
+
+test('plain ABC selects the three sampled melodic instruments and the conga kit', () => {
+  const { project } = importABC(abc('V:1\n%%MIDI program 25\nD8 |\nV:2\n%%MIDI program 72\nd8 |\nV:3\n%%MIDI program 78\nd8 |\nV:4\n%%MIDI channel 10\nD2 ^D2 E4 |'));
+  assert.deepEqual(project.tracks.map(track => track.voice), ['cavaquinho', 'piccolo', 'tin-whistle', 'conga']);
+  assert.deepEqual(project.tracks.map(track => track.percussion), [false, false, false, true]);
+  assert.deepEqual(midiNotes(project).filter(note => note.voice === 3).map(note => note.midi), [62, 63, 64]);
+  assert.deepEqual(importABC(exportABC(project)).project, project);
+});
+
+test('other and mixed drum kits keep their percussion identity and all notes', () => {
+  for (const body of ['C,,8 |', 'D2 E2 C,,4 |']) {
+    const { project } = importABC(abc(`%%MIDI channel 10\n${body}`));
+    assert.equal(project.tracks[0].voice, 'soft');
+    assert.equal(project.tracks[0].percussion, true);
+    assert.deepEqual(importABC(exportABC(project)).project, project);
+  }
+});
+
+test('selected sampled voices determine exported MIDI programs while metadata retains generic overrides', () => {
+  const project = createProject();
+  const base = project.tracks[0];
+  project.tracks = ['cavaquinho', 'piccolo', 'tin-whistle', 'conga', 'soft'].map((voice, index) => ({
+    ...structuredClone(base), id: `part-${index}`, voice, midiProgram: 74, percussion: voice === 'conga',
+  }));
+  const text = exportABC(project);
+  assert.deepEqual([...text.matchAll(/^%%MIDI program (\d+)$/gm)].map(match => Number(match[1])), [25, 72, 78, 0, 74]);
+  assert.deepEqual(importABC(text).project, validateProject(project));
+  const plain = text.split('\n').filter(line => !line.startsWith('% niek1nut2: ')).join('\n');
+  const imported = importABC(plain).project;
+  assert.equal(imported.tracks[4].midiProgram, 74);
+  assert.equal(imported.tracks[4].voice, 'soft');
+  // Older projects may deliberately use generic soft keys with an instrument program.
+  project.tracks[4].midiProgram = 25;
+  assert.equal(importABC(exportABC(project)).project.tracks[4].voice, 'soft');
 });
 
 test('unsupported changes, microtones, unsupported tuplets and malformed files fail clearly', () => {

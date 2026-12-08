@@ -79,13 +79,23 @@ Click **capo 0** (or the current number) beside the score title to open a compac
 
 New ABC imports automatically select the highest-scoring capo. Saved JSON and unchanged app-exported ABC retain their chosen setting, including 0. Older saved projects default to capo 0. Playback, WAV and the standard ABC note body keep the original sounding pitches; the ABC metadata comment retains the capo for reimport. Manual changes and Find best are undoable.
 
+## Instrument sounds
+
+The sound selector offers **言琴** (cavaquinho), **小横笛** (piccolo), **金縦笛** (tin whistle), and **高鼓** (conga), alongside the original synthesized voices. The `我心常在汝` preset uses all four. New ABC imports recognize MIDI programs 25, 72 and 78 and conga-only percussion parts; existing saved projects retain their selected voices, so choose the new sounds or reload the preset to hear them.
+
+The reference player at [abc.rectanglered.com](https://abc.rectanglered.com/) uses ABCJS 6.2.0's default FluidR3_GM soundfont: individual MP3 recordings decoded into PCM buffers by Web Audio. This studio bundles the same sample bank for these instruments and fetches only the notes used by the score. The 267 recordings total about 5.49 MB, require no external sound server, and have [source, license, checksums and reproduction instructions](dist/assets/soundfonts/README.md). `npm run vendor:sounds` verifies or restores the pinned recordings. **Sound credits** in the sidebar opens the attribution page.
+
+言琴 uses the General MIDI steel-string guitar approximation; 金縦笛 uses its whistle sound. These are not dedicated cavaquinho or tin-whistle recordings. Pitched samples cover A0–C8, with playback-rate transposition at the outer limits. Playback and WAV use the same recordings with the exact reference-frequency ratio, retaining their recorded vibrato and natural pitch variation. Capo only affects notation. 小横笛 and 金縦笛 use phase-matched, crossfaded sustain loops so a tone continues until the next note, 止 or score boundary; plucked strings and drums decay naturally. 高鼓 retains distinct MIDI 62/63/64 muted-high/open-high/low hits without tuning, with the existing synthesized fallback for other percussion numbers.
+
+Sample downloads and decoding are cached. Stop cancels a pending playback request; failed loads report an error and can be retried. WAV export waits for the same sounds before rendering its captured score.
+
 ## ABC exchange
 
 Use **Load data → ABC notation** to choose a `.abc` file or paste notation. **Export → Export ABC** downloads the current score. Import is undoable and reports conversion limitations before replacement. Parsing and conversion run locally using pinned [abcjs 6.7.3](https://github.com/paulrosen/abcjs); [its sequencing API](https://docs.abcjs.net/visual/render-abc-result#setupaudio) supplies performed notes.
 
 **ABC D4 (MIDI 62) maps to 一**, following the explicit “D = 300.27 Hz” marking in the supplied MuseScore file. Other pitches retain their semitone offsets. Playback uses the selected app tuning, not A440.
 
-Supported conversion includes multiple voices, key signatures and accidentals, octave registers, rests, dotted lengths, ties, repeats, and grid-representable tuplets. Repeats unfold into the performed score. Chord tones and overlaps become separate monophonic tracks. MIDI program numbers survive export; the studio still uses its own synthesizer.
+Supported conversion includes multiple voices, key signatures and accidentals, octave registers, rests, dotted lengths, ties, repeats, and grid-representable tuplets. Repeats unfold into the performed score. Chord tones and overlaps become separate monophonic tracks. MIDI program numbers survive export; recognized instruments use the sampled voices above and other programs use the generic app voices.
 
 Export writes ordinary ABC with explicit pitches, lengths, rests and bar-crossing ties. A comment retains exact ctu tempo, tuning and app settings for unchanged-file reimport. Other ABC players ignore this comment, use their own standard tuning, and receive an integer quarter-note tempo. Editing the ABC invalidates that saved-settings comment so it cannot silently override the edited notation. Use JSON for lossless editing history of symbols/settings; ABC preserves the musical notes and silences, but can omit redundant 止 symbols.
 

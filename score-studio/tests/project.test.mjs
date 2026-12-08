@@ -156,6 +156,26 @@ test('MIDI instrument and percussion settings survive import and reject malforme
   assert.throws(() => validateProject(source), /percussion/);
 });
 
+test('sampled voices round trip without upgrading an existing generic voice override', () => {
+  const source = emptyProject();
+  source.tracks = ['cavaquinho', 'piccolo', 'tin-whistle', 'conga', 'soft', 'plucked', 'sine'].map((voice, index) => ({
+    ...source.tracks[0], id: `voice-${index}`, voice, midiProgram: 25, percussion: voice === 'conga',
+  }));
+  const serialized = JSON.stringify(source);
+  assert.deepEqual(validateProject(JSON.parse(serialized)), source);
+  assert.equal(JSON.stringify(source), serialized);
+});
+
+test('an imported conga voice remains percussion for notation, playback and ABC export', () => {
+  const source = emptyProject();
+  source.tracks[0].voice = 'conga';
+  assert.equal(validateProject(source).tracks[0].percussion, true);
+  source.tracks[0].percussion = false;
+  assert.equal(validateProject(source).tracks[0].percussion, true);
+  source.tracks[0].percussion = 'false';
+  assert.throws(() => validateProject(source), /percussion/);
+});
+
 test('import normalizes ordering, copies nested data, and discards unknown properties', () => {
   const source = JSON.parse(JSON.stringify(createProject()));
   source.tracks[0].events.reverse();

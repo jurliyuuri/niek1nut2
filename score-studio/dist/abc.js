@@ -1,5 +1,5 @@
 import ABCJS from './vendor/abcjs-6.7.3.js';
-import { bpmToTempo, tempoToBpm, validateProject, resolveTrackNotes, stepsPerBar, totalSteps } from './project.js';
+import { bpmToTempo, tempoToBpm, validateProject, resolveTrackNotes, stepsPerBar, totalSteps, VOICE_PRESETS } from './project.js';
 import { recommendCapo } from './capo.js';
 
 const METADATA_PREFIX = '% niek1nut2: ';
@@ -176,7 +176,10 @@ export function importABC(text, { tuning = 'qing' } = {}) {
         const next = lane.notes[index + 1];
         if (note.end < end && (!next || note.end < next.step)) events.push({ type: 'stop', step: note.end });
       }
-      tracks.push({ id: `abc-${voiceIndex + 1}-${laneIndex + 1}`, name: cleanText(lanes.length > 1 ? `${name.slice(0, 26)} · ${laneIndex + 1}` : name, 32), voice: 'soft', volume: .7, muted: false, solo: false, midiProgram: lane.program === 128 ? 0 : lane.program, percussion: lane.program === 128, events });
+      const percussion = lane.program === 128;
+      const conga = percussion && lane.notes.length > 0 && lane.notes.every(note => [62, 63, 64].includes(MIDI_REFERENCE + note.pitch + note.octave * 12));
+      const voice = conga ? 'conga' : ({ 25: 'cavaquinho', 72: 'piccolo', 78: 'tin-whistle' }[lane.program] ?? 'soft');
+      tracks.push({ id: `abc-${voiceIndex + 1}-${laneIndex + 1}`, name: cleanText(lanes.length > 1 ? `${name.slice(0, 26)} · ${laneIndex + 1}` : name, 32), voice, volume: .7, muted: false, solo: false, midiProgram: percussion ? 0 : lane.program, percussion, events });
     }
   }
   if (tracks.length > 32) fail('The voices and chord tones require more than 32 tracks.');
@@ -254,7 +257,8 @@ export function exportABC(input) {
   for (let i = 0; i < project.tracks.length; i++) {
     const track = project.tracks[i];
     lines.push(`V:${i + 1} name="${cleanText(track.name, 32).replace(/["\\]/g, '')}"`);
-    lines.push(`%%MIDI program ${track.midiProgram ?? ({ plucked: 25, soft: 0, sine: 80 }[track.voice])}`);
+    const preset = VOICE_PRESETS[track.voice];
+    lines.push(`%%MIDI program ${preset.sampled ? preset.midiProgram : (track.midiProgram ?? preset.midiProgram)}`);
     if (track.percussion) lines.push('%%MIDI channel 10');
     lines.push(exportTrack(track, project));
   }

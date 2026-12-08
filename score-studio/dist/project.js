@@ -7,7 +7,16 @@ export const TUNINGS = Object.freeze({
   guqin: Object.freeze({ name: '古琴声直', frequency: 301.89 }),
 });
 
-const VOICES = new Set(['plucked', 'soft', 'sine']);
+export const VOICE_PRESETS = Object.freeze({
+  cavaquinho: Object.freeze({ name: '言琴', englishName: 'Cavaquinho', midiProgram: 25, sampled: true }),
+  piccolo: Object.freeze({ name: '小横笛', englishName: 'Piccolo', midiProgram: 72, sampled: true }),
+  'tin-whistle': Object.freeze({ name: '金縦笛', englishName: 'Tin whistle', midiProgram: 78, sampled: true }),
+  conga: Object.freeze({ name: '高鼓', englishName: 'Conga', midiProgram: 0, sampled: true }),
+  plucked: Object.freeze({ name: '琴', englishName: 'Plucked string', midiProgram: 25 }),
+  soft: Object.freeze({ name: 'Soft keys', englishName: 'Soft keys', midiProgram: 0 }),
+  sine: Object.freeze({ name: 'Pure tone', englishName: 'Pure tone', midiProgram: 80 }),
+});
+const VOICES = new Set(Object.keys(VOICE_PRESETS));
 export const SECONDS_PER_CTU = 0.8093;
 export const STEPS_PER_BAR = 8;
 export const STEP_SUBDIVISIONS = 24;
@@ -248,7 +257,7 @@ export function validateProject(input) {
     }
     if (trackIds.has(source.id)) throw new Error(`Track IDs must be unique: "${source.id}" is repeated.`);
     trackIds.add(source.id);
-    if (!VOICES.has(source.voice)) throw new Error(`${path} voice must be plucked, soft or sine.`);
+    if (!VOICES.has(source.voice)) throw new Error(`${path} voice must be one of: ${[...VOICES].join(', ')}.`);
     return {
       id: source.id,
       name: label(source.name, `${path} name`, 32),
@@ -258,6 +267,7 @@ export function validateProject(input) {
       solo: boolean(source.solo, `${path} solo`),
       ...(source.midiProgram === undefined ? {} : { midiProgram: number(source.midiProgram, `${path} MIDI program`, 0, 127, true) }),
       ...(source.percussion === undefined ? {} : { percussion: boolean(source.percussion, `${path} percussion`) }),
+      ...(source.voice === 'conga' ? { percussion: true } : {}),
       events: legacy ? legacyNotes(source, path, length) : trackEvents(source, path, length, modern),
     };
   });

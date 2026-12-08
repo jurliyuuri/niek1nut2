@@ -46,10 +46,16 @@ test('switching tuning multiplies every pitch and register by the same reference
 
 // Browser substitutes expose scheduled sound and timers without depending on wall-clock
 // delays or audio hardware. Tests drive AudioEngine's public methods, not its internals.
-function browserAudio(t, { suspended = false } = {}) {
+function browserAudio(t, { suspended = false, deferSamples = false, deferFetch = false } = {}) {
   const contexts = [];
   const offlineContexts = [];
   const pendingResumes = [];
+  const pendingSamples = [];
+  const pendingFetches = [];
+  const fetchWaiters = [];
+  const fetches = [];
+  let reportSampleRequest;
+  const sampleRequested = new Promise(resolve => { reportSampleRequest = resolve; });
   const timers = new Map();
   const engines = [];
   let nextTimer = 0;
@@ -63,7 +69,7 @@ function browserAudio(t, { suspended = false } = {}) {
   }
   class AudioNode {
     constructor() {
-      for (const key of ['gain', 'frequency', 'Q', 'threshold', 'knee', 'ratio', 'attack', 'release']) {
+      for (const key of ['gain', 'frequency', 'playbackRate', 'Q', 'threshold', 'knee', 'ratio', 'attack', 'release']) {
         this[key] = new AudioParam();
       }
       this.connections = [];
@@ -79,11 +85,34 @@ function browserAudio(t, { suspended = false } = {}) {
       this.sampleRate = 44100;
       this.destination = new AudioNode();
       this.oscillators = [];
+      this.sources = [];
+      this.decoded = [];
       contexts.push(this);
     }
     createGain() { return new AudioNode(); }
     createDynamicsCompressor() { return new AudioNode(); }
     createBiquadFilter() { return new AudioNode(); }
+    createBuffer(channels, length, sampleRate) {
+      const data = Array.from({ length: channels }, () => new Float32Array(length));
+      return { length, sampleRate, duration: length / sampleRate, numberOfChannels: channels, getChannelData: channel => data[channel] };
+    }
+    decodeAudioData() {
+      const buffer = this.createBuffer(1, this.sampleRate * 3, this.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.sin(i * Math.PI * 2 * 440 / buffer.sampleRate) * 0.4;
+      this.decoded.push(buffer);
+      reportSampleRequest();
+      return deferSamples ? new Promise((resolve, reject) => pendingSamples.push({ resolve: () => resolve(buffer), reject })) : Promise.resolve(buffer);
+    }
+    createBufferSource() {
+      const source = new AudioNode();
+      source.loop = false;
+      source.stops = [];
+      source.start = time => { source.startedAt = time; };
+      source.stop = time => source.stops.push(time);
+      this.sources.push(source);
+      return source;
+    }
     createOscillator() {
       const oscillator = new AudioNode();
       oscillator.stops = [];
@@ -132,6 +161,12 @@ function browserAudio(t, { suspended = false } = {}) {
     return id;
   });
   t.mock.method(globalThis, 'clearInterval', id => timers.delete(id));
+  t.mock.method(globalThis, 'fetch', async url => {
+    fetches.push(String(url));
+    for (const waiter of fetchWaiters) if (fetches.length >= waiter.count) waiter.resolve();
+    const response = { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
+    return deferFetch ? new Promise(resolve => pendingFetches.push(() => resolve(response))) : response;
+  });
   t.after(() => {
     for (const engine of engines) engine.stop();
     for (const [key, descriptor] of originals) {
@@ -143,8 +178,16 @@ function browserAudio(t, { suspended = false } = {}) {
     contexts,
     offlineContexts,
     timers,
+    fetches,
+    sampleRequested,
+    waitForFetches(count) {
+      return fetches.length >= count ? Promise.resolve() : new Promise(resolve => fetchWaiters.push({ count, resolve }));
+    },
+    completeFetch(index) { pendingFetches.splice(index, 1)[0](); },
     engine() { const engine = new AudioEngine(); engines.push(engine); return engine; },
     resume() { for (const resolve of pendingResumes.splice(0)) resolve(); },
+    loadSamples() { for (const pending of pendingSamples.splice(0)) pending.resolve(); },
+    rejectSamples(error) { for (const pending of pendingSamples.splice(0)) pending.reject(error); },
     advanceTo(seconds) {
       for (const context of contexts) context.currentTime = seconds;
       for (const callback of [...timers.values()]) callback();
@@ -180,6 +223,7 @@ function ctuScore(overrides = {}) {
   const project = {
     version: 2,
     title: 'Ctu audio test',
+    meter: { numerator: 4, denominator: 4 },
     bars: 1,
     tempo: 5,
     tuning: 'qing',
@@ -617,4 +661,216 @@ test('capo changes notation without transposing live playback or WAV scheduling'
     signatures.push({ live, wavLength: offline.length, wav: offline.oscillators.map(node => ({ frequency: node.frequency.value, start: node.startedAt, stop: [...node.stops] })) });
   }
   assert.deepEqual(signatures[1], signatures[0]);
+});
+
+test('sampled strings and winds retain exact tuning, boundaries and sound choices in playback and WAV', async t => {
+  const browser = browserAudio(t);
+  for (const tuning of ['qing', 'guqin']) {
+    const engine = browser.engine();
+    const loading = [];
+    const project = ctuScore({ version: 3, capo: 10, tuning, tracks: ['cavaquinho', 'piccolo', 'tin-whistle'].map(voice => ({
+      voice, volume: 0.3, events: [
+        { step: 0, type: 'note', pitch: 0, octave: 0 },
+        { step: 2, type: 'stop' },
+      ],
+    })) });
+    await engine.start(project, { onLoading: value => loading.push(value) });
+    assert.deepEqual(loading, [true, false]);
+    const live = browser.contexts.at(-1);
+    assert.equal(live.oscillators.length, 0, 'sampled instruments do not use synthetic substitutes');
+    assert.equal(live.sources.length, 3);
+    for (const [index, source] of live.sources.entries()) {
+      closeTo(source.playbackRate.value, frequencyFor(0, 0, tuning) / (440 * 2 ** (-7 / 12)), 'D4 sample is retuned to the exact reference');
+      closeTo(source.stops[0] - source.startedAt, 2 * 0.16186, 'sample stops at the written stop');
+      assert.equal(source.loop, index !== 0, 'only winds sustain by looping');
+      if (source.loop) assert.ok(source.loopStart >= 0 && source.loopEnd > source.loopStart && source.loopEnd <= source.buffer.duration);
+      const envelope = source.connections[0].gain.events;
+      assert.equal(envelope.at(-1).value, 0);
+      closeTo(envelope.at(-1).time, source.stops[0], 'sample envelope is silent at its event boundary');
+    }
+    await engine.exportWav(project);
+    const offline = browser.offlineContexts.at(-1);
+    assert.equal(offline.sources.length, 3);
+    assert.equal(offline.oscillators.length, 0);
+    for (const [index, source] of offline.sources.entries()) {
+      assert.equal(source.playbackRate.value, live.sources[index].playbackRate.value);
+      assert.equal(source.loop, live.sources[index].loop);
+      assert.equal(source.startedAt, 0);
+      closeTo(source.stops[0], 2 * 0.16186, 'export honors the same stop boundary');
+    }
+    engine.stop();
+    assert.ok(live.sources.every(source => source.disconnected && source.stops.at(-1) === undefined), 'Stop immediately silences all sampled voices');
+  }
+});
+
+test('wind samples sustain long notes and resume only their remaining duration', async t => {
+  const browser = browserAudio(t);
+  const engine = browser.engine();
+  const project = ctuScore({ version: 3, bars: 8, tracks: [{ voice: 'tin-whistle', events: [
+    { step: 0, type: 'note', pitch: 0, octave: 0 }, { step: 60, type: 'stop' },
+  ] }] });
+  await engine.start(project, { fromSeconds: 4 });
+  const source = browser.contexts[0].sources[0];
+  assert.equal(source.loop, true);
+  closeTo(source.stops[0] - source.startedAt, 60 * 0.16186 - 4, 'held sample is gated for its remaining duration');
+  assert.ok(source.stops[0] - source.startedAt > source.buffer.duration, 'loop sustains beyond the recorded sample length');
+  engine.stop();
+  await engine.start(project, { fromSeconds: 60 * 0.16186 });
+  assert.equal(browser.contexts[0].sources.length, 1, 'resuming at the stop does not restart the sample');
+});
+
+test('sample previews use the selected voice and tuning and clean up when their source ends', async t => {
+  const browser = browserAudio(t);
+  const engine = browser.engine();
+  await engine.preview({ pitch: 0, octave: 0 }, { voice: 'piccolo', tuning: 'guqin', volume: 0.5 });
+  const source = browser.contexts[0].sources[0];
+  assert.ok(source);
+  closeTo(source.playbackRate.value, 301.89 / (440 * 2 ** (-7 / 12)), 'preview uses the selected tuning');
+  closeTo(source.stops[0] - source.startedAt, 0.55, 'preview duration');
+  const envelope = source.connections[0];
+  source.onended();
+  assert.equal(source.disconnected, true);
+  assert.equal(envelope.disconnected, true);
+  engine.stop();
+  assert.equal(source.stops.length, 1, 'finished samples have left the active voice list');
+});
+
+test('short sampled notes keep their attack and fade inside the written gate', async t => {
+  const browser = browserAudio(t);
+  const engine = browser.engine();
+  await engine.start(ctuScore({ version: 3, tempo: 32, tracks: [{ voice: 'piccolo', events: [
+    { step: 0, type: 'note', pitch: 0, octave: 0 }, { step: 1 / 24, type: 'stop' },
+  ] }] }));
+  const source = browser.contexts[0].sources[0];
+  closeTo(source.stops[0] - source.startedAt, 0.8093 / 32 / 24, 'shortest grid gate');
+  const events = source.connections[0].gain.events;
+  for (let i = 1; i < events.length; i++) assert.ok(events[i].time >= events[i - 1].time);
+  assert.equal(events.at(-1).value, 0);
+});
+
+test('Stop cancels playback while samples are loading', async t => {
+  const browser = browserAudio(t, { deferSamples: true });
+  const engine = browser.engine();
+  const loading = [];
+  const pending = engine.start(ctuScore({ version: 3, tracks: [{ voice: 'cavaquinho', events: [
+    { step: 0, type: 'note', pitch: 0, octave: 0 },
+  ] }] }), { onLoading: value => loading.push(value) });
+  await browser.sampleRequested;
+  assert.deepEqual(loading, [true]);
+  assert.equal(browser.contexts[0].sources.length, 0, 'no sound starts before loading finishes');
+  engine.stop();
+  browser.loadSamples();
+  await pending;
+  assert.equal(browser.contexts[0].sources.length, 0);
+  assert.equal(browser.timers.size, 0);
+  assert.deepEqual(loading, [true], 'an obsolete request does not change the current loading state');
+});
+
+test('Stop cancels a preview while its sample is loading', async t => {
+  const browser = browserAudio(t, { deferSamples: true });
+  const engine = browser.engine();
+  const pending = engine.preview({ pitch: 2, octave: 0 }, { voice: 'cavaquinho' });
+  await browser.sampleRequested;
+  engine.stop();
+  browser.loadSamples();
+  await pending;
+  assert.equal(browser.contexts[0].sources.length, 0);
+});
+
+test('a later Play request wins while an earlier sample load is pending', async t => {
+  const browser = browserAudio(t, { deferSamples: true });
+  const engine = browser.engine();
+  const project = ctuScore({ version: 3, tracks: [{ voice: 'piccolo', events: [
+    { step: 0, type: 'note', pitch: 0, octave: 0 },
+  ] }] });
+  const first = engine.start(project);
+  await browser.sampleRequested;
+  const second = engine.start({ ...project, tuning: 'guqin' });
+  browser.loadSamples();
+  await Promise.all([first, second]);
+  const context = browser.contexts[0];
+  assert.equal(context.sources.length, 1);
+  closeTo(context.sources[0].playbackRate.value, 301.89 / (440 * 2 ** (-7 / 12)), 'only the newer tuning plays');
+  assert.equal(browser.timers.size, 1);
+});
+
+test('a later preview wins when its sample finishes loading before an earlier selection', async t => {
+  const browser = browserAudio(t, { deferFetch: true });
+  const engine = browser.engine();
+  const earlier = engine.preview({ pitch: 11, octave: 2 }, { voice: 'cavaquinho' });
+  await browser.waitForFetches(1);
+  const later = engine.preview({ pitch: 10, octave: 2 }, { voice: 'cavaquinho' });
+  await browser.waitForFetches(2);
+  browser.completeFetch(1);
+  await later;
+  const context = browser.contexts[0];
+  assert.equal(context.sources.length, 1);
+  closeTo(context.sources[0].playbackRate.value, frequencyFor(10, 2) / (440 * 2 ** ((96 - 69) / 12)), 'the latest selected note sounds as soon as it is ready');
+  browser.completeFetch(0);
+  await earlier;
+  assert.equal(context.sources.length, 1, 'the earlier note is discarded when its slower load finishes');
+});
+
+test('sample loading failures clear the playback loading state and never start transport', async t => {
+  const browser = browserAudio(t, { deferSamples: true });
+  const engine = browser.engine();
+  const loading = [];
+  const pending = engine.start(ctuScore({ version: 3, tracks: [{ voice: 'tin-whistle', events: [
+    { step: 0, type: 'note', pitch: 0, octave: 0 },
+  ] }] }), { onLoading: value => loading.push(value) });
+  await browser.sampleRequested;
+  browser.rejectSamples(new Error('Test decoding failed'));
+  await assert.rejects(pending, /decoded/i);
+  assert.deepEqual(loading, [true, false]);
+  assert.equal(browser.contexts[0].sources.length, 0);
+  assert.equal(browser.timers.size, 0);
+});
+
+test('sampled conga keeps its three drum identities, ignores tuning and never repeats an earlier hit on resume', async t => {
+  const browser = browserAudio(t);
+  const engine = browser.engine();
+  const project = ctuScore({ version: 3, tuning: 'guqin', tracks: [{ voice: 'conga', percussion: true, events: [
+    { step: 0, type: 'note', pitch: 0, octave: 0 },
+    { step: 1, type: 'note', pitch: 1, octave: 0 },
+    { step: 2, type: 'note', pitch: 2, octave: 0 },
+    { step: 4, type: 'stop' },
+  ] }] });
+  await engine.exportWav(project);
+  const offline = browser.offlineContexts[0];
+  assert.equal(offline.oscillators.length, 0);
+  assert.equal(offline.sources.length, 3);
+  assert.equal(new Set(offline.sources.map(source => source.buffer)).size, 3, 'each conga hit uses its own recording');
+  for (const source of offline.sources) {
+    assert.equal(source.playbackRate.value, 1, 'master tuning never shifts the percussion samples');
+    assert.equal(source.loop, false);
+  }
+  closeTo(offline.sources[0].stops[0], 0.16186, 'the next hit gates its predecessor');
+  closeTo(offline.sources[2].stops[0], 4 * 0.16186, 'the stop symbol gates the final hit');
+  await engine.start(project, { fromStep: 3 });
+  const live = browser.contexts.at(-1);
+  assert.equal(live.sources.length, 0, 'resuming inside an old drum hit stays silent');
+  await engine.preview({ pitch: 1, octave: 0 }, { voice: 'conga', tuning: 'qing', percussion: true });
+  assert.equal(live.sources.length, 1);
+  assert.equal(live.sources[0].playbackRate.value, 1);
+  await engine.preview({ pitch: 3, octave: 0 }, { voice: 'conga', percussion: true });
+  assert.equal(live.sources.length, 1, 'unmapped drums do not borrow a different conga sample');
+  assert.equal(live.oscillators.length, 2, 'unmapped drums retain the existing percussion fallback');
+});
+
+test('sample loading and playback both exclude muted, non-solo and zero-volume tracks', async t => {
+  const browser = browserAudio(t);
+  const engine = browser.engine();
+  const note = { step: 0, type: 'note', pitch: 0, octave: 0 };
+  const loading = [];
+  await engine.start(ctuScore({ version: 3, tracks: [
+    { voice: 'cavaquinho', muted: true, events: [note] },
+    { voice: 'piccolo', events: [note] },
+    { voice: 'tin-whistle', solo: true, volume: 0, events: [note] },
+    { voice: 'sine', solo: true, events: [note] },
+  ] }), { onLoading: value => loading.push(value) });
+  const context = browser.contexts[0];
+  assert.equal(context.sources.length, 0);
+  assert.equal(context.decoded.length, 0);
+  assert.equal(context.oscillators.length, 1);
+  assert.deepEqual(loading, [], 'inaudible samples do not show a loading state');
 });

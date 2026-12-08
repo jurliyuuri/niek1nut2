@@ -7,7 +7,7 @@ extracted or changed. MuseScore's stored sounding MIDI pitches map D4 (62)
 to 一, matching the score's explicit "D = 300.27 Hz" annotation.
 
 All 542 note attacks and 136 rests become note/止 events. Program numbers are
-retained, while the app's built-in synthesizers approximate the instruments.
+retained, and each part selects its corresponding sampled instrument.
 The pp marking (MIDI velocity 33) is approximated by a fixed 33/127 track
 volume for piccolo and whistle; detailed dynamics are not a project feature.
 """
@@ -22,6 +22,8 @@ import zipfile
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SOURCE = PROJECT_ROOT.parent / "我心常在汝.mscz"
 DESTINATION = PROJECT_ROOT / "dist" / "examples" / "pai2hia1ket0aim2mua2.json"
+INSTRUMENTS = [("言琴", "cavaquinho"), ("小横笛", "piccolo"),
+               ("金縦笛", "tin-whistle"), ("高鼓", "conga")]
 DURATIONS = {"whole": Fraction(1), "half": Fraction(1, 2),
              "quarter": Fraction(1, 4), "eighth": Fraction(1, 8)}
 
@@ -57,8 +59,8 @@ def convert():
         assert all(dynamic.findtext("subtype") == "pp" for dynamic in dynamics)
         track = {
             "id": f"reference-{index + 1}",
-            "name": part.findtext("trackName"),
-            "voice": "plucked" if index == 0 else "sine",
+            "name": INSTRUMENTS[index][0],
+            "voice": INSTRUMENTS[index][1],
             "volume": 33 / 127 if dynamics else (0.5 if percussion else 0.7),
             "muted": False,
             "solo": False,

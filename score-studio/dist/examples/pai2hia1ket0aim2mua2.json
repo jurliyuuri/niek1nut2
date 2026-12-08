@@ -13,8 +13,8 @@
   "tracks": [
     {
       "id": "reference-1",
-      "name": "カヴァキーニョ",
-      "voice": "plucked",
+      "name": "言琴",
+      "voice": "cavaquinho",
       "volume": 0.7,
       "muted": false,
       "solo": false,
@@ -1737,8 +1737,8 @@
     },
     {
       "id": "reference-2",
-      "name": "ピッコロ",
-      "voice": "sine",
+      "name": "小横笛",
+      "voice": "piccolo",
       "volume": 0.25984251968503935,
       "muted": false,
       "solo": false,
@@ -2373,8 +2373,8 @@
     },
     {
       "id": "reference-3",
-      "name": "C Tin Whistle",
-      "voice": "sine",
+      "name": "金縦笛",
+      "voice": "tin-whistle",
       "volume": 0.25984251968503935,
       "muted": false,
       "solo": false,
@@ -2821,8 +2821,8 @@
     },
     {
       "id": "reference-4",
-      "name": "コンガ",
-      "voice": "sine",
+      "name": "高鼓",
+      "voice": "conga",
       "volume": 0.5,
       "muted": false,
       "solo": false,

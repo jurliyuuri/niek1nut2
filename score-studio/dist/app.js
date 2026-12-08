@@ -1,4 +1,4 @@
-import { GLYPHS, TUNINGS, createProject, emptyProject, validateProject, formatTime, stepsPerBar, totalSteps, MAX_BARS, MAX_TRACKS, MIN_OCTAVE, MAX_OCTAVE, MIN_TEMPO, MAX_TEMPO, stepSeconds, cyclesPerCtu, resolveTrackNotes, tempoToBpm } from './project.js';
+import { GLYPHS, TUNINGS, VOICE_PRESETS, createProject, emptyProject, validateProject, formatTime, stepsPerBar, totalSteps, MAX_BARS, MAX_TRACKS, MIN_OCTAVE, MAX_OCTAVE, MIN_TEMPO, MAX_TEMPO, stepSeconds, cyclesPerCtu, resolveTrackNotes, tempoToBpm } from './project.js';
 import { AudioEngine, frequencyFor } from './audio.js';
 import { importABC, exportABC } from './abc.js';
 import { MicrophoneTuner, pitchForFrequency } from './tuner.js';
@@ -25,7 +25,6 @@ which gives:
 
 'r', 'i', 'f', 'k', 'v', ',', 'u', 'e', 'j', 'd', 'm', 'c'
 ];
-const VOICE_NAMES = { plucked: '琴', soft: 'Soft keys', sine: 'Pure tone' };
 const engine = new AudioEngine();
 let project = createProject();
 let storageAvailable = true;
@@ -43,6 +42,7 @@ let octave = 0;
 let tool = 'draw';
 let selectedStep = -1;
 let playing = false;
+let audioLoading = false;
 let currentStep = 0;
 let elapsedSeconds = 0;
 let playRequest = 0;
@@ -104,9 +104,10 @@ function persist() {
 
 function stop(reset = false) {
   playRequest += 1;
-  if (playing) elapsedSeconds = engine.positionSeconds;
+  if (playing && !audioLoading) elapsedSeconds = engine.positionSeconds;
   engine.stop();
   playing = false;
+  audioLoading = false;
   if (reset) { currentStep = 0; elapsedSeconds = 0; }
   updateTransport();
 }
@@ -117,13 +118,15 @@ function updateClock() {
 
 function updateTransport() {
   const button = $('#play');
-  button.setAttribute('aria-label', playing ? 'Pause' : 'Play');
-  button.title = `${playing ? 'Pause' : 'Play'} · Space`;
+  const action = audioLoading ? 'Cancel loading' : playing ? 'Pause' : 'Play';
+  button.setAttribute('aria-label', action);
+  button.setAttribute('aria-busy', String(audioLoading));
+  button.title = `${action} · Space`;
   button.innerHTML = playing
     ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>'
     : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 11 7-11 7Z"/></svg>';
   updateClock();
-  $('#position').textContent = `BAR ${String(Math.floor(currentStep / stepsPerBar(project)) + 1).padStart(2, '0')} · BEAT ${Math.floor(currentStep % stepsPerBar(project) / (8 / project.meter.denominator)) + 1}`;
+  $('#position').textContent = audioLoading ? 'Loading sounds…' : `[${String(Math.floor(currentStep / stepsPerBar(project)) + 1).padStart(2, '0')}位隊] [${Math.floor(currentStep % stepsPerBar(project) / (8 / project.meter.denominator)) + 1}位囲]`;
   const cell = playing ? cellAtStep(currentStep) : null;
   if (cell !== highlightedCell) { highlightedCell?.classList.remove('playing'); cell?.classList.add('playing'); highlightedCell = cell; if (cell) scrollCellIntoView(cell); }
 }
@@ -138,6 +141,11 @@ async function togglePlayback() {
   try {
     await engine.start(project, {
       fromSeconds: elapsedSeconds,
+      onLoading(loading) {
+        if (request !== playRequest) return;
+        audioLoading = loading;
+        updateTransport();
+      },
       onTime(seconds) {
         if (request !== playRequest) return;
         elapsedSeconds = seconds;
@@ -154,9 +162,11 @@ async function togglePlayback() {
         updateTransport();
       },
     });
+    if (request === playRequest) { audioLoading = false; updateTransport(); }
   } catch (error) {
     if (request !== playRequest) return;
     playing = false;
+    audioLoading = false;
     updateTransport();
     toast(`Audio could not start: ${error.message}`);
   }
@@ -227,7 +237,10 @@ function renderTracks() {
     main.setAttribute('aria-pressed', String(item.id === activeTrackId));
     main.append(element('span', 'track-color'));
     const names = element('span');
-    names.append(element('span', 'track-name', item.name), element('span', 'track-voice', VOICE_NAMES[item.voice]));
+    const preset = VOICE_PRESETS[item.voice];
+    const voiceName = element('span', `track-voice${preset.sampled || item.voice === 'plucked' ? ' glyph' : ''}`, preset.name);
+    voiceName.title = preset.englishName;
+    names.append(element('span', `track-name${Object.values(VOICE_PRESETS).some(voice => voice.sampled && voice.name === item.name) ? ' glyph' : ''}`, item.name), voiceName);
     main.append(names);
     main.addEventListener('click', () => { activeTrackId = item.id; selectedStep = -1; render(); });
     const controls = element('div', 'track-controls');
@@ -289,7 +302,7 @@ function renderScore() {
         cell.append(symbol);
         if (showUnicode) cell.append(element('span', 'unicode-label', notation(note)));
       }
-      if (Number.isInteger(offset / (8 / project.meter.denominator))) cell.append(element('span', 'beat-number', String(beat)));
+      // if (Number.isInteger(offset / (8 / project.meter.denominator))) cell.append(element('span', 'beat-number', String(beat)));
       cell.addEventListener('click', () => writeAt(step));
       cell.addEventListener('contextmenu', event => { event.preventDefault(); eraseAt(step); });
       cell.addEventListener('focus', () => { selectedStep = step; markSelection(); });
@@ -381,6 +394,7 @@ function render({ scrollToStart = false } = {}) {
   $('#tempo').title = `${tempoToBpm(project.tempo).toFixed(5)} quarter notes per minute`;
   $('#meter').textContent = `${project.meter.numerator} / ${project.meter.denominator}`;
   $('#voice').value = track().voice;
+  $('#voice').classList.toggle('glyph', Boolean(VOICE_PRESETS[track().voice].sampled) || track().voice === 'plucked');
   $('#percussion').checked = Boolean(track().percussion);
   $('#track-volume').value = Math.round(track().volume * 100);
   $('#track-volume-label').textContent = `${Math.round(track().volume * 100)}%`;
@@ -478,11 +492,11 @@ function updateTool() {
   });
 }
 
-function download(blob, extension) {
+function download(blob, extension, title = project.title) {
   const url = URL.createObjectURL(blob);
   const link = element('a');
   link.href = url;
-  link.download = `${project.title.replace(/[\\/:*?"<>|]/g, '-').trim() || 'score'}.${extension}`;
+  link.download = `${title.replace(/[\\/:*?"<>|]/g, '-').trim() || 'score'}.${extension}`;
   document.body.append(link);
   link.click();
   link.remove();
@@ -535,11 +549,26 @@ $('#tempo').onchange = event => {
   event.target.value = Number(project.tempo.toFixed(6));
 };
 $('#project-title').onchange = event => commit(draft => { draft.title = event.target.value.trim() || 'Untitled score'; });
-$('#percussion').onchange = event => commit(draft => { draft.tracks.find(t => t.id === activeTrackId).percussion = event.target.checked; });
+$('#percussion').onchange = event => commit(draft => {
+  const instrument = draft.tracks.find(t => t.id === activeTrackId);
+  instrument.percussion = event.target.checked;
+  if ((!instrument.percussion && instrument.voice === 'conga') || (instrument.percussion && VOICE_PRESETS[instrument.voice].sampled && instrument.voice !== 'conga')) {
+    instrument.voice = 'soft';
+    instrument.midiProgram = 0;
+  }
+});
 $('#grid-resolution').onchange = event => { gridChoice = Number(event.target.value); selectedStep = -1; render(); };
 $('#previous-bars').onclick = () => { pageStart = Math.max(0, pageStart - pageSize()); render(); $('#paper-viewport').scrollLeft = $('#paper-viewport').scrollWidth; };
 $('#next-bars').onclick = () => { pageStart += pageSize(); render(); $('#paper-viewport').scrollLeft = $('#paper-viewport').scrollWidth; };
-$('#voice').onchange = event => commit(draft => { draft.tracks.find(t => t.id === activeTrackId).voice = event.target.value; });
+$('#voice').onchange = event => commit(draft => {
+  const instrument = draft.tracks.find(t => t.id === activeTrackId);
+  instrument.voice = event.target.value;
+  const preset = VOICE_PRESETS[instrument.voice];
+  if (preset.sampled) {
+    instrument.midiProgram = preset.midiProgram;
+    instrument.percussion = instrument.voice === 'conga';
+  }
+});
 $('#track-volume').oninput = event => { $('#track-volume-label').textContent = `${event.target.value}%`; };
 $('#track-volume').onchange = event => commit(draft => { draft.tracks.find(t => t.id === activeTrackId).volume = Number(event.target.value) / 100; });
 $('#master-volume').oninput = event => {
@@ -665,9 +694,10 @@ $('#export-button').onclick = async () => {
   button.disabled = true;
   button.textContent = 'Rendering…';
   exportFeedback('Rendering audio…');
+  const exportingProject = structuredClone(project);
   try {
-    const wav = await engine.exportWav(project);
-    download(wav, 'wav');
+    const wav = await engine.exportWav(exportingProject);
+    download(wav, 'wav', exportingProject.title);
     exportFeedback('WAV exported: one full pass with your selected tuning.');
   } catch (error) { exportFeedback(`Could not export audio: ${error.message}`); }
   finally { button.disabled = false; button.innerHTML = originalLabel; }

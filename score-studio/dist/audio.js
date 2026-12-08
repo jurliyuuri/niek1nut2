@@ -1,4 +1,5 @@
 import { resolveTrackNotes, stepSeconds, totalSteps, validateProject } from './project.js';
+import { loadSamples, sampleSpec } from './samples.js';
 
 /** The first logogram is the reference pitch, with no equal-temperament rounding. */
 export function frequencyFor(pitch, octave = 0, tuning = 'qing') {
@@ -18,7 +19,7 @@ function prepareProject(project = {}) {
     return {
       notes,
       voice: track.voice,
-      percussion: Boolean(track.percussion),
+      percussion: Boolean(track.percussion) || track.voice === 'conga',
       volume: clampVolume(track.volume ?? 0.7),
       muted: Boolean(track.muted),
       solo: Boolean(track.solo),
@@ -51,6 +52,51 @@ function createOutput(context, volume) {
   master.connect(compressor);
   compressor.connect(context.destination);
   return { master, compressor };
+}
+
+function sampleRequests(project) {
+  return project.tracks.filter(track => track.volume > 0).flatMap(track => track.notes.map(note => ({
+    note,
+    options: { voice: track.voice, percussion: track.percussion, tuning: project.tuning },
+  })));
+}
+
+/** Recorded notes share the same tuning and event boundaries as synthesized voices. */
+function scheduleSample(context, destination, note, when, gateSeconds, options, spec, sample, onFinished) {
+  const volume = clampVolume(options.volume);
+  if (volume === 0 || !Number.isFinite(gateSeconds) || gateSeconds <= 0) return null;
+  const frequency = frequencyFor(note.pitch, note.octave ?? 0, options.tuning);
+  const percussion = options.percussion || options.voice === 'conga';
+  if (!percussion && (!Number.isFinite(frequency) || frequency <= 0 || frequency >= context.sampleRate / 2)) return null;
+  const rate = percussion ? 1 : frequency / (440 * 2 ** ((sample.midi - 69) / 12));
+  const source = context.createBufferSource();
+  const envelope = context.createGain();
+  const end = when + gateSeconds;
+  const fadeStart = end - Math.min(0.006, gateSeconds * 0.15);
+  const peak = volume * sample.gain;
+  source.buffer = sample.buffer;
+  source.playbackRate.setValueAtTime(rate, when);
+  if (spec.loop && Number.isFinite(sample.loopStart) && sample.loopEnd > sample.loopStart) {
+    source.loop = true;
+    source.loopStart = sample.loopStart;
+    source.loopEnd = sample.loopEnd;
+  }
+  envelope.gain.setValueAtTime(0, when);
+  envelope.gain.linearRampToValueAtTime(peak, when + Math.min(0.002, gateSeconds * 0.2));
+  envelope.gain.setValueAtTime(peak, fadeStart);
+  envelope.gain.linearRampToValueAtTime(0, end);
+  source.connect(envelope);
+  envelope.connect(destination);
+  const group = { oscillators: [source], nodes: [source, envelope], finished: false };
+  source.onended = () => {
+    if (group.finished) return;
+    group.finished = true;
+    for (const node of group.nodes) node.disconnect();
+    if (onFinished) onFinished(group);
+  };
+  source.start(when);
+  source.stop(end);
+  return group;
 }
 
 /** Small synthesized drum approximations; percussion numbers are never tuned as pitches. */
@@ -99,7 +145,14 @@ function scheduleDrum(context, destination, note, when, gateSeconds, options, on
 
 /** Shared synthesis keeps the downloaded audio and live playback in agreement. */
 function scheduleNote(context, destination, note, when, gateSeconds, options, onFinished) {
-  if (options.percussion) return scheduleDrum(context, destination, note, when, gateSeconds, options, onFinished);
+  if (clampVolume(options.volume) === 0) return null;
+  const spec = sampleSpec(note, options);
+  if (spec) {
+    const sample = options.samples?.get(spec.id);
+    if (!sample) throw new Error('The selected instrument sound has not loaded.');
+    return scheduleSample(context, destination, note, when, gateSeconds, options, spec, sample, onFinished);
+  }
+  if (options.percussion || options.voice === 'conga') return scheduleDrum(context, destination, note, when, gateSeconds, options, onFinished);
   const frequency = frequencyFor(note.pitch, note.octave ?? 0, options.tuning);
   if (!Number.isFinite(frequency) || frequency <= 0 || frequency >= context.sampleRate / 2) return null;
   const voice = VOICES.has(options.voice) ? options.voice : 'plucked';
@@ -214,6 +267,7 @@ export class AudioEngine {
     this._compressor = null;
     this._volume = 0.7;
     this._generation = 0;
+    this._previewRequest = 0;
     this._transport = null;
     this._positionSeconds = 0;
     this._timer = null;
@@ -243,9 +297,17 @@ export class AudioEngine {
 
   async preview(note, { tuning = 'qing', voice = 'plucked', volume = 0.7, percussion = false } = {}) {
     const generation = this._generation;
-    await this.unlock();
-    if (generation !== this._generation) return;
-    this._playNote(note, this.context.currentTime + 0.005, 0.55, { tuning, voice, volume, percussion });
+    const request = ++this._previewRequest;
+    const current = () => generation === this._generation && request === this._previewRequest;
+    try { await this.unlock(); }
+    catch (error) { if (!current()) return; throw error; }
+    if (!current()) return;
+    const options = { tuning, voice, volume, percussion };
+    let samples;
+    try { samples = await loadSamples(this.context, [{ note, options }]); }
+    catch (error) { if (!current()) return; throw error; }
+    if (!current()) return;
+    this._playNote(note, this.context.currentTime + 0.005, 0.55, { ...options, samples });
   }
 
   _playNote(note, when, gate, options) {
@@ -268,11 +330,19 @@ export class AudioEngine {
    * onTime(secondsWithinScore) reports audio-clock time every tick, including fractions.
    * fromSeconds resumes between grid positions; when omitted, fromStep selects a cell.
    */
-  async start(project, { onStep, onTime, onEnd, fromStep = 0, fromSeconds } = {}) {
+  async start(project, { onStep, onTime, onEnd, onLoading, fromStep = 0, fromSeconds } = {}) {
     this.stop();
     const generation = this._generation;
     const prepared = prepareProject(project);
     await this.unlock();
+    if (generation !== this._generation) return;
+    const requests = sampleRequests(prepared);
+    const needsSamples = requests.some(({ note, options }) => sampleSpec(note, options));
+    if (needsSamples && onLoading) onLoading(true);
+    let samples;
+    try { samples = await loadSamples(this.context, requests); }
+    catch (error) { if (generation !== this._generation) return; throw error; }
+    finally { if (generation === this._generation && needsSamples && onLoading) onLoading(false); }
     if (generation !== this._generation) return;
     this.setVolume(prepared.masterVolume);
     const firstStep = Math.max(0, Math.min(prepared.totalSteps, Number(fromStep) || 0));
@@ -282,6 +352,7 @@ export class AudioEngine {
     this._positionSeconds = initialSeconds;
     this._transport = {
       project: prepared,
+      samples,
       startTime: this.context.currentTime + 0.055,
       initialSeconds,
       nextOnset: prepared.onsets.findIndex(({ note }) => note.step * prepared.stepSeconds >= initialSeconds - 1e-10),
@@ -306,6 +377,7 @@ export class AudioEngine {
             voice: track.voice,
             volume: track.volume,
             percussion: track.percussion,
+            samples,
           });
         }
       }
@@ -353,6 +425,7 @@ export class AudioEngine {
           voice: track.voice,
           volume: track.volume,
           percussion: track.percussion,
+          samples: transport.samples,
         });
       }
       transport.nextOnset += 1;
@@ -396,6 +469,7 @@ export class AudioEngine {
     if (duration > 600) throw new Error('WAV export is limited to scores shorter than 10 minutes.');
     const sampleRate = 44100;
     const context = new OfflineContext(2, Math.ceil(duration * sampleRate), sampleRate);
+    const samples = await loadSamples(context, sampleRequests(prepared));
     const { master } = createOutput(context, prepared.masterVolume);
     for (const track of prepared.tracks) {
       for (const note of track.notes) {
@@ -404,6 +478,7 @@ export class AudioEngine {
           voice: track.voice,
           volume: track.volume,
           percussion: track.percussion,
+          samples,
         });
       }
     }
