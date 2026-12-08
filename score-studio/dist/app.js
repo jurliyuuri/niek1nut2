@@ -3,10 +3,17 @@ import { AudioEngine, frequencyFor } from './audio.js';
 import { importABC, exportABC } from './abc.js';
 import { MicrophoneTuner, pitchForFrequency } from './tuner.js';
 import { toWritten, toSounding, recommendCapo } from './capo.js';
+import { PALETTE_LAYOUTS, paletteNotes } from './palette.js';
 
 const $ = selector => document.querySelector(selector);
 const STORAGE_KEY = 'niek1nut2.score.v3';
 const LEGACY_STORAGE_KEY = 'niek1nut2.score.v1';
+const PALETTE_STORAGE_KEY = 'niek1nut2.palette-layout';
+let paletteLayout = 'chromatic';
+try {
+  const savedLayout = localStorage.getItem(PALETTE_STORAGE_KEY);
+  if (PALETTE_LAYOUTS.some(layout => layout.id === savedLayout)) paletteLayout = savedLayout;
+} catch { /* The palette still works when browser storage is unavailable. */ }
 const SHORTCUTS = [
 
 /* Astra wrote the Halberstadt keyboard layout:
@@ -334,23 +341,51 @@ function markSelection() {
 
 function renderPalette() {
   const palette = $('#palette');
+  const focusedPosition = document.activeElement?.closest('#palette .tone-key')?.dataset.position;
+  palette.dataset.layout = paletteLayout;
+  $('#palette-layout').value = paletteLayout;
   palette.replaceChildren();
-  GLYPHS.forEach((glyph, index) => {
-    const button = element('button', `tone-key${index === pitch ? ' selected' : ''}`);
-    button.dataset.pitch = index;
-    button.disabled = !writable({ pitch: index, octave });
-    button.setAttribute('aria-label', `${glyph}, ${frequencyLabel(soundingNote({ pitch: index, octave }))}, key ${SHORTCUTS[index].toUpperCase()}`);
-    button.setAttribute('aria-pressed', String(index === pitch));
-    button.title = `${prefix(octave)}${glyph} · ${frequencyLabel(soundingNote({ pitch: index, octave }))}`;
-    button.append(element('span', 'glyph', glyph), element('span', 'key-shortcut', SHORTCUTS[index].toUpperCase()), element('span', 'tone-unicode', glyph));
-    button.addEventListener('click', () => selectPitch(index));
-    palette.append(button);
-  });
+  const groups = {};
+  if (paletteLayout === 'split') {
+    for (const side of ['left', 'right']) {
+      groups[side] = element('div', `palette-half palette-${side}`);
+      groups[side].setAttribute('role', 'group');
+      groups[side].setAttribute('aria-label', side === 'left' ? 'Left tones' : 'Right tones');
+      palette.append(groups[side]);
+    }
+  }
+  for (const note of paletteNotes(paletteLayout, octave)) {
+    const selected = note.pitch === pitch && note.octave === octave;
+    const button = element('button', `tone-key${selected ? ' selected' : ''}`);
+    const label = notation(note);
+    const frequency = frequencyLabel(soundingNote(note));
+    const shortcut = note.octave === octave ? SHORTCUTS[note.pitch].toUpperCase() : '';
+    button.type = 'button';
+    button.dataset.pitch = note.pitch;
+    button.dataset.octave = note.octave;
+    button.dataset.position = `${note.group}-${note.row}-${note.column}`;
+    button.disabled = !writable(note);
+    button.setAttribute('aria-label', `${label}, ${frequency}${shortcut ? `, key ${shortcut}` : ''}`);
+    button.setAttribute('aria-pressed', String(selected));
+    button.title = `${label} · ${frequency}`;
+    const symbol = element('span', 'palette-note');
+    if (paletteLayout !== 'chromatic' && note.octave) symbol.append(element('span', 'palette-prefix glyph', prefix(note.octave)));
+    symbol.append(element('span', 'palette-glyph glyph', GLYPHS[note.pitch]));
+    button.append(symbol, element('span', 'key-shortcut', shortcut), element('span', 'tone-unicode', label));
+    if (paletteLayout !== 'chromatic') {
+      button.style.gridRow = note.row + 1;
+      button.style.gridColumn = note.column + 1;
+    }
+    button.addEventListener('click', () => selectPitch(note.pitch, note.octave));
+    (groups[note.group] || palette).append(button);
+  }
+  if (focusedPosition) [...palette.querySelectorAll('.tone-key')].find(button => button.dataset.position === focusedPosition)?.focus({ preventScroll: true });
   $('#selected-frequency').textContent = pitch === null ? '止' : writable({ pitch, octave }) ? frequencyLabel(soundingNote({ pitch, octave })) : 'Outside the supported register';
   $('#selected-frequency').classList.toggle('glyph', pitch === null);
   $('#stop-note').classList.toggle('selected', pitch === null);
   $('#stop-note').setAttribute('aria-pressed', String(pitch === null));
   $('#octave').disabled = pitch === null;
+  $('#octave').value = octave;
 }
 
 function renderCapo() {
@@ -447,9 +482,10 @@ function audition(note) {
   engine.preview(soundingNote(note), { tuning: project.tuning, voice: track().voice, volume: track().volume, percussion: track().percussion }).catch(error => toast(`Audio could not start: ${error.message}`));
 }
 
-function selectPitch(index) {
-  if (index !== null && !writable({ pitch: index, octave })) { toast('Choose a closer octave for this capo.'); return; }
+function selectPitch(index, selectedOctave = octave) {
+  if (index !== null && !writable({ pitch: index, octave: selectedOctave })) { toast('Choose a closer octave for this capo.'); return; }
   pitch = index;
+  octave = selectedOctave;
   tool = 'draw';
   updateTool();
   renderPalette();
@@ -579,6 +615,11 @@ $('#master-tuning-button').onclick = () => $('#master-tuning-dialog').showModal(
 $('#close-master-tuning').onclick = () => $('#master-tuning-dialog').close();
 document.querySelectorAll('[data-tuning]').forEach(button => { button.onclick = () => commit(draft => { draft.tuning = button.dataset.tuning; }); });
 $('#octave').onchange = event => { octave = Number(event.target.value); renderPalette(); updateTool(); if (pitch !== null) audition({ pitch, octave }); };
+$('#palette-layout').onchange = event => {
+  paletteLayout = event.target.value;
+  try { localStorage.setItem(PALETTE_STORAGE_KEY, paletteLayout); } catch { /* Keep the view for this session. */ }
+  renderPalette();
+};
 $('#stop-note').onclick = () => selectPitch(null);
 $('#draw-tool').onclick = () => { tool = 'draw'; updateTool(); };
 $('#erase-tool').onclick = () => { tool = 'erase'; updateTool(); };

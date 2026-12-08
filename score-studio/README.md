@@ -71,6 +71,8 @@ Editing pauses playback; switching the viewed track does not. Hiding the page pa
 
 Keyboard: **R I F K V , U E J D M C** select/audition the chromatic tones. Arrows navigate cells, Enter writes, Delete/Backspace erases, Space plays/pauses, and Ctrl/⌘ Z undoes (Shift redoes).
 
+The tone palette offers three views: **傾道**, the chromatic row; **左豊右貧**, five three-note columns on the left and four on the right; and **声網**, an 8×8 square grid. In 声網, moving down raises the pitch by a whole tone and moving left raises it by a perfect fourth, from 下下混 at the upper right to 上上叮 at the lower left. The two spatial views show fixed written registers; clicking a tone selects its pitch and octave. The octave selector still sets the register used by the keyboard, whose bindings stay the same in every view. Layout choice is remembered in this browser separately from the score.
+
 ## Global capo
 
 Click **capo 0** (or the current number) beside the score title to open a compact balloon. Choose 0–11 semitones manually or use **Find best**; Escape, moving focus away, or clicking outside dismisses it. The control rewrites pitched notation relative to the raised reference and preserves every existing sounding pitch, rhythm, and percussion event. Written semitones equal stored sounding semitones minus the capo, including octave carry. Palette input and the tuner use the same relative notation; entering a note adds the capo back before storing or auditioning it. Notes outside the supported sounding range are disabled in the palette.
