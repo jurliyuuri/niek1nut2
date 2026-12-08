@@ -15,7 +15,7 @@ test('the complete MuseScore reference fits the project model without lost notes
   assert.equal(totalSteps(project), 432);
   assert.equal(project.tuning, 'qing');
   assert.ok(Math.abs(tempoToBpm(project.tempo) - 148.2798) < 1e-9);
-  assert.deepEqual(project.tracks.map(track => track.name), ['金琴', '小横笛', '金縦笛', '高鼓']);
+  assert.deepEqual(project.tracks.map(track => track.name), ['金糸琴', '小横笛', '金縦笛', '高鼓']);
   assert.deepEqual(project.tracks.map(track => track.voice), ['cavaquinho', 'piccolo', 'tin-whistle', 'conga']);
   assert.deepEqual(project.tracks.map(track => track.midiProgram), [25, 72, 78, 48]);
   assert.deepEqual(project.tracks.map(track => track.percussion), [false, false, false, true]);

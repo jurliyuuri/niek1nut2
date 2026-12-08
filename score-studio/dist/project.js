@@ -8,7 +8,7 @@ export const TUNINGS = Object.freeze({
 });
 
 export const VOICE_PRESETS = Object.freeze({
-  cavaquinho: Object.freeze({ name: '金琴', englishName: 'Cavaquinho', midiProgram: 25, sampled: true }),
+  cavaquinho: Object.freeze({ name: '金糸琴', englishName: 'Cavaquinho', midiProgram: 25, sampled: true }),
   piccolo: Object.freeze({ name: '小横笛', englishName: 'Piccolo', midiProgram: 72, sampled: true }),
   'tin-whistle': Object.freeze({ name: '金縦笛', englishName: 'Tin whistle', midiProgram: 78, sampled: true }),
   conga: Object.freeze({ name: '高鼓', englishName: 'Conga', midiProgram: 0, sampled: true }),

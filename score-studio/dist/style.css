@@ -1168,7 +1168,7 @@ h1 {
 
 .tone-key .key-shortcut {
   font-size: .75rem;
-  color: #95a087;
+  color: #ff00ff;
   font-weight: 500
 }
 
@@ -1193,7 +1193,7 @@ h1 {
 }
 
 .tone-key.selected .key-shortcut{
-  color: #b4c7a7
+  color: #ff00ff
 }
 .tone-key.selected .tone-unicode {
   color: #ff00ff

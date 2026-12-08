@@ -10,7 +10,7 @@ The [upstream README](https://github.com/paulrosen/midi-js-soundfonts/blob/cbd6b
 
 | Studio name | General MIDI source | Samples |
 | --- | --- | --- |
-| 金琴 — cavaquinho | Acoustic steel guitar, program 25 (zero based) | MIDI 21–108, A0–C8 |
+| 金糸琴 — cavaquinho | Acoustic steel guitar, program 25 (zero based) | MIDI 21–108, A0–C8 |
 | 小横笛 — piccolo | Piccolo, program 72 | MIDI 21–108, A0–C8 |
 | 金縦笛 — tin whistle | Whistle, program 78 | MIDI 21–108, A0–C8 |
 | 高鼓 — conga | Percussion | 62/D4: muted high; 63/Eb4: open high; 64/E4: low |
