@@ -857,6 +857,32 @@ test('sampled conga keeps its three drum identities, ignores tuning and never re
   assert.equal(live.oscillators.length, 2, 'unmapped drums retain the existing percussion fallback');
 });
 
+test('layered low floor tom players share the recording and keep their levels in live playback and WAV', async t => {
+  const browser = browserAudio(t);
+  const engine = browser.engine();
+  const drum = step => ({ step, type: 'note', pitch: 3, octave: -2 }); // MIDI 41
+  const project = ctuScore({ version: 3, tuning: 'guqin', capo: 11, tracks: [
+    { voice: 'conga', percussion: true, volume: .24, events: [drum(0), drum(2), { step: 4, type: 'stop' }] },
+    { voice: 'conga', percussion: true, volume: .24, events: [drum(2), { step: 4, type: 'stop' }] },
+  ] });
+  await engine.exportWav(project);
+  const offline = browser.offlineContexts[0];
+  assert.equal(offline.oscillators.length, 0, 'tom hits use the supplied recording');
+  assert.equal(offline.sources.length, 3);
+  assert.equal(new Set(offline.sources.map(source => source.buffer)).size, 1, 'players share one decoded sample');
+  assert.equal(offline.sources.filter(source => source.startedAt === 2 * .16186).length, 2, 'the additional player enters with the later hit');
+  for (const source of offline.sources) {
+    assert.equal(source.playbackRate.value, 1, 'neither tuning nor capo retunes the drum');
+    assert.equal(source.loop, false);
+    assert.ok(source.connections[0].gain.events.some(event => event.value === .24 * 3));
+  }
+  await engine.start(project, { fromStep: 2 });
+  const live = browser.contexts.at(-1);
+  assert.equal(live.sources.length, 2, 'both players enter together when resuming at a strike');
+  assert.equal(live.oscillators.length, 0);
+  closeTo(live.sources[0].startedAt, live.sources[1].startedAt, 'players stay synchronized');
+});
+
 test('sample loading and playback both exclude muted, non-solo and zero-volume tracks', async t => {
   const browser = browserAudio(t);
   const engine = browser.engine();

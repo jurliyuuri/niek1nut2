@@ -71,6 +71,29 @@ test('instrument samples use standard MIDI roots, exact conga identities, and no
   assert.equal(sampleSpec(request('tin-whistle', 121).note, { voice: 'tin-whistle' }).midi, 108);
 });
 
+test('the supplied low floor tom uses its own recording without retuning or replacing congas', async () => {
+  const { note, options } = request('conga', 41);
+  const spec = sampleSpec(note, { ...options, tuning: 'guqin', capo: 11 });
+  assert.equal(spec.midi, 41);
+  assert.equal(spec.loop, false);
+  assert.equal(spec.gain, 3);
+  assert.match(spec.url, /percussion\/crown-low-floor-tom\.wav$/);
+  const bytes = await readFile(new URL(spec.url));
+  assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
+  assert.equal(bytes.toString('ascii', 8, 12), 'WAVE');
+  assert.equal(bytes.readUInt16LE(20), 1, 'uncompressed PCM');
+  assert.equal(bytes.readUInt16LE(22), 2, 'both source channels retained');
+  assert.equal(bytes.readUInt32LE(24), 44100);
+  assert.equal(bytes.readUInt16LE(34), 16);
+  assert.ok(bytes.length > 44 + 44100 * 4, 'the isolated hit retains over a second of decay');
+  let peak = 0;
+  for (let i = 44; i < bytes.length; i += 2) peak = Math.max(peak, Math.abs(bytes.readInt16LE(i)));
+  assert.ok(peak > 2000 && peak < 4000, 'preserve the quiet original level for layered dynamics');
+  assert.notEqual(spec.id, sampleSpec(request('conga', 62).note, options).id);
+  assert.equal(sampleSpec(request('conga', 40).note, options), null);
+  assert.equal(sampleSpec(request('conga', 42).note, options), null);
+});
+
 test('simultaneous playback reuses fetch and decoding, while offline contexts decode their own copy', async t => {
   const { loadSamples } = await freshLibrary();
   let fetches = 0;

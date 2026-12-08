@@ -17,6 +17,12 @@ export function sampleSpec(note, { voice, percussion = false } = {}) {
   let midi = 62 + note.pitch + 12 * (note.octave ?? 0);
   if (!Number.isInteger(midi)) return null;
   if (voice === 'conga') {
+    // 冠光 uses a low floor tom, isolated from the supplied drum recording.
+    // Extend the existing percussion bank without changing its three conga hits.
+    if (midi === 41) return {
+      id: 'crown-low-floor-tom', midi, gain: 3, loop: false,
+      url: new URL('./assets/percussion/crown-low-floor-tom.wav', import.meta.url).href,
+    };
     // Preserve the drum map: muted high, open high, and low conga. Other hits
     // continue through the generic percussion renderer rather than changing drums.
     if (![62, 63, 64].includes(midi)) return null;

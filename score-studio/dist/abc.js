@@ -177,7 +177,7 @@ export function importABC(text, { tuning = 'qing' } = {}) {
         if (note.end < end && (!next || note.end < next.step)) events.push({ type: 'stop', step: note.end });
       }
       const percussion = lane.program === 128;
-      const conga = percussion && lane.notes.length > 0 && lane.notes.every(note => [62, 63, 64].includes(MIDI_REFERENCE + note.pitch + note.octave * 12));
+      const conga = percussion && lane.notes.length > 0 && lane.notes.every(note => [41, 62, 63, 64].includes(MIDI_REFERENCE + note.pitch + note.octave * 12));
       const voice = conga ? 'conga' : ({ 25: 'cavaquinho', 72: 'piccolo', 78: 'tin-whistle' }[lane.program] ?? 'soft');
       tracks.push({ id: `abc-${voiceIndex + 1}-${laneIndex + 1}`, name: cleanText(lanes.length > 1 ? `${name.slice(0, 26)} · ${laneIndex + 1}` : name, 32), voice, volume: .7, muted: false, solo: false, midiProgram: percussion ? 0 : lane.program, percussion, events });
     }

@@ -1,0 +1,2446 @@
+{
+  "version": 3,
+  "title": "冠光",
+  "tuning": "qing",
+  "capo": 0,
+  "tempo": 2.02325,
+  "loop": false,
+  "masterVolume": 0.7,
+  "bars": 27,
+  "meter": {
+    "numerator": 2,
+    "denominator": 4
+  },
+  "tracks": [
+    {
+      "id": "crown-1-1",
+      "name": "声筒 · 1",
+      "voice": "piccolo",
+      "volume": 0.6,
+      "muted": false,
+      "solo": false,
+      "midiProgram": 73,
+      "percussion": false,
+      "events": [
+        {
+          "step": 8,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 10,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 12,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 16,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 18,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 19,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 20,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 26,
+          "type": "stop"
+        },
+        {
+          "step": 28,
+          "type": "note",
+          "pitch": 7,
+          "octave": 0
+        },
+        {
+          "step": 30,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 34,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 36,
+          "type": "note",
+          "pitch": 7,
+          "octave": 0
+        },
+        {
+          "step": 38,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 39,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 40,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 42,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 46,
+          "type": "stop"
+        },
+        {
+          "step": 48,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 50,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 52,
+          "type": "note",
+          "pitch": 7,
+          "octave": 0
+        },
+        {
+          "step": 56,
+          "type": "note",
+          "pitch": 7,
+          "octave": 0
+        },
+        {
+          "step": 58,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 59,
+          "type": "note",
+          "pitch": 2,
+          "octave": 0
+        },
+        {
+          "step": 60,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 66,
+          "type": "stop"
+        },
+        {
+          "step": 68,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 72,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 76,
+          "type": "note",
+          "pitch": 7,
+          "octave": 0
+        },
+        {
+          "step": 80,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 82,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 84,
+          "type": "note",
+          "pitch": 7,
+          "octave": 0
+        },
+        {
+          "step": 85,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 86,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 88,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 96,
+          "type": "stop"
+        }
+      ]
+    },
+    {
+      "id": "crown-1-2",
+      "name": "声筒 · 2",
+      "voice": "piccolo",
+      "volume": 0.6,
+      "muted": false,
+      "solo": false,
+      "midiProgram": 73,
+      "percussion": false,
+      "events": [
+        {
+          "step": 88,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 96,
+          "type": "stop"
+        }
+      ]
+    },
+    {
+      "id": "crown-2-1",
+      "name": "琴 · 1",
+      "voice": "plucked",
+      "volume": 0.7,
+      "muted": false,
+      "solo": false,
+      "midiProgram": 107,
+      "percussion": false,
+      "events": [
+        {
+          "step": 46,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 46.5,
+          "type": "note",
+          "pitch": 7,
+          "octave": 1
+        },
+        {
+          "step": 47,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 47.5,
+          "type": "note",
+          "pitch": 7,
+          "octave": 1
+        },
+        {
+          "step": 48,
+          "type": "note",
+          "pitch": 10,
+          "octave": 1
+        },
+        {
+          "step": 51,
+          "type": "note",
+          "pitch": 10,
+          "octave": 1
+        },
+        {
+          "step": 51.5,
+          "type": "note",
+          "pitch": 10,
+          "octave": 1
+        },
+        {
+          "step": 52,
+          "type": "note",
+          "pitch": 7,
+          "octave": 1
+        },
+        {
+          "step": 54,
+          "type": "note",
+          "pitch": 7,
+          "octave": 1
+        },
+        {
+          "step": 54.666666666666664,
+          "type": "note",
+          "pitch": 7,
+          "octave": 1
+        },
+        {
+          "step": 55.333333333333336,
+          "type": "note",
+          "pitch": 7,
+          "octave": 1
+        },
+        {
+          "step": 56,
+          "type": "note",
+          "pitch": 7,
+          "octave": 1
+        },
+        {
+          "step": 58,
+          "type": "note",
+          "pitch": 7,
+          "octave": 1
+        },
+        {
+          "step": 59,
+          "type": "note",
+          "pitch": 2,
+          "octave": 1
+        },
+        {
+          "step": 60,
+          "type": "note",
+          "pitch": 2,
+          "octave": 1
+        },
+        {
+          "step": 66,
+          "type": "stop"
+        },
+        {
+          "step": 68,
+          "type": "note",
+          "pitch": 3,
+          "octave": 1
+        },
+        {
+          "step": 72,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 76,
+          "type": "note",
+          "pitch": 7,
+          "octave": 1
+        },
+        {
+          "step": 80,
+          "type": "note",
+          "pitch": 0,
+          "octave": 1
+        },
+        {
+          "step": 82,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 84,
+          "type": "note",
+          "pitch": 7,
+          "octave": 1
+        },
+        {
+          "step": 85,
+          "type": "note",
+          "pitch": 10,
+          "octave": 1
+        },
+        {
+          "step": 86,
+          "type": "note",
+          "pitch": 0,
+          "octave": 2
+        },
+        {
+          "step": 88,
+          "type": "note",
+          "pitch": 10,
+          "octave": 1
+        },
+        {
+          "step": 96,
+          "type": "stop"
+        },
+        {
+          "step": 96.5,
+          "type": "note",
+          "pitch": 7,
+          "octave": 1
+        },
+        {
+          "step": 97,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 97.5,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 98,
+          "type": "note",
+          "pitch": 7,
+          "octave": 1
+        },
+        {
+          "step": 98.5,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 99,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 99.5,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 100,
+          "type": "note",
+          "pitch": 10,
+          "octave": 0
+        },
+        {
+          "step": 104,
+          "type": "stop"
+        }
+      ]
+    },
+    {
+      "id": "crown-2-2",
+      "name": "琴 · 2",
+      "voice": "plucked",
+      "volume": 0.7,
+      "muted": false,
+      "solo": false,
+      "midiProgram": 107,
+      "percussion": false,
+      "events": [
+        {
+          "step": 60,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 66,
+          "type": "stop"
+        },
+        {
+          "step": 68,
+          "type": "note",
+          "pitch": 10,
+          "octave": 1
+        },
+        {
+          "step": 72,
+          "type": "note",
+          "pitch": 5,
+          "octave": 1
+        },
+        {
+          "step": 76,
+          "type": "stop"
+        }
+      ]
+    },
+    {
+      "id": "crown-drum-1",
+      "name": "鼓 · 1",
+      "voice": "conga",
+      "volume": 0.24,
+      "muted": false,
+      "solo": false,
+      "midiProgram": 0,
+      "percussion": true,
+      "events": [
+        {
+          "step": 0,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 2,
+          "type": "stop"
+        },
+        {
+          "step": 8,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 10,
+          "type": "stop"
+        },
+        {
+          "step": 12,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 14,
+          "type": "stop"
+        },
+        {
+          "step": 16,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 18,
+          "type": "stop"
+        },
+        {
+          "step": 20,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 22,
+          "type": "stop"
+        },
+        {
+          "step": 24,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 26,
+          "type": "stop"
+        },
+        {
+          "step": 28,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 30,
+          "type": "stop"
+        },
+        {
+          "step": 32,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 34,
+          "type": "stop"
+        },
+        {
+          "step": 36,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 38,
+          "type": "stop"
+        },
+        {
+          "step": 40,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 42,
+          "type": "stop"
+        },
+        {
+          "step": 48,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 48.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 49,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 49.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 50,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 50.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 51,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 51.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 52,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 52.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 53,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 53.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 54,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 54.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 55,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 55.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 56,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 56.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 57,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 57.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 58,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 58.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 59,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 59.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 60,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 60.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 61,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 61.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 62,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 62.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 63,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 63.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 64,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 64.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 65,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 65.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 66,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 66.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 67,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 67.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 68,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 70,
+          "type": "stop"
+        },
+        {
+          "step": 72,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 74,
+          "type": "stop"
+        },
+        {
+          "step": 76,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 80,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 82,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 84,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 85,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 86,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 87,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 88,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 89,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 90,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 91,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 92,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 92.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 93,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 93.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 94,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 94.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 95,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 95.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 96,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 96.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 97,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 97.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 98,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 98.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 99,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 99.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 100,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 102,
+          "type": "stop"
+        }
+      ]
+    },
+    {
+      "id": "crown-drum-2",
+      "name": "鼓 · 2",
+      "voice": "conga",
+      "volume": 0.24,
+      "muted": false,
+      "solo": false,
+      "midiProgram": 0,
+      "percussion": true,
+      "events": [
+        {
+          "step": 0,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 2,
+          "type": "stop"
+        },
+        {
+          "step": 8,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 10,
+          "type": "stop"
+        },
+        {
+          "step": 12,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 14,
+          "type": "stop"
+        },
+        {
+          "step": 16,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 18,
+          "type": "stop"
+        },
+        {
+          "step": 20,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 22,
+          "type": "stop"
+        },
+        {
+          "step": 24,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 26,
+          "type": "stop"
+        },
+        {
+          "step": 28,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 30,
+          "type": "stop"
+        },
+        {
+          "step": 32,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 34,
+          "type": "stop"
+        },
+        {
+          "step": 36,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 38,
+          "type": "stop"
+        },
+        {
+          "step": 40,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 42,
+          "type": "stop"
+        },
+        {
+          "step": 52,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 52.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 53,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 53.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 54,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 54.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 55,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 55.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 56,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 56.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 57,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 57.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 58,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 58.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 59,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 59.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 60,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 60.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 61,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 61.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 62,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 62.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 63,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 63.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 64,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 64.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 65,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 65.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 66,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 66.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 67,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 67.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 68,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 70,
+          "type": "stop"
+        },
+        {
+          "step": 72,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 74,
+          "type": "stop"
+        },
+        {
+          "step": 76,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 80,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 82,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 84,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 85,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 86,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 87,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 88,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 89,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 90,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 91,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 92,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 92.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 93,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 93.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 94,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 94.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 95,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 95.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 96,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 96.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 97,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 97.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 98,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 98.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 99,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 99.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 100,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 102,
+          "type": "stop"
+        }
+      ]
+    },
+    {
+      "id": "crown-drum-3",
+      "name": "鼓 · 3",
+      "voice": "conga",
+      "volume": 0.24,
+      "muted": false,
+      "solo": false,
+      "midiProgram": 0,
+      "percussion": true,
+      "events": [
+        {
+          "step": 56,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 56.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 57,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 57.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 58,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 58.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 59,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 59.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 60,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 60.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 61,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 61.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 62,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 62.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 63,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 63.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 64,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 64.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 65,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 65.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 66,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 66.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 67,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 67.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 68,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 70,
+          "type": "stop"
+        },
+        {
+          "step": 72,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 74,
+          "type": "stop"
+        },
+        {
+          "step": 76,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 80,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 82,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 84,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 85,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 86,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 87,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 88,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 89,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 90,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 91,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 92,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 92.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 93,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 93.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 94,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 94.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 95,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 95.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 96,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 96.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 97,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 97.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 98,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 98.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 99,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 99.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 100,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 102,
+          "type": "stop"
+        }
+      ]
+    },
+    {
+      "id": "crown-drum-4",
+      "name": "鼓 · 4",
+      "voice": "conga",
+      "volume": 0.24,
+      "muted": false,
+      "solo": false,
+      "midiProgram": 0,
+      "percussion": true,
+      "events": [
+        {
+          "step": 60,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 60.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 61,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 61.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 62,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 62.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 63,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 63.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 64,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 64.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 65,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 65.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 66,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 66.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 67,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 67.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 68,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 70,
+          "type": "stop"
+        },
+        {
+          "step": 72,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 74,
+          "type": "stop"
+        },
+        {
+          "step": 76,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 80,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 82,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 84,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 85,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 86,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 87,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 88,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 89,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 90,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 91,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 92,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 92.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 93,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 93.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 94,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 94.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 95,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 95.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 96,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 96.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 97,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 97.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 98,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 98.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 99,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 99.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 100,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 102,
+          "type": "stop"
+        }
+      ]
+    },
+    {
+      "id": "crown-drum-5",
+      "name": "鼓 · 5",
+      "voice": "conga",
+      "volume": 0.24,
+      "muted": false,
+      "solo": false,
+      "midiProgram": 0,
+      "percussion": true,
+      "events": [
+        {
+          "step": 64,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 64.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 65,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 65.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 66,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 66.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 67,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 67.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 68,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 70,
+          "type": "stop"
+        },
+        {
+          "step": 72,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 74,
+          "type": "stop"
+        },
+        {
+          "step": 76,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 80,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 82,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 84,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 85,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 86,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 87,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 88,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 89,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 90,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 91,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 92,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 92.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 93,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 93.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 94,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 94.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 95,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 95.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 96,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 96.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 97,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 97.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 98,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 98.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 99,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 99.5,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 100,
+          "type": "note",
+          "pitch": 3,
+          "octave": -2
+        },
+        {
+          "step": 102,
+          "type": "stop"
+        }
+      ]
+    }
+  ]
+}

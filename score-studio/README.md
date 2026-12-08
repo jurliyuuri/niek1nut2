@@ -25,7 +25,7 @@ Browser autosaves belong to the website where they were created. To move a score
 
 ## Finding your files and samples
 
-- **Load preset samples:** open `jamata` or `我心常在汝` directly.
+- **Load preset samples:** open `jamata`, `我心常在汝` or `冠光` directly.
 - **Load data:** choose a saved project JSON, or switch to ABC notation to paste a score or choose an ABC file.
 - **Export:** download ABC notation, WAV audio, or a complete editable JSON backup.
 
@@ -91,6 +91,8 @@ Bindings follow physical QWERTY key positions. The Shift modifier keeps the same
 
 The tone palette offers three views: **傾道**, a horizontally scrollable chromatic row spanning five consecutive octaves (下下一 through 上上六 at Octave 0); **左豊右貧**, five three-note columns on the left and four on the right; and **声網**, an 8×8 square grid. In 声網, moving down raises the pitch by a whole tone and moving left raises it by a perfect fourth, from 下下混 at the upper right to 上上叮 at the lower left at Octave 0. The octave buttons shift all three views and the selected note together, up to four octaves in either direction. This changes palette input only, leaving the score and capo untouched. Notes outside the supported sounding range are disabled. The octave shift starts at zero when the page opens; layout choice is remembered in this browser separately from the score.
 
+Choosing a palette releases the dropdown's focus so note shortcuts work immediately. All instrument names, including 軟平琴 and 正清, use the custom font in the sound selector.
+
 ## Global capo
 
 Click **capo 0** (or the current number) beside the score title to open a compact balloon. Choose 0–11 semitones manually or use **Find best**; Escape, moving focus away, or clicking outside dismisses it. The control rewrites pitched notation relative to the raised reference and preserves every existing sounding pitch, rhythm, and percussion event. Written semitones equal stored sounding semitones minus the capo, including octave carry. Palette input and the tuner use the same relative notation; entering a note adds the capo back before storing or auditioning it. Notes outside the supported sounding range are disabled in the palette.
@@ -101,13 +103,15 @@ New ABC imports automatically select the highest-scoring capo. Saved JSON and un
 
 ## Instrument sounds
 
-The sound selector offers **金糸琴** (cavaquinho), **小横笛** (piccolo), **金縦笛** (tin whistle), and **高鼓** (conga), alongside the original synthesized voices. The `我心常在汝` preset uses all four. New ABC imports recognize MIDI programs 25, 72 and 78 and conga-only percussion parts; existing saved projects retain their selected voices, so choose the new sounds or reload the preset to hear them.
+The sound selector offers **金糸琴** (cavaquinho), **小横笛** (piccolo), **金縦笛** (tin whistle), and **高鼓** (conga), alongside the original synthesized voices. The `我心常在汝` preset uses all four. New ABC imports recognize MIDI programs 25, 72 and 78, plus percussion parts containing only low floor tom and/or conga notes (MIDI 41, 62–64); existing saved projects retain their selected voices, so choose the new sounds or reload the preset to hear them.
 
 The reference player at [abc.rectanglered.com](https://abc.rectanglered.com/) uses ABCJS 6.2.0's default FluidR3_GM soundfont: individual MP3 recordings decoded into PCM buffers by Web Audio. This studio bundles the same sample bank for these instruments and fetches only the notes used by the score. The 267 recordings total about 5.49 MB, require no external sound server, and have [source, license, checksums and reproduction instructions](dist/assets/soundfonts/README.md). `npm run vendor:sounds` verifies or restores the pinned recordings. **Sound credits** in the sidebar opens the attribution page.
 
 金糸琴 uses the General MIDI steel-string guitar approximation; 金縦笛 uses its whistle sound. These are not dedicated cavaquinho or tin-whistle recordings. Pitched samples cover A0–C8, with playback-rate transposition at the outer limits. Playback and WAV use the same recordings with the exact reference-frequency ratio, retaining their recorded vibrato and natural pitch variation. Capo only affects notation. 小横笛 and 金縦笛 use phase-matched, crossfaded sustain loops so a tone continues until the next note, 止 or score boundary; plucked strings and drums decay naturally. 高鼓 retains distinct MIDI 62/63/64 muted-high/open-high/low hits without tuning, with the existing synthesized fallback for other percussion numbers.
 
 Sample downloads and decoding are cached. Stop cancels a pending playback request; failed loads report an error and can be retried. WAV export waits for the same sounds before rendering its captured score.
+
+For 冠光, the same 高鼓 voice also plays MIDI 41 (low floor tom) using a 1.6-second strike isolated from the supplied `冠光-drum.wav`. This 282 KB recording retains the original stereo sound and room tail. MIDI 62–64 still use their existing conga samples, so 我心常在汝 sounds as before. See the [recording provenance, measurements and extraction instructions](dist/assets/percussion/README.md). The full source recording is not downloaded by the website.
 
 ## ABC exchange
 
@@ -124,9 +128,12 @@ Limitations are reported rather than silently quantized: multiple tunes per file
 ## Supplied reference arrangements
 
 - **jamata:** available in Load preset samples. Sixteen 4/4 bars, three parts, 158 notes, quarter note = 240 BPM.
-- **我心常在汝:** available in Load preset samples. Fifty-four 4/4 bars, four parts, 542 notes and 136 rest/stop events, quarter note = 148.2798 BPM. Cavaquinho, piccolo and whistle use synthesized substitutes; conga uses the percussion mode. Its notes, rests and rhythms are preserved, including dotted durations and the later whistle entrance.
+- **我心常在汝:** available in Load preset samples. Fifty-four 4/4 bars, four parts, 542 notes and 136 rest/stop events, quarter note = 148.2798 BPM. Uses the four sampled instruments. Its notes, rests and rhythms are preserved, including dotted durations and the later whistle entrance.
+- **冠光:** available in Load preset samples. Twenty-seven 2/4 bars, quarter note = 75 BPM, 43.2 seconds of score time. Each of the flute and koto parts becomes two monophonic tracks, preserving 67 melodic attacks, tied chords, rests and the eighth-note triplet. Its sixteenth-note drum rolls expand into 80 distinct strikes. Five drum tracks approximate the measured dynamics: two players initially, one at bar 13, then two/three/four/five at bars 14–17. Each has volume 0.24. Together these make nine ordinary editable tracks, with automatic capo selection on loading.
 
-The original root-level `.abc` and `.mscz` files remain untouched. `scripts/convert-reference-score.py` is a strict converter for this particular MuseScore reference, with checks against unsupported constructs. The website does **not** offer general MSCZ import.
+冠光 uses the existing piccolo sound for traverso/flute and synthesized plucked strings for koto. Their melodic dynamics and one marcato marking are approximated by fixed levels and full written note lengths. The drum buildup is stepped rather than continuous, and repeated hits cut off the room tail at the next strike, making the rolls somewhat drier than the supplied WAV. The preset's import confirmation explains the main sound approximations; the editor's monophonic model is unchanged.
+
+The original root-level `.abc` and `.mscz` files remain untouched. `scripts/convert-reference-score.py` and `scripts/convert-crown-score.py` are strict converters for these particular MuseScore references, with checks against unsupported constructs. Run `python3 scripts/convert-crown-score.py --check --audit` to verify the preset against 冠光.mscz; `node scripts/extract-crown-drum.mjs` reproduces the hit from the supplied WAV. The website does **not** offer general MSCZ import.
 
 ## Microphone tuner
 

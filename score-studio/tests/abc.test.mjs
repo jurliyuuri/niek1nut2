@@ -187,6 +187,16 @@ test('plain ABC selects the three sampled melodic instruments and the conga kit'
   assert.deepEqual(importABC(exportABC(project)).project, project);
 });
 
+test('plain ABC recognizes the recorded low floor tom alongside the conga kit', () => {
+  for (const body of ['F,,8 |', 'F,,2 D2 ^D2 E2 |']) {
+    const { project } = importABC(abc(`%%MIDI channel 10\n${body}`));
+    assert.equal(project.tracks[0].voice, 'conga');
+    assert.equal(project.tracks[0].percussion, true);
+    assert.deepEqual(midiNotes(project).map(note => note.midi), body.startsWith('F,,8') ? [41] : [41, 62, 63, 64]);
+    assert.deepEqual(importABC(exportABC(project)).project, project);
+  }
+});
+
 test('other and mixed drum kits keep their percussion identity and all notes', () => {
   for (const body of ['C,,8 |', 'D2 E2 C,,4 |']) {
     const { project } = importABC(abc(`%%MIDI channel 10\n${body}`));

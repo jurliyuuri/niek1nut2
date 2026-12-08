@@ -436,7 +436,6 @@ function render({ scrollToStart = false } = {}) {
   $('#tempo').title = `${tempoToBpm(project.tempo).toFixed(2)} quarter notes per minute`;
   $('#meter').textContent = `${project.meter.numerator} / ${project.meter.denominator}`;
   $('#voice').value = track().voice;
-  $('#voice').classList.toggle('glyph', Boolean(VOICE_PRESETS[track().voice].sampled) || track().voice === 'plucked');
   $('#percussion').checked = Boolean(track().percussion);
   $('#track-volume').value = Math.round(track().volume * 100);
   $('#track-volume-label').textContent = `${Math.round(track().volume * 100)}%`;
@@ -634,6 +633,7 @@ $('#raise-octave').onclick = () => shiftPaletteOctave(1);
 $('#lower-octave').onclick = () => shiftPaletteOctave(-1);
 $('#palette-layout').onchange = event => {
   paletteLayout = event.target.value;
+  event.target.blur();
   try { localStorage.setItem(PALETTE_STORAGE_KEY, paletteLayout); } catch { /* Keep the view for this session. */ }
   renderPalette();
 };
@@ -797,32 +797,40 @@ $('#abc-export').onclick = () => {
 };
 
 let presetRequest = 0;
+const presetSamples = {
+  abc: { url: './examples/jamata.abc' },
+  json: { url: './examples/pai2hia1ket0aim2mua2.json' },
+  crown: { url: './examples/crown-light.json', warnings: [
+    'Flute and koto chords are split into two parts each. Their sounds use the existing piccolo and plucked voices, with fixed levels.',
+    'Drum rolls use repeated hits from the supplied recording; additional drum players approximate the crescendo.',
+  ] },
+};
 function presetFeedback(message, warnings = []) {
   $('#preset-feedback').textContent = message;
   $('#preset-warnings').replaceChildren(...warnings.map(warning => element('li', '', warning)));
 }
 function setPresetsBusy(busy) {
-  $('#abc-example').disabled = busy;
-  $('#reference-example').disabled = busy;
+  document.querySelectorAll('#presets-dialog .sample-choice').forEach(button => { button.disabled = busy; });
 }
 $('#presets-button').onclick = () => { presetFeedback(''); $('#presets-dialog').showModal(); };
 $('#close-presets').onclick = () => $('#presets-dialog').close();
 $('#presets-dialog').addEventListener('close', () => { presetRequest += 1; setPresetsBusy(false); });
 async function openPreset(kind) {
+  const sample = presetSamples[kind];
   const request = ++presetRequest;
   setPresetsBusy(true);
   presetFeedback('Loading sample…');
   try {
-    const response = await fetch(kind === 'abc' ? './examples/jamata.abc' : './examples/pai2hia1ket0aim2mua2.json');
+    const response = await fetch(sample.url);
     if (!response.ok) throw new Error('The sample could not be loaded.');
     const result = kind === 'abc'
       ? importABC(await response.text(), { tuning: project.tuning })
-      : { project: validateProject(await response.json()), warnings: [] };
+      : { project: validateProject(await response.json()), warnings: sample.warnings ?? [] };
     if (request !== presetRequest || !$('#presets-dialog').open) return;
     const { project: imported, warnings } = result;
     imported.capo = recommendCapo(imported);
     presetFeedback(`${imported.title} · ${imported.bars} bars · ${imported.tracks.length} parts`, warnings);
-    confirmAction(`Open ${kind === 'abc' ? 'jamata' : '我心常在汝'}?`, 'This sample will replace the current session. Undo can restore it.', () => {
+    confirmAction(`Open ${imported.title}?`, 'This sample will replace the current session. Undo can restore it.', () => {
       if (request === presetRequest && $('#presets-dialog').open) openProject(imported, $('#presets-dialog'), 'Sample opened.');
     }, 'Open sample', warnings);
   } catch (error) {
@@ -833,6 +841,7 @@ async function openPreset(kind) {
 }
 $('#abc-example').onclick = () => openPreset('abc');
 $('#reference-example').onclick = () => openPreset('json');
+$('#crown-example').onclick = () => openPreset('crown');
 
 function clearTunerReading() {
   $('#tuner-prefix').textContent = '';
