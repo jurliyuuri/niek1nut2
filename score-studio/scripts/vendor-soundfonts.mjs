@@ -117,7 +117,7 @@ The [upstream README](${repository}/blob/${revision}/README.md) licenses the Flu
 
 | Studio name | General MIDI source | Samples |
 | --- | --- | --- |
-| 言琴 — cavaquinho | Acoustic steel guitar, program 25 (zero based) | MIDI 21–108, A0–C8 |
+| 金琴 — cavaquinho | Acoustic steel guitar, program 25 (zero based) | MIDI 21–108, A0–C8 |
 | 小横笛 — piccolo | Piccolo, program 72 | MIDI 21–108, A0–C8 |
 | 金縦笛 — tin whistle | Whistle, program 78 | MIDI 21–108, A0–C8 |
 | 高鼓 — conga | Percussion | 62/D4: muted high; 63/Eb4: open high; 64/E4: low |
@@ -159,7 +159,7 @@ await writeFile(new URL('credits.html', directory), `<!doctype html>
   <h1>Sound credits</h1>
   <p>The studio's sampled instruments use the <strong>FluidR3_GM</strong> sound bank, created by <strong>Frank Wen and contributors</strong>, converted for MIDI.js by <strong>Benjamin Gleitzman</strong>, and distributed for ABCJS by <strong>Paul Rosen</strong>.</p>
   <ul>
-    <li><span class="glyph">言琴</span> — Cavaquinho, using acoustic steel guitar samples.</li>
+    <li><span class="glyph">金琴</span> — Cavaquinho, using acoustic steel guitar samples.</li>
     <li><span class="glyph">小横笛</span> — Piccolo.</li>
     <li><span class="glyph">金縦笛</span> — Tin whistle, using General MIDI whistle samples.</li>
     <li><span class="glyph">高鼓</span> — Conga, with muted high, open high, and low drum samples.</li>

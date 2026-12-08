@@ -22,7 +22,7 @@ import zipfile
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SOURCE = PROJECT_ROOT.parent / "我心常在汝.mscz"
 DESTINATION = PROJECT_ROOT / "dist" / "examples" / "pai2hia1ket0aim2mua2.json"
-INSTRUMENTS = [("言琴", "cavaquinho"), ("小横笛", "piccolo"),
+INSTRUMENTS = [("金琴", "cavaquinho"), ("小横笛", "piccolo"),
                ("金縦笛", "tin-whistle"), ("高鼓", "conga")]
 DURATIONS = {"whole": Fraction(1), "half": Fraction(1, 2),
              "quarter": Fraction(1, 4), "eighth": Fraction(1, 8)}
