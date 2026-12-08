@@ -71,7 +71,9 @@ The tuning descriptions use rounded cycles per ctu. Exact values are `243.008511
 
 Editing pauses playback; switching the viewed track does not. Hiding the page pauses playback and stops microphone access. Browser saves are local to the browser and origin, not cloud synchronization. Download JSON for a complete editable backup.
 
-Keyboard: the nine QWERTY columns from **Q–A–Z** through **O–L–.** select/audition the corresponding 左豊右貧 tones, including their written octaves. These bindings work unchanged in every palette view and do not shift with the octave selector. Arrows navigate cells, Enter writes, Delete/Backspace erases, Space plays/pauses, and Ctrl/⌘ Z undoes (Shift redoes).
+Keyboard: the nine QWERTY columns from **Q–A–Z** through **O–L–.** select/audition the corresponding 左豊右貧 tones, including their written octaves. Press **1** or click **Raise octave** to shift the whole palette and its keyboard bindings up one octave; **5** or **Lower octave** shifts them down. For example, F plays 二 at Octave 0, 上二 at Octave +1, and 下二 at Octave −1. The shift carries across all palette views; choosing a note does not change it. Arrows navigate cells, Enter writes, Delete/Backspace erases, Space plays/pauses, and Ctrl/⌘ Z undoes (Shift redoes).
+
+The default bindings at Octave 0 are:
 
 | Keys, top to bottom | Tones, top to bottom |
 | --- | --- |
@@ -85,9 +87,9 @@ Keyboard: the nine QWERTY columns from **Q–A–Z** through **O–L–.** selec
 | I K , | 犬 猫 混 |
 | O L . | 下叮 下男 下米 |
 
-Bindings follow physical QWERTY key positions. Shift keeps the same note; text fields, open dialogs, IME composition, and Ctrl/⌘/Alt combinations do not trigger tone shortcuts. Key hints identify the exact pitch and octave in all three views. Uncheck **Show key labels** below the palette to hide them while keeping the keyboard bindings active. This display preference is remembered in the browser and applies to every palette view.
+Bindings follow physical QWERTY key positions. The Shift modifier keeps the same note; text fields, open dialogs, IME composition, and Ctrl/⌘/Alt combinations do not trigger tone or octave shortcuts. Holding an octave key does not repeatedly shift. Key hints follow the shifted pitches and octaves in all three views. Uncheck **Show key labels** below the palette to hide them while keeping the keyboard bindings active. This display preference is remembered in the browser and applies to every palette view.
 
-The tone palette offers three views: **傾道**, the chromatic row; **左豊右貧**, five three-note columns on the left and four on the right; and **声網**, an 8×8 square grid. In 声網, moving down raises the pitch by a whole tone and moving left raises it by a perfect fourth, from 下下混 at the upper right to 上上叮 at the lower left. The two spatial views show fixed written registers; clicking a tone selects its pitch and octave. The octave selector changes the current selection and the chromatic palette's displayed register. Layout choice is remembered in this browser separately from the score.
+The tone palette offers three views: **傾道**, a horizontally scrollable chromatic row spanning five consecutive octaves (下下一 through 上上六 at Octave 0); **左豊右貧**, five three-note columns on the left and four on the right; and **声網**, an 8×8 square grid. In 声網, moving down raises the pitch by a whole tone and moving left raises it by a perfect fourth, from 下下混 at the upper right to 上上叮 at the lower left at Octave 0. The octave buttons shift all three views and the selected note together, up to four octaves in either direction. This changes palette input only, leaving the score and capo untouched. Notes outside the supported sounding range are disabled. The octave shift starts at zero when the page opens; layout choice is remembered in this browser separately from the score.
 
 ## Global capo
 

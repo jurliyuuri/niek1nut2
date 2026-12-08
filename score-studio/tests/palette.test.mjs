@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PALETTE_LAYOUTS, paletteNotes, noteForKey, shortcutForNote } from '../dist/palette.js';
+import { PALETTE_LAYOUTS, paletteNotes, noteForKey, shortcutForNote, octaveShiftForKey } from '../dist/palette.js';
 
 const glyphs = ['一', '犬', '二', '猫', '三', '混', '叮', '四', '男', '五', '米', '六'];
 const label = ({ pitch, octave }) => (octave < 0 ? '下' : '上').repeat(Math.abs(octave)) + glyphs[pitch];
@@ -26,11 +26,20 @@ test('the three palette choices keep their specified names and order', () => {
   ]);
 });
 
-test('the chromatic palette contains each pitch once and preserves the selected octave', () => {
-  for (let octave = -4; octave <= 4; octave++) {
-    assert.deepEqual(paletteNotes('chromatic', octave), glyphs.map((_, pitch) => ({
-      pitch, octave, row: 0, column: pitch, group: 'all',
-    })));
+test('the chromatic palette contains five complete ascending octaves in one continuous row', () => {
+  const notes = paletteNotes('chromatic');
+  assert.equal(notes.length, 60);
+  assert.equal(label(notes[0]), '下下一');
+  assert.equal(label(notes[59]), '上上六');
+  assert.equal(new Set(notes.map(absolute)).size, 60);
+  notes.forEach((note, index) => {
+    assert.equal(absolute(note), index - 24);
+    assert.equal(note.row, 0);
+    assert.equal(note.column, index);
+    assert.equal(note.group, 'all');
+  });
+  for (let octave = -2; octave <= 2; octave++) {
+    assert.deepEqual(notes.filter(note => note.octave === octave).map(note => note.pitch), glyphs.map((_, pitch) => pitch));
   }
   assert.deepEqual(paletteNotes(), paletteNotes('chromatic', 0));
 });
@@ -76,10 +85,17 @@ test('every lattice step down raises a whole tone and every step left raises a p
   }
 });
 
-test('fixed palettes preserve their registers regardless of the selected chromatic octave', () => {
-  for (const layout of ['split', 'lattice']) {
-    const expected = paletteNotes(layout);
-    for (let octave = -4; octave <= 4; octave++) assert.deepEqual(paletteNotes(layout, octave), expected);
+test('the global octave shift moves all notes while preserving the geometry of every layout', () => {
+  for (const { id } of PALETTE_LAYOUTS) {
+    const base = paletteNotes(id);
+    for (let octaveShift = -4; octaveShift <= 4; octaveShift++) {
+      const shifted = paletteNotes(id, octaveShift);
+      assert.equal(shifted.length, base.length);
+      shifted.forEach((note, index) => {
+        assert.deepEqual(note, { ...base[index], octave: base[index].octave + octaveShift });
+        assert.equal(absolute(note) - absolute(base[index]), octaveShift * 12);
+      });
+    }
   }
 });
 
@@ -109,6 +125,24 @@ test('the nine physical QWERTY columns map to all 27 split palette notes exactly
   assert.deepEqual(notes.map(absolute), paletteNotes('split').map(absolute));
 });
 
+test('octave controls transpose every QWERTY note together without changing key assignments', () => {
+  for (let octaveShift = -4; octaveShift <= 4; octaveShift++) {
+    const notes = expectedShortcuts.map(([key]) => {
+      const base = noteForKey({ code: codeFor(key) });
+      const shifted = noteForKey({ code: codeFor(key) }, octaveShift);
+      assert.deepEqual(shifted, { pitch: base.pitch, octave: base.octave + octaveShift });
+      assert.equal(shortcutForNote(shifted, octaveShift), key);
+      assert.deepEqual(noteForKey({ key: key.toLowerCase() }, octaveShift), shifted);
+      return shifted;
+    });
+    assert.deepEqual(notes.map(absolute), paletteNotes('split', octaveShift).map(absolute));
+    assert.equal(noteForKey({ code: 'Space' }, octaveShift), undefined);
+  }
+  assert.equal(label(noteForKey({ code: 'KeyF' }, 1)), '上二');
+  assert.equal(label(noteForKey({ code: 'KeyF' }, -1)), '下二');
+  assert.equal(label(noteForKey({ code: 'KeyF' })), '二', 'shifting does not mutate the default mapping');
+});
+
 test('physical key codes keep shifted and non-QWERTY key values on the same written notes', () => {
   for (const [key, expectedLabel] of expectedShortcuts) {
     assert.equal(label(noteForKey({ code: codeFor(key), key, shiftKey: true })), expectedLabel);
@@ -133,14 +167,40 @@ test('key-only events retain letter and punctuation fallbacks without assigning 
   assert.equal(noteForKey(), undefined);
 });
 
+test('octave controls use physical 1 and 5 keys on both the number row and numpad', () => {
+  for (const code of ['Digit1', 'Numpad1']) {
+    assert.equal(octaveShiftForKey({ code, key: '1' }), 1);
+    assert.equal(octaveShiftForKey({ code, key: '!', shiftKey: true }), 1);
+    assert.equal(octaveShiftForKey({ code, key: 'End' }), 1);
+  }
+  for (const code of ['Digit5', 'Numpad5']) {
+    assert.equal(octaveShiftForKey({ code, key: '5' }), -1);
+    assert.equal(octaveShiftForKey({ code, key: '%', shiftKey: true }), -1);
+    assert.equal(octaveShiftForKey({ code, key: 'Clear' }), -1);
+  }
+  for (const code of ['KeyF', 'Digit2', 'Numpad2', 'Unidentified']) {
+    assert.equal(octaveShiftForKey({ code, key: '1' }), 0);
+    assert.equal(octaveShiftForKey({ code, key: '5' }), 0);
+  }
+});
+
+test('octave controls fall back to key values only when a physical code is unavailable', () => {
+  assert.equal(octaveShiftForKey({ key: '1' }), 1);
+  assert.equal(octaveShiftForKey({ code: '', key: '5' }), -1);
+  for (const key of ['!', '%', '2', 'q', ' ', 'Enter', '']) assert.equal(octaveShiftForKey({ key }), 0);
+  assert.equal(octaveShiftForKey({}), 0);
+  assert.equal(octaveShiftForKey(), 0);
+});
+
 test('shortcut hints follow exact pitches and octaves across all three layouts', () => {
   const expectedByLabel = new Map(expectedShortcuts.map(([key, note]) => [note, key]));
   for (const { id } of PALETTE_LAYOUTS) {
-    for (let octave = -4; octave <= 4; octave++) {
-      for (const note of paletteNotes(id, octave)) {
-        const shortcut = shortcutForNote(note);
-        assert.equal(shortcut, expectedByLabel.get(label(note)) ?? '', `${id}: ${label(note)}`);
-        if (shortcut) assert.equal(absolute(noteForKey({ code: codeFor(shortcut) })), absolute(note));
+    for (let octaveShift = -4; octaveShift <= 4; octaveShift++) {
+      for (const note of paletteNotes(id, octaveShift)) {
+        const shortcut = shortcutForNote(note, octaveShift);
+        const baseNote = { pitch: note.pitch, octave: note.octave - octaveShift };
+        assert.equal(shortcut, expectedByLabel.get(label(baseNote)) ?? '', `${id}: ${label(note)} at shift ${octaveShift}`);
+        if (shortcut) assert.equal(absolute(noteForKey({ code: codeFor(shortcut) }, octaveShift)), absolute(note));
       }
     }
   }

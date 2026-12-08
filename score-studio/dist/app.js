@@ -3,7 +3,7 @@ import { AudioEngine, frequencyFor } from './audio.js';
 import { importABC, exportABC } from './abc.js';
 import { MicrophoneTuner, pitchForFrequency } from './tuner.js';
 import { toWritten, toSounding, recommendCapo } from './capo.js';
-import { PALETTE_LAYOUTS, paletteNotes, noteForKey, shortcutForNote } from './palette.js';
+import { PALETTE_LAYOUTS, paletteNotes, noteForKey, shortcutForNote, octaveShiftForKey } from './palette.js';
 
 const $ = selector => document.querySelector(selector);
 const STORAGE_KEY = 'niek1nut2.score.v3';
@@ -31,6 +31,7 @@ try {
 let activeTrackId = project.tracks[0].id;
 let pitch = 0;
 let octave = 0;
+let octaveShift = 0;
 let tool = 'draw';
 let selectedStep = -1;
 let playing = false;
@@ -325,8 +326,10 @@ function markSelection() {
   });
 }
 
-function renderPalette() {
+function renderPalette({ revealSelection = false } = {}) {
   const palette = $('#palette');
+  const layoutChanged = palette.dataset.layout !== paletteLayout || !palette.childElementCount;
+  const scrollLeft = palette.scrollLeft;
   const focusedPosition = document.activeElement?.closest('#palette .tone-key')?.dataset.position;
   palette.dataset.layout = paletteLayout;
   palette.classList.toggle('hide-shortcuts', !showShortcutLabels);
@@ -342,12 +345,12 @@ function renderPalette() {
       palette.append(groups[side]);
     }
   }
-  for (const note of paletteNotes(paletteLayout, octave)) {
+  for (const note of paletteNotes(paletteLayout, octaveShift)) {
     const selected = note.pitch === pitch && note.octave === octave;
     const button = element('button', `tone-key${selected ? ' selected' : ''}`);
     const label = notation(note);
     const frequency = frequencyLabel(soundingNote(note));
-    const shortcut = shortcutForNote(note);
+    const shortcut = shortcutForNote(note, octaveShift);
     button.type = 'button';
     button.dataset.pitch = note.pitch;
     button.dataset.octave = note.octave;
@@ -357,7 +360,11 @@ function renderPalette() {
     button.setAttribute('aria-pressed', String(selected));
     button.title = `${label} · ${frequency}`;
     const symbol = element('span', 'palette-note');
-    if (paletteLayout !== 'chromatic' && note.octave) symbol.append(element('span', 'palette-prefix glyph', prefix(note.octave)));
+    if (note.octave) {
+      const mark = element('span', 'palette-prefix glyph', prefix(note.octave));
+      mark.style.setProperty('--octave-scale', Math.min(1, 2 / Math.abs(note.octave)));
+      symbol.append(mark);
+    }
     symbol.append(element('span', 'palette-glyph glyph', GLYPHS[note.pitch]));
     button.append(symbol, element('span', 'key-shortcut', shortcut), element('span', 'tone-unicode', label));
     if (paletteLayout !== 'chromatic') {
@@ -368,12 +375,24 @@ function renderPalette() {
     (groups[note.group] || palette).append(button);
   }
   if (focusedPosition) [...palette.querySelectorAll('.tone-key')].find(button => button.dataset.position === focusedPosition)?.focus({ preventScroll: true });
+  palette.scrollLeft = scrollLeft;
+  if (paletteLayout === 'chromatic' && (layoutChanged || revealSelection)) {
+    const target = palette.querySelector('.selected') || palette.querySelector(`[data-pitch="0"][data-octave="${octaveShift}"]`);
+    if (target) {
+      const bounds = palette.getBoundingClientRect();
+      const rect = target.getBoundingClientRect();
+      if (layoutChanged || rect.left < bounds.left || rect.right > bounds.right) {
+        palette.scrollLeft += rect.left - bounds.left - (palette.clientWidth - rect.width) / 2;
+      }
+    }
+  }
   $('#selected-frequency').textContent = pitch === null ? '止' : writable({ pitch, octave }) ? frequencyLabel(soundingNote({ pitch, octave })) : 'Outside the supported register';
   $('#selected-frequency').classList.toggle('glyph', pitch === null);
   $('#stop-note').classList.toggle('selected', pitch === null);
   $('#stop-note').setAttribute('aria-pressed', String(pitch === null));
-  $('#octave').disabled = pitch === null;
-  $('#octave').value = octave;
+  $('#palette-octave').textContent = `Octave ${octaveShift > 0 ? '+' : ''}${octaveShift}`;
+  $('#raise-octave').disabled = octaveShift >= MAX_OCTAVE;
+  $('#lower-octave').disabled = octaveShift <= MIN_OCTAVE;
 }
 
 function renderCapo() {
@@ -476,9 +495,18 @@ function selectPitch(index, selectedOctave = octave) {
   octave = selectedOctave;
   tool = 'draw';
   updateTool();
-  renderPalette();
+  renderPalette({ revealSelection: true });
   if (pitch !== null) audition({ pitch, octave });
   else stop();
+}
+
+function shiftPaletteOctave(amount) {
+  const next = Math.max(MIN_OCTAVE, Math.min(MAX_OCTAVE, octaveShift + amount));
+  if (next === octaveShift) return;
+  octave += next - octaveShift;
+  octaveShift = next;
+  renderPalette({ revealSelection: true });
+  updateTool();
 }
 
 function writeAt(step) {
@@ -602,7 +630,8 @@ $('#master-volume').onchange = event => commit(draft => { draft.masterVolume = N
 $('#master-tuning-button').onclick = () => $('#master-tuning-dialog').showModal();
 $('#close-master-tuning').onclick = () => $('#master-tuning-dialog').close();
 document.querySelectorAll('[data-tuning]').forEach(button => { button.onclick = () => commit(draft => { draft.tuning = button.dataset.tuning; }); });
-$('#octave').onchange = event => { octave = Number(event.target.value); renderPalette(); updateTool(); if (pitch !== null) audition({ pitch, octave }); };
+$('#raise-octave').onclick = () => shiftPaletteOctave(1);
+$('#lower-octave').onclick = () => shiftPaletteOctave(-1);
 $('#palette-layout').onchange = event => {
   paletteLayout = event.target.value;
   try { localStorage.setItem(PALETTE_STORAGE_KEY, paletteLayout); } catch { /* Keep the view for this session. */ }
@@ -878,7 +907,9 @@ document.addEventListener('keydown', event => {
   if (event.metaKey || event.ctrlKey || event.altKey) return;
   if (event.code === 'Space') { event.preventDefault(); if (!event.repeat) togglePlayback(); return; }
   if (event.key === 'Backspace' || event.key === 'Delete') { if (selectedStep >= 0) { event.preventDefault(); eraseAt(selectedStep); } return; }
-  const keyboardNote = noteForKey(event);
+  const octaveChange = octaveShiftForKey(event);
+  if (octaveChange) { event.preventDefault(); if (!event.repeat) shiftPaletteOctave(octaveChange); return; }
+  const keyboardNote = noteForKey(event, octaveShift);
   if (keyboardNote) { event.preventDefault(); if (!event.repeat) selectPitch(keyboardNote.pitch, keyboardNote.octave); return; }
   const increment = 1 / gridDivisor();
   const moves = { ArrowDown: increment, ArrowUp: -increment, ArrowLeft: stepsPerBar(project), ArrowRight: -stepsPerBar(project) };

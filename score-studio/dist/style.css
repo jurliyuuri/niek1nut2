@@ -1012,21 +1012,41 @@ h1 {
 
 .note-options {
   display: flex;
+  align-items: center;
   gap: 15px
 }
 
-.note-options label {
+.octave-controls {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   font-size: .75rem;
   color: #76826c
 }
 
-.note-options select {
-  font-size: .75rem;
-  padding: 7px 27px 7px 9px;
-  background-position: right 8px center
+.octave-controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 42px;
+  min-height: 36px;
+  padding: 4px 7px;
+  border: 1px solid #dbe3d3;
+  border-radius: 5px;
+  background: #f8faf4;
+  color: #44623d
+}
+
+.octave-controls button:hover:not(:disabled) {
+  background: #e8efde
+}
+
+#palette-octave {
+  min-width: 67px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap
 }
 
 .palette {
@@ -1075,10 +1095,13 @@ h1 {
 .tone-key .palette-prefix {
   writing-mode: vertical-rl;
   text-orientation: upright;
-  font-size: .75rem;
+  font-size: calc(.75rem * var(--octave-scale, 1));
+  white-space: nowrap;
+  flex-shrink: 0;
   letter-spacing: 0
 }
 
+.palette[data-layout="chromatic"],
 .palette[data-layout="split"],
 .palette[data-layout="lattice"] {
   width: 100%;
@@ -1087,6 +1110,23 @@ h1 {
   padding: 5px 5px 9px;
   margin: -5px;
   box-sizing: content-box
+}
+
+.palette[data-layout="chromatic"] {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: 64px;
+  scrollbar-width: thin
+}
+
+.palette[data-layout="chromatic"] .tone-key {
+  height: 112px;
+  padding: 7px 3px;
+  gap: 8px
+}
+
+.palette[data-layout="chromatic"] .palette-note {
+  min-height: 62px
 }
 
 .palette[data-layout="split"] {
@@ -1124,8 +1164,9 @@ h1 {
   font-size: 1.8rem
 }
 
+.palette[data-layout="chromatic"] .palette-prefix,
 .palette[data-layout="split"] .palette-prefix {
-  font-size: .75rem
+  font-size: calc(.75rem * var(--octave-scale, 1))
 }
 
 .palette[data-layout="lattice"] {
@@ -1148,7 +1189,7 @@ h1 {
 }
 
 .palette[data-layout="lattice"] .palette-prefix {
-  font-size: .5625rem
+  font-size: calc(.5625rem * var(--octave-scale, 1))
 }
 
 .palette[data-layout="lattice"] .key-shortcut {
