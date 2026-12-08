@@ -1172,6 +1172,10 @@ h1 {
   font-weight: 500
 }
 
+.palette.hide-shortcuts .key-shortcut {
+  display: none
+}
+
 .tone-key .tone-unicode {
   display: none;
   font-size: .75rem;
@@ -1218,6 +1222,21 @@ h1 {
 
 .palette-foot .middle-dot {
   margin: 0 5px
+}
+
+.palette-shortcuts-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: .875rem;
+  color: #5e6f60;
+  cursor: pointer;
+  white-space: nowrap
+}
+
+.palette-shortcuts-toggle input {
+  margin: 0;
+  accent-color: var(--forest)
 }
 
 kbd {

@@ -83,7 +83,7 @@ Keyboard: the nine QWERTY columns from **Q–A–Z** through **O–L–.** selec
 | I K , | 犬 猫 混 |
 | O L . | 下叮 下男 下米 |
 
-Bindings follow physical QWERTY key positions. Shift keeps the same note; text fields, open dialogs, IME composition, and Ctrl/⌘/Alt combinations do not trigger tone shortcuts. Key hints identify the exact pitch and octave in all three views.
+Bindings follow physical QWERTY key positions. Shift keeps the same note; text fields, open dialogs, IME composition, and Ctrl/⌘/Alt combinations do not trigger tone shortcuts. Key hints identify the exact pitch and octave in all three views. Uncheck **Show key labels** below the palette to hide them while keeping the keyboard bindings active. This display preference is remembered in the browser and applies to every palette view.
 
 The tone palette offers three views: **傾道**, the chromatic row; **左豊右貧**, five three-note columns on the left and four on the right; and **声網**, an 8×8 square grid. In 声網, moving down raises the pitch by a whole tone and moving left raises it by a perfect fourth, from 下下混 at the upper right to 上上叮 at the lower left. The two spatial views show fixed written registers; clicking a tone selects its pitch and octave. The octave selector changes the current selection and the chromatic palette's displayed register. Layout choice is remembered in this browser separately from the score.
 

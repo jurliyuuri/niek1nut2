@@ -9,10 +9,13 @@ const $ = selector => document.querySelector(selector);
 const STORAGE_KEY = 'niek1nut2.score.v3';
 const LEGACY_STORAGE_KEY = 'niek1nut2.score.v1';
 const PALETTE_STORAGE_KEY = 'niek1nut2.palette-layout';
+const SHORTCUT_LABELS_STORAGE_KEY = 'niek1nut2.palette-shortcut-labels';
 let paletteLayout = 'chromatic';
+let showShortcutLabels = true;
 try {
   const savedLayout = localStorage.getItem(PALETTE_STORAGE_KEY);
   if (PALETTE_LAYOUTS.some(layout => layout.id === savedLayout)) paletteLayout = savedLayout;
+  showShortcutLabels = localStorage.getItem(SHORTCUT_LABELS_STORAGE_KEY) !== 'false';
 } catch { /* The palette still works when browser storage is unavailable. */ }
 const engine = new AudioEngine();
 let project = createProject();
@@ -111,9 +114,10 @@ function updateTransport() {
   button.setAttribute('aria-label', action);
   button.setAttribute('aria-busy', String(audioLoading));
   button.title = `${action} · Space`;
-  button.innerHTML = playing
-    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>'
-    : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 11 7-11 7Z"/></svg>';
+  // Keep the pointer-down target attached between clock ticks so mouse clicks finish.
+  const icon = button.querySelector('path');
+  const shape = playing ? 'M6 5h4v14H6zM14 5h4v14h-4z' : 'm9 5 11 7-11 7Z';
+  if (icon.getAttribute('d') !== shape) icon.setAttribute('d', shape);
   updateClock();
   $('#position').textContent = audioLoading ? 'Loading sounds…' : `[${String(Math.floor(currentStep / stepsPerBar(project)) + 1).padStart(2, '0')}位隊] [${Math.floor(currentStep % stepsPerBar(project) / (8 / project.meter.denominator)) + 1}位囲]`;
   const cell = playing ? cellAtStep(currentStep) : null;
@@ -325,7 +329,9 @@ function renderPalette() {
   const palette = $('#palette');
   const focusedPosition = document.activeElement?.closest('#palette .tone-key')?.dataset.position;
   palette.dataset.layout = paletteLayout;
+  palette.classList.toggle('hide-shortcuts', !showShortcutLabels);
   $('#palette-layout').value = paletteLayout;
+  $('#show-key-shortcuts').checked = showShortcutLabels;
   palette.replaceChildren();
   const groups = {};
   if (paletteLayout === 'split') {
@@ -601,6 +607,11 @@ $('#palette-layout').onchange = event => {
   paletteLayout = event.target.value;
   try { localStorage.setItem(PALETTE_STORAGE_KEY, paletteLayout); } catch { /* Keep the view for this session. */ }
   renderPalette();
+};
+$('#show-key-shortcuts').onchange = event => {
+  showShortcutLabels = event.target.checked;
+  $('#palette').classList.toggle('hide-shortcuts', !showShortcutLabels);
+  try { localStorage.setItem(SHORTCUT_LABELS_STORAGE_KEY, String(showShortcutLabels)); } catch { /* Keep the choice for this session. */ }
 };
 $('#stop-note').onclick = () => selectPitch(null);
 $('#draw-tool').onclick = () => { tool = 'draw'; updateTool(); };
