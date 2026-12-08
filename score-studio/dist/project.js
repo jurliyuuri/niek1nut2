@@ -58,7 +58,7 @@ export function createProject() {
   // Migrate the original demo so its rhythm and silences remain unchanged.
   return validateProject({
     version: 1,
-    title: 'First light',
+    title: '一位之光',
     tuning: 'qing',
     tempo: 96,
     loop: true,
