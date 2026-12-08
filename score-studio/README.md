@@ -53,6 +53,8 @@ The twelve ascending chromatic pitch classes are:
 
 A tempo of 5 gives an eighth note `0.16186 seconds` and corresponds to `185.345360…` quarter notes per minute. Finer grid cells divide this unit; they do not change the tempo's meaning.
 
+The tempo field and its BPM tooltip display two decimal places. Manual tempo edits use 0.01 increments; imported and saved scores retain their exact timing until the tempo is edited.
+
 The tuning descriptions use rounded cycles per ctu. Exact values are `243.008511` for 清値声直 and `244.319577` for 古琴声直. They do not replace the supplied Hz references.
 
 ## Scores and editing

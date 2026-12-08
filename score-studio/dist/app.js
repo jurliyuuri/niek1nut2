@@ -413,8 +413,8 @@ function render({ scrollToStart = false } = {}) {
   $('#score-title').textContent = project.title;
   $('#active-track-name').textContent = track().name;
   $('#score-bars').textContent = `${project.bars} 隊`;
-  if (document.activeElement !== $('#tempo')) $('#tempo').value = Number(project.tempo.toFixed(6));
-  $('#tempo').title = `${tempoToBpm(project.tempo).toFixed(5)} quarter notes per minute`;
+  if (document.activeElement !== $('#tempo')) $('#tempo').value = project.tempo.toFixed(2);
+  $('#tempo').title = `${tempoToBpm(project.tempo).toFixed(2)} quarter notes per minute`;
   $('#meter').textContent = `${project.meter.numerator} / ${project.meter.denominator}`;
   $('#voice').value = track().voice;
   $('#voice').classList.toggle('glyph', Boolean(VOICE_PRESETS[track().voice].sampled) || track().voice === 'plucked');
@@ -561,16 +561,16 @@ $('#rewind').onclick = () => { stop(true); revealStep(0); };
 $('#loop').onclick = () => commit(draft => { draft.loop = !draft.loop; });
 $('#tempo').oninput = event => {
   const value = Number(event.target.value);
-  // Let incomplete decimals stay in the field while typing; commit valid rates immediately.
+  // Let incomplete decimals stay in the field while typing; commit valid rates to two decimals.
   if (event.target.value !== '' && Number.isFinite(value) && value >= MIN_TEMPO && value <= MAX_TEMPO) {
-    commit(draft => { draft.tempo = value; });
+    commit(draft => { draft.tempo = Number(value.toFixed(2)); });
   }
 };
 $('#tempo').onchange = event => {
   const value = Number(event.target.value);
-  if (!Number.isFinite(value) || value < MIN_TEMPO || value > MAX_TEMPO) { toast(`Choose a tempo between ${MIN_TEMPO} and ${MAX_TEMPO} steps per ctu.`); event.target.value = Number(project.tempo.toFixed(6)); return; }
-  commit(draft => { draft.tempo = value; });
-  event.target.value = Number(project.tempo.toFixed(6));
+  if (!Number.isFinite(value) || value < MIN_TEMPO || value > MAX_TEMPO) { toast(`Choose a tempo between ${MIN_TEMPO} and ${MAX_TEMPO} steps per ctu.`); event.target.value = project.tempo.toFixed(2); return; }
+  commit(draft => { draft.tempo = Number(value.toFixed(2)); });
+  event.target.value = project.tempo.toFixed(2);
 };
 $('#project-title').onchange = event => commit(draft => { draft.title = event.target.value.trim() || 'Untitled score'; });
 $('#percussion').onchange = event => commit(draft => {
