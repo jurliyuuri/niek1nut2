@@ -12,9 +12,9 @@ export const VOICE_PRESETS = Object.freeze({
   piccolo: Object.freeze({ name: '小横笛', englishName: 'Piccolo', midiProgram: 72, sampled: true }),
   'tin-whistle': Object.freeze({ name: '金縦笛', englishName: 'Tin whistle', midiProgram: 78, sampled: true }),
   conga: Object.freeze({ name: '高鼓', englishName: 'Conga', midiProgram: 0, sampled: true }),
-  plucked: Object.freeze({ name: '琴', englishName: 'Plucked string', midiProgram: 25 }),
-  soft: Object.freeze({ name: 'Soft keys', englishName: 'Soft keys', midiProgram: 0 }),
-  sine: Object.freeze({ name: 'Pure tone', englishName: 'Pure tone', midiProgram: 80 }),
+  plucked: Object.freeze({ name: '機値琴', englishName: 'Plucked string', midiProgram: 25 }),
+  soft: Object.freeze({ name: '軟平琴', englishName: 'Soft keys', midiProgram: 0 }),
+  sine: Object.freeze({ name: '正清', englishName: 'Pure tone', midiProgram: 80 }),
 });
 const VOICES = new Set(Object.keys(VOICE_PRESETS));
 export const SECONDS_PER_CTU = 0.8093;

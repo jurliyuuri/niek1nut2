@@ -238,7 +238,7 @@ function renderTracks() {
     main.append(element('span', 'track-color'));
     const names = element('span');
     const preset = VOICE_PRESETS[item.voice];
-    const voiceName = element('span', `track-voice${preset.sampled || item.voice === 'plucked' ? ' glyph' : ''}`, preset.name);
+    const voiceName = element('span', `track-voice${ ' glyph'}`, preset.name);
     voiceName.title = preset.englishName;
     names.append(element('span', `track-name${Object.values(VOICE_PRESETS).some(voice => voice.sampled && voice.name === item.name) ? ' glyph' : ''}`, item.name), voiceName);
     main.append(names);
@@ -314,11 +314,11 @@ function renderScore() {
   highlightedCell = undefined;
   $('#previous-bars').disabled = pageStart === 0;
   $('#next-bars').disabled = pageEnd >= project.bars;
-  $('#page-label').textContent = `${pageStart + 1}–${pageEnd}`;
+  $('#page-label').textContent = `始${pageStart + 1}位隊 行${pageEnd}位隊`;
   $('.page-controls').hidden = project.bars <= pageSize();
   $('#grid-resolution').title = `${divisor * 2} cells per quarter note; imported rhythms remain visible.`;
   $('#note-count').textContent = `${track().events.filter(event => event.type === 'note').length} notes`;
-  $('#bar-count').textContent = `${project.bars} ${project.bars === 1 ? 'bar' : 'bars'}`;
+  $('#bar-count').textContent = `${project.bars} 隊`;
   $('#add-bar').disabled = project.bars >= MAX_BARS;
   $('#remove-bar').disabled = project.bars <= 1;
   updateTool();
@@ -389,7 +389,7 @@ function render({ scrollToStart = false } = {}) {
   $('#project-title').value = project.title;
   $('#score-title').textContent = project.title;
   $('#active-track-name').textContent = track().name;
-  $('#score-bars').textContent = `${project.bars} ${project.bars === 1 ? 'bar' : 'bars'}`;
+  $('#score-bars').textContent = `${project.bars} 隊`;
   if (document.activeElement !== $('#tempo')) $('#tempo').value = Number(project.tempo.toFixed(6));
   $('#tempo').title = `${tempoToBpm(project.tempo).toFixed(5)} quarter notes per minute`;
   $('#meter').textContent = `${project.meter.numerator} / ${project.meter.denominator}`;
