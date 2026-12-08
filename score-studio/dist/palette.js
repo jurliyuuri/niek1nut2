@@ -9,9 +9,33 @@ const splitColumns = {
   right: [[13, 15, 17], [6, 8, 10], [1, 3, 5], [-6, -4, -2]],
 };
 
-function position(semitones, row, column, group) {
+function writtenNote(semitones) {
   const octave = Math.floor(semitones / 12);
-  return { pitch: semitones - octave * 12, octave, row, column, group };
+  return { pitch: semitones - octave * 12, octave };
+}
+
+function position(semitones, row, column, group) {
+  return { ...writtenNote(semitones), row, column, group };
+}
+
+const keyboardColumns = ['QAZ', 'WSX', 'EDC', 'RFV', 'TGB', 'YHN', 'UJM', 'IK,', 'OL.'];
+const notesByKey = new Map(Object.values(splitColumns).flat().flatMap((notes, column) =>
+  notes.map((semitones, row) => [keyboardColumns[column][row], Object.freeze(writtenNote(semitones))])));
+const notesByCode = new Map([...notesByKey].map(([key, note]) => [
+  key === ',' ? 'Comma' : key === '.' ? 'Period' : `Key${key}`, note,
+]));
+const shortcutsBySemitone = new Map([...notesByKey].map(([key, note]) => [note.pitch + note.octave * 12, key]));
+
+/** Physical QWERTY columns always play the split palette's fixed written pitches. */
+export function noteForKey(event) {
+  if (event?.code) return notesByCode.get(event.code);
+  return typeof event?.key === 'string' ? notesByKey.get(event.key.toUpperCase()) : undefined;
+}
+
+/** A hint belongs to one written pitch and octave, regardless of palette layout. */
+export function shortcutForNote(note) {
+  if (!Number.isInteger(note?.pitch) || note.pitch < 0 || note.pitch > 11 || !Number.isInteger(note.octave)) return '';
+  return shortcutsBySemitone.get(note.pitch + note.octave * 12) ?? '';
 }
 
 /** Notes are written pitches; the caller applies the composition's capo. */

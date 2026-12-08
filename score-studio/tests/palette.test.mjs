@@ -1,10 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PALETTE_LAYOUTS, paletteNotes } from '../dist/palette.js';
+import { PALETTE_LAYOUTS, paletteNotes, noteForKey, shortcutForNote } from '../dist/palette.js';
 
 const glyphs = ['一', '犬', '二', '猫', '三', '混', '叮', '四', '男', '五', '米', '六'];
 const label = ({ pitch, octave }) => (octave < 0 ? '下' : '上').repeat(Math.abs(octave)) + glyphs[pitch];
 const absolute = ({ pitch, octave }) => pitch + octave * 12;
+const expectedShortcuts = [
+  ['Q', '上四'], ['A', '上五'], ['Z', '上六'],
+  ['W', '上一'], ['S', '上二'], ['X', '上三'],
+  ['E', '四'], ['D', '五'], ['C', '六'],
+  ['R', '一'], ['F', '二'], ['V', '三'],
+  ['T', '下四'], ['G', '下五'], ['B', '下六'],
+  ['Y', '上犬'], ['H', '上猫'], ['N', '上混'],
+  ['U', '叮'], ['J', '男'], ['M', '米'],
+  ['I', '犬'], ['K', '猫'], [',', '混'],
+  ['O', '下叮'], ['L', '下男'], ['.', '下米'],
+];
+const codeFor = key => key === ',' ? 'Comma' : key === '.' ? 'Period' : `Key${key}`;
 
 test('the three palette choices keep their specified names and order', () => {
   assert.deepEqual(PALETTE_LAYOUTS, [
@@ -83,4 +95,63 @@ test('negative written pitches normalize to nonnegative pitch classes with the c
   const lattice = paletteNotes('lattice');
   assert.deepEqual(lattice[7], { pitch: 5, octave: -2, row: 0, column: 7, group: 'all' });
   assert.deepEqual(lattice[63], { pitch: 7, octave: -1, row: 7, column: 7, group: 'all' });
+});
+
+test('the nine physical QWERTY columns map to all 27 split palette notes exactly once', () => {
+  const notes = expectedShortcuts.map(([key, expectedLabel]) => {
+    const note = noteForKey({ code: codeFor(key), key: key.toLowerCase() });
+    assert.equal(label(note), expectedLabel, key);
+    assert.deepEqual(Object.keys(note).sort(), ['octave', 'pitch']);
+    assert.equal(shortcutForNote(note), key);
+    return note;
+  });
+  assert.equal(new Set(notes.map(absolute)).size, 27);
+  assert.deepEqual(notes.map(absolute), paletteNotes('split').map(absolute));
+});
+
+test('physical key codes keep shifted and non-QWERTY key values on the same written notes', () => {
+  for (const [key, expectedLabel] of expectedShortcuts) {
+    assert.equal(label(noteForKey({ code: codeFor(key), key, shiftKey: true })), expectedLabel);
+    assert.equal(label(noteForKey({ code: codeFor(key), key: 'あ' })), expectedLabel);
+  }
+  assert.equal(label(noteForKey({ code: 'Comma', key: '<', shiftKey: true })), '混');
+  assert.equal(label(noteForKey({ code: 'Period', key: '>', shiftKey: true })), '下米');
+  assert.equal(noteForKey({ code: 'KeyP', key: 'q' }), undefined);
+  assert.equal(noteForKey({ code: 'Semicolon', key: ',' }), undefined);
+  assert.equal(noteForKey({ code: 'Unidentified', key: 'q' }), undefined);
+});
+
+test('key-only events retain letter and punctuation fallbacks without assigning other keys', () => {
+  for (const [key, expectedLabel] of expectedShortcuts) {
+    assert.equal(label(noteForKey({ key: key.toLowerCase() })), expectedLabel);
+    assert.equal(label(noteForKey({ code: '', key })), expectedLabel);
+  }
+  for (const key of ['p', ';', '/', '1', ' ', 'Enter', '<', '>', 'あ', '']) {
+    assert.equal(noteForKey({ key }), undefined, key);
+  }
+  assert.equal(noteForKey({}), undefined);
+  assert.equal(noteForKey(), undefined);
+});
+
+test('shortcut hints follow exact pitches and octaves across all three layouts', () => {
+  const expectedByLabel = new Map(expectedShortcuts.map(([key, note]) => [note, key]));
+  for (const { id } of PALETTE_LAYOUTS) {
+    for (let octave = -4; octave <= 4; octave++) {
+      for (const note of paletteNotes(id, octave)) {
+        const shortcut = shortcutForNote(note);
+        assert.equal(shortcut, expectedByLabel.get(label(note)) ?? '', `${id}: ${label(note)}`);
+        if (shortcut) assert.equal(absolute(noteForKey({ code: codeFor(shortcut) })), absolute(note));
+      }
+    }
+  }
+  const repeatedLatticeNotes = paletteNotes('lattice').filter(note => label(note) === '一');
+  assert.ok(repeatedLatticeNotes.length > 1, 'the lattice repeats written pitches');
+  assert.ok(repeatedLatticeNotes.every(note => shortcutForNote(note) === 'R'));
+  assert.equal(shortcutForNote({ pitch: 0, octave: -1 }), '');
+  assert.equal(shortcutForNote({ pitch: 0, octave: 0 }), 'R');
+  assert.equal(shortcutForNote({ pitch: 0, octave: 1 }), 'W');
+  assert.equal(shortcutForNote({ pitch: 0, octave: 2 }), '');
+  assert.equal(shortcutForNote({ pitch: 12, octave: 0 }), '');
+  assert.equal(shortcutForNote({ pitch: 0, octave: 0.5 }), '');
+  assert.equal(shortcutForNote(), '');
 });

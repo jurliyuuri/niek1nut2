@@ -3,7 +3,7 @@ import { AudioEngine, frequencyFor } from './audio.js';
 import { importABC, exportABC } from './abc.js';
 import { MicrophoneTuner, pitchForFrequency } from './tuner.js';
 import { toWritten, toSounding, recommendCapo } from './capo.js';
-import { PALETTE_LAYOUTS, paletteNotes } from './palette.js';
+import { PALETTE_LAYOUTS, paletteNotes, noteForKey, shortcutForNote } from './palette.js';
 
 const $ = selector => document.querySelector(selector);
 const STORAGE_KEY = 'niek1nut2.score.v3';
@@ -14,24 +14,6 @@ try {
   const savedLayout = localStorage.getItem(PALETTE_STORAGE_KEY);
   if (PALETTE_LAYOUTS.some(layout => layout.id === savedLayout)) paletteLayout = savedLayout;
 } catch { /* The palette still works when browser storage is unavailable. */ }
-const SHORTCUTS = [
-
-/* Astra wrote the Halberstadt keyboard layout:
- 一 犬 二 猫 三 混 叮 四 男 五 米 六
- 'a', 'w', 's', 'e', 'd', 'f', 't', 'g', 'y', 'h', 'u', 'j'
-
- But this is not applicable. We adopt the following layout: 
-一 二 三: r f v
-四 五 六: e d c
-
-犬 猫 混: i k ,
-叮 男 米: u j m
-
-which gives:
-*/
-
-'r', 'i', 'f', 'k', 'v', ',', 'u', 'e', 'j', 'd', 'm', 'c'
-];
 const engine = new AudioEngine();
 let project = createProject();
 let storageAvailable = true;
@@ -359,7 +341,7 @@ function renderPalette() {
     const button = element('button', `tone-key${selected ? ' selected' : ''}`);
     const label = notation(note);
     const frequency = frequencyLabel(soundingNote(note));
-    const shortcut = note.octave === octave ? SHORTCUTS[note.pitch].toUpperCase() : '';
+    const shortcut = shortcutForNote(note);
     button.type = 'button';
     button.dataset.pitch = note.pitch;
     button.dataset.octave = note.octave;
@@ -877,6 +859,7 @@ document.querySelectorAll('dialog').forEach(dialog => dialog.addEventListener('c
 }));
 
 document.addEventListener('keydown', event => {
+  if (event.isComposing) return;
   if (!$('#capo-popover').hidden && event.key === 'Escape') { event.preventDefault(); closeCapoPopover(true); return; }
   if (event.target.closest('input, select, textarea, [contenteditable="true"]') || $('dialog[open]')) return;
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); history(!event.shiftKey); return; }
@@ -884,8 +867,8 @@ document.addEventListener('keydown', event => {
   if (event.metaKey || event.ctrlKey || event.altKey) return;
   if (event.code === 'Space') { event.preventDefault(); if (!event.repeat) togglePlayback(); return; }
   if (event.key === 'Backspace' || event.key === 'Delete') { if (selectedStep >= 0) { event.preventDefault(); eraseAt(selectedStep); } return; }
-  const keyIndex = SHORTCUTS.indexOf(event.key.toLowerCase());
-  if (keyIndex >= 0) { event.preventDefault(); if (!event.repeat) selectPitch(keyIndex); return; }
+  const keyboardNote = noteForKey(event);
+  if (keyboardNote) { event.preventDefault(); if (!event.repeat) selectPitch(keyboardNote.pitch, keyboardNote.octave); return; }
   const increment = 1 / gridDivisor();
   const moves = { ArrowDown: increment, ArrowUp: -increment, ArrowLeft: stepsPerBar(project), ArrowRight: -stepsPerBar(project) };
   if (Object.hasOwn(moves, event.key)) {
