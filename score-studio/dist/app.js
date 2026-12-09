@@ -599,7 +599,7 @@ $('#tempo').onchange = event => {
   commit(draft => { draft.tempo = Number(value.toFixed(2)); });
   event.target.value = project.tempo.toFixed(2);
 };
-$('#project-title').onchange = event => commit(draft => { draft.title = event.target.value.trim() || 'Untitled score'; });
+$('#project-title').onchange = event => commit(draft => { draft.title = event.target.value.trim() || '名無'; });
 $('#percussion').onchange = event => commit(draft => {
   const instrument = draft.tracks.find(t => t.id === activeTrackId);
   instrument.percussion = event.target.checked;
