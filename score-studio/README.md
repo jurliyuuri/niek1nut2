@@ -87,7 +87,7 @@ Editing notes pauses playback. Splitting an empty or occupied cell and switching
 - Click a bar heading such as **四位隊** to select the entire bar. Drag across headings to select several bars.
 - Choose **Select** to drag across cells, even across a bar line. Either half of a split cell can be an endpoint. **Shift-click** extends from the original selection, including after navigating to another page.
 - Click **Copy** or press **⌘/Ctrl+C**. Hover to preview and click each destination heading or starting cell to paste. You can switch parts between placements. Extra bars are added as needed, up to the score limit.
-- You can also use the arrow keys to preview a destination and **⌘/Ctrl+V** to paste at the cursor. Click **Done** to finish or press **Esc** to return to writing.
+- You can also use the arrow keys to preview a destination and **⌘/Ctrl+V** to paste at the cursor. Click **Done** to finish pasting. **Esc** cancels pasting and clears the selection. If **Select** (手) is active, it stays active so you can select another phrase.
 
 Hover over a destination to preview the paste in amber. The preview includes blank cells, splits, and any note or 止 needed to preserve the following music. Finer rhythms fit into the existing rows from right to left so the pointer stays on the same cell. Moving away clears the preview. When replacing music, the preview stays visible until you choose **Replace** or **Cancel**.
 

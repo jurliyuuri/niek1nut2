@@ -427,7 +427,7 @@ function chooseTool(name) {
 
 function clearSelection() {
   selectedStep = -1;
-  chooseTool('draw');
+  chooseTool(tool === 'select' ? 'select' : 'draw');
   markSelection();
   if (renderedCells.length) renderedCells[0].tabIndex = 0;
 }
@@ -847,7 +847,6 @@ function updateTool() {
       ? countLabel((selection.end - selection.start) / stepsPerBar(project), 'bar')
       : 'Phrase';
   } else if (tool === 'select') hint = 'Drag across cells or Shift-click to extend.';
-  else if (tool === 'split') hint = 'Click a cell to split or join. Right half plays first.';
   if (!pasting) $('#split-hint').textContent = hint;
   paintRange();
   for (const label of $('#score').querySelectorAll('.bar-label')) {
