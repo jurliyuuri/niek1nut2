@@ -88,6 +88,8 @@ Editing notes pauses playback. Splitting an empty or occupied cell and switching
 - For repeated placements, click **Copy**, then click each destination heading or starting cell. You can switch parts between placements. Click **Done** to finish.
 - With the keyboard, **⌘/Ctrl+C** copies the selection and activates Select. Click a destination or move the cursor with the arrow keys, then press **⌘/Ctrl+V**. **Esc** cancels selection or paste mode and returns to writing.
 
+Hover over a destination to preview the paste in amber. The preview includes blank cells, splits, and any note or 止 needed to preserve the following music. Finer rhythms fit into the existing rows from right to left so the pointer stays on the same cell. Moving away clears the preview. When replacing music, the preview stays visible until you choose **Replace** or **Cancel**.
+
 The clipboard stays in the editor. Copying keeps the sounding pitches, stops, rests and musical timing across different grids. A held tone at either end can require a note or 止 at the boundary. The editor asks before replacing existing symbols inside a passage. Each placement and any bars it adds can be undone together with **⌘/Ctrl+Z**.
 
 ### Keyboard and tone palette

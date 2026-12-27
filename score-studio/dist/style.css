@@ -880,7 +880,7 @@ h1 {
   border-bottom: 0
 }
 
-.note-cell {
+.note-cell, .preview-cell {
   position: relative;
   width: 100%;
   padding: 0;
@@ -907,7 +907,7 @@ h1 {
   box-shadow: inset 3px 0 #66884d
 }
 
-.note-cell .glyph {
+:is(.note-cell, .preview-cell) .glyph {
   font-size: min(1.75rem, calc(var(--cell-height) * .76));
   line-height: 1;
   position: relative;
@@ -931,7 +931,7 @@ h1 {
   color: #7a8c6e
 }
 
-.note-cell .unicode-label {
+:is(.note-cell, .preview-cell) .unicode-label {
   position: absolute;
   left: 10px;
   font-size: .75rem;
@@ -940,12 +940,13 @@ h1 {
 
 /* A 70° line slopes down to the right, 20° from vertical. Use the actual
    row height for both clipping edges so they meet even in tall registers. */
-.split-cell {
+.split-cell, .preview-pair, .preview-single {
   position: relative;
   container-type: size
 }
 
-.split-cell .note-cell {
+.split-cell > .note-cell,
+.preview-pair > .preview-cell {
   --slant: calc(100cqh * tan(20deg));
   position: absolute;
   top: 0;
@@ -953,19 +954,22 @@ h1 {
   width: calc(50% + var(--slant) / 2)
 }
 
-.split-cell .note-cell:first-child {
+.split-cell > .note-cell:first-child,
+.preview-pair > .preview-cell:first-child {
   right: 0;
   padding-left: calc(var(--slant) / 2);
   clip-path: polygon(0 0, 100% 0, 100% 100%, var(--slant) 100%)
 }
 
-.split-cell .note-cell:last-child {
+.split-cell > .note-cell:nth-child(2),
+.preview-pair > .preview-cell:nth-child(2) {
   left: 0;
   padding-right: calc(var(--slant) / 2);
   clip-path: polygon(0 0, calc(100% - var(--slant)) 0, 100% 100%, 0 100%)
 }
 
 .split-cell::after,
+.preview-pair::after,
 .splitting .bar > .note-cell:hover::after {
   content: "";
   position: absolute;
@@ -976,14 +980,16 @@ h1 {
   pointer-events: none
 }
 
-.split-cell .unicode-label {
+.split-cell > .note-cell > .unicode-label,
+.preview-pair .unicode-label {
   left: 4px;
   writing-mode: vertical-rl;
   font-size: min(.625rem, calc(var(--cell-height) * .27));
   white-space: nowrap
 }
 
-.split-cell .note-cell:first-child .unicode-label {
+.split-cell > .note-cell:first-child > .unicode-label,
+.preview-pair .preview-cell:first-child .unicode-label {
   left: auto;
   right: 4px
 }
@@ -2913,10 +2919,96 @@ textarea:focus-visible {
   background: #cddfca !important
 }
 
-.score-grid :is(.bar-label, .note-cell).paste-target:not(.playing) {
-  color: #60401a;
-  background: #faebc6 !important;
-  box-shadow: inset -3px 0 #bd863d
+/* Preview the edit without moving the real buttons or intercepting a drop. */
+.paste-preview {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-template-rows: repeat(var(--preview-rows), minmax(0, 1fr));
+  direction: rtl;
+  overflow: hidden;
+  background: var(--paper)
+}
+
+.preview-cell {
+  --cell-height: min(100cqh, 100cqw);
+  direction: ltr;
+  height: 100%
+}
+
+.score-grid .bar-label.paste-target,
+.preview-cell.paste-target,
+.preview-cell.paste-target > .glyph {
+  color: #8b4c13;
+  background-color: #fff0d9
+}
+
+.preview-cell.paste-target {
+  outline: 1px dashed #bd863d;
+  outline-offset: -2px !important
+}
+
+.preview-pair::after {
+  background: #bd863d
+}
+
+.preview-cell .note-symbol.double-prefix > .glyph {
+  font-size: min(1.4rem, calc(var(--cell-height) * .42))
+}
+
+.preview-cell .note-symbol.double-prefix > .octave-prefix {
+  font-size: min(.625rem, calc(var(--cell-height) * .14))
+}
+
+.note-cell.playing .paste-preview,
+.split-cell:has(.playing) > .paste-preview {
+  border-inline-start: 3px solid #66884d
+}
+
+/* Leave the music readable while the overwrite prompt is open. */
+#confirm-dialog.paste-confirm[open] {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto;
+  gap: 4px 16px;
+  margin: 12px auto auto;
+  padding: 14px 18px
+}
+
+#confirm-dialog.paste-confirm.below-paper {
+  margin: auto auto 12px
+}
+
+#confirm-dialog.paste-confirm::backdrop {
+  background: #1f362c15;
+  backdrop-filter: none
+}
+
+#confirm-dialog.paste-confirm p {
+  font-size: .8125rem;
+  margin: 0;
+  overflow-wrap: anywhere
+}
+
+.paste-confirm .confirm-actions {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  margin: 0
+}
+
+@media (max-width: 540px) {
+  .paste-confirm .confirm-actions {
+    grid-column: 1;
+    grid-row: auto
+  }
+
+  #confirm-dialog.paste-confirm[open] {
+    grid-template-columns: 1fr
+  }
 }
 
 @media (max-width: 800px) {

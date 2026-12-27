@@ -1,5 +1,5 @@
 import { GLYPHS, TUNINGS, VOICE_PRESETS, createProject, emptyProject, validateProject, formatTime, stepsPerBar, totalSteps, STEP_SUBDIVISIONS, MAX_BARS, MAX_TRACKS, MIN_OCTAVE, MAX_OCTAVE, MIN_TEMPO, MAX_TEMPO, stepSeconds, cyclesPerCtu, resolveTrackNotes, tempoToBpm } from './project.js';
-import { barLayout, scoreGrid, toggleSplit } from './score-grid.js';
+import { barLayout, scoreGrid, toggleSplit, previewRows } from './score-grid.js';
 import { bindScoreGestures, gestureFor, scoreUnit, span, destination } from './score-selection.js';
 import { copyPhrase, planPaste, applyPaste } from './phrases.js';
 import { AudioEngine, frequencyFor } from './audio.js';
@@ -40,7 +40,7 @@ let tool = 'draw';
 let selectedStep = -1;
 let selection = null;
 let clipboard = null;
-let pasting = false;
+let pasteMode = null;
 let playing = false;
 let audioLoading = false;
 let currentStep = 0;
@@ -303,6 +303,21 @@ function fitPaper() {
   score.parentElement.style.paddingBlock = `${padding}px`;
 }
 
+function appendSymbol(cell, event) {
+  if (event?.type === 'stop') {
+    cell.classList.add('stop-cell');
+    cell.append(element('span', 'glyph', '止'));
+    if (showUnicode) cell.append(element('span', 'unicode-label', '止'));
+  } else if (event?.type === 'note') {
+    const note = writtenNote(event);
+    const symbol = element('span', `note-symbol${note.octave ? ' with-prefix' : ''}${Math.abs(note.octave) >= 2 ? ' double-prefix' : ''}`);
+    if (note.octave) symbol.append(element('span', 'glyph octave-prefix', prefix(note.octave)));
+    symbol.append(element('span', 'glyph', GLYPHS[note.pitch]));
+    cell.append(symbol);
+    if (showUnicode) cell.append(element('span', 'unicode-label', notation(note)));
+  }
+}
+
 function renderScore() {
   const score = $('#score');
   cancelGesture();
@@ -332,17 +347,7 @@ function renderScore() {
     const label = `Bar ${formatInteger(bar + 1)}位隊, beat ${Number.isInteger(beat) ? formatInteger(beat) : beat}${half}: ${sound}`;
     cell.setAttribute('aria-label', label);
     cell.dataset.label = label;
-    if (event?.type === 'stop') {
-      cell.classList.add('stop-cell');
-      cell.append(element('span', 'glyph', '止'));
-      if (showUnicode) cell.append(element('span', 'unicode-label', '止'));
-    } else if (event?.type === 'note') {
-      const symbol = element('span', `note-symbol${note.octave ? ' with-prefix' : ''}${Math.abs(note.octave) >= 2 ? ' double-prefix' : ''}`);
-      if (note.octave) symbol.append(element('span', 'glyph octave-prefix', prefix(note.octave)));
-      symbol.append(element('span', 'glyph', GLYPHS[note.pitch]));
-      cell.append(symbol);
-      if (showUnicode) cell.append(element('span', 'unicode-label', notation(note)));
-    }
+    appendSymbol(cell, event);
     cell.addEventListener('contextmenu', event => { event.preventDefault(); eraseAt(step); });
     cell.addEventListener('focus', () => { selectedStep = step; markSelection(); });
     return cell;
@@ -401,7 +406,7 @@ function unitFor(button) {
 function resetSelection() {
   cancelGesture();
   selection = null;
-  pasting = false;
+  pasteMode = null;
   if (tool === 'select') tool = 'draw';
 }
 
@@ -418,20 +423,56 @@ function clearSelection() {
   if (renderedCells.length) renderedCells[0].tabIndex = 0;
 }
 
-function paintRange(range = selection, preview = null) {
+function previewLayer(groups) {
+  const layer = element('span', 'paste-preview');
+  layer.setAttribute('aria-hidden', 'true');
+  // A normal cell has room for up to four full-size glyphs across. Read
+  // subdivisions right to left, using short columns for denser imports.
+  const rows = Math.min(3, Math.ceil(groups.length / 4));
+  layer.style.setProperty('--preview-rows', rows);
+  for (const group of groups) {
+    const row = element('span', group.length === 2 ? 'preview-pair' : 'preview-single');
+    for (const { event, target } of group) {
+      const cell = element('span', target ? 'preview-cell paste-target' : 'preview-cell');
+      appendSymbol(cell, event);
+      row.append(cell);
+    }
+    layer.append(row);
+  }
+  return layer;
+}
+
+function paintRange(range = selection, plan = null) {
   const inside = (step, area) => !!area && step >= area.start && step < area.end;
+  if (pasteMode === 'click') {
+    const hint = plan?.bars > project.bars
+      ? `Paste and add ${countLabel(plan.bars - project.bars, 'bar')}`
+      : 'Click a bar or cell to paste';
+    if ($('#split-hint').textContent !== hint) $('#split-hint').textContent = hint;
+  }
+  for (const layer of $('#score').querySelectorAll('.paste-preview')) layer.remove();
+  const projected = plan && previewRows(project, track(), grid, pageStart, plan);
   for (const cell of renderedCells) {
     const step = Number(cell.dataset.step);
     cell.classList.toggle('in-range', inside(step, range));
-    cell.classList.toggle('paste-target', inside(step, preview));
+    const groups = projected?.get(step);
+    if (groups) (cell.closest('.split-cell') ?? cell).append(previewLayer(groups));
   }
   const length = stepsPerBar(project);
   for (const label of $('#score').querySelectorAll('.bar-label')) {
     const start = Number(label.dataset.bar) * length;
     const active = range?.kind === 'bar' && inside(start, range);
     label.setAttribute('aria-pressed', String(active));
-    label.classList.toggle('paste-target', inside(start, preview));
+    label.classList.toggle('paste-target', !!plan && start < plan.end && start + length > plan.start);
   }
+}
+
+function previewPaste(step, phrase, range = selection) {
+  if (destination(step, phrase).end > MAX_BARS * stepsPerBar(project)) {
+    paintRange(range);
+    return;
+  }
+  paintRange(range, planPaste(project, track(), step, phrase));
 }
 
 function selectRange(range, cursor = range.start) {
@@ -449,13 +490,10 @@ function selectRange(range, cursor = range.start) {
 function copySelection(forClick = true) {
   const { start, end, kind } = selection;
   clipboard = { phrase: copyPhrase(track(), start, end), kind };
-  pasting = forClick;
+  pasteMode = forClick ? 'click' : 'keyboard';
   // Keyboard users can position the cursor with the mouse before Ctrl/⌘+V.
   // Copy on the toolbar instead arms one-click pasting for repeated use.
-  if (!forClick) {
-    tool = 'select';
-    toast('Copied. Select a destination and press ⌘/Ctrl+V.');
-  }
+  if (!forClick) tool = 'select';
   updateTool();
 }
 
@@ -466,7 +504,7 @@ function pasteAt(step, { phrase, kind }, repeat = false) {
   const apply = () => {
     const success = commit(draft => applyPaste(draft, activeTrackId, plan));
     if (!success) return;
-    pasting = repeat;
+    pasteMode = repeat ? 'click' : null;
     const barLength = stepsPerBar(project);
     const wholeBars = kind === 'bar' && plan.start % barLength === 0 && plan.end % barLength === 0;
     const unit = unitAt(plan.start, wholeBars ? 'bar' : 'cell');
@@ -476,6 +514,11 @@ function pasteAt(step, { phrase, kind }, repeat = false) {
     const first = Math.floor(plan.start / stepsPerBar(project)) + 1;
     const last = Math.ceil(plan.end / stepsPerBar(project));
     const bars = formatInteger(first) + '位隊' + (first === last ? '' : ' – ' + formatInteger(last) + '位隊');
+    revealStep(plan.start);
+    const dialog = $('#confirm-dialog');
+    const bounds = $('#paper-viewport').getBoundingClientRect();
+    dialog.classList.add('paste-confirm');
+    dialog.classList.toggle('below-paper', bounds.top < window.innerHeight - bounds.bottom);
     confirmAction('Replace this passage?', `${trackLabel(track().name)} · ${bars}. Undo restores the original passage.`, apply, 'Replace');
     paintRange(selection, plan);
   } else apply();
@@ -488,22 +531,23 @@ function duplicateSelection() {
 
 function pasteAtCursor() {
   if (selectedStep >= 0 && cellAtStep(selectedStep)) pasteAt(selectedStep, clipboard);
-  else { pasting = true; updateTool(); }
+  else { pasteMode = 'click'; updateTool(); }
 }
 
 function beginGesture(button, event) {
   const source = unitFor(button);
   const cursor = selectedStep >= 0 ? unitAt(selectedStep, source.kind) : null;
-  return gestureFor(source, event, { pasting, tool, selection, cursor });
+  return gestureFor(source, event, { pasting: pasteMode === 'click', tool, selection, cursor });
 }
 
 function previewGesture({ action, anchor, source }, button) {
   if (!button) { paintRange(); return; }
   const target = unitFor(button);
   if (action === 'duplicate') {
-    paintRange(span(source), source.start === target.start ? null : target);
-  } else if (action === 'paste') {
-    paintRange(selection, destination(target.start, clipboard.phrase));
+    if (source.start === target.start) paintRange(span(source));
+    else previewPaste(target.start, copyPhrase(track(), source.start, source.end), span(source));
+  } else if (action === 'paste' || (pasteMode === 'keyboard' && target.start === anchor.start)) {
+    previewPaste(target.start, clipboard.phrase);
   } else {
     paintRange(anchor.kind === target.kind ? span(anchor, target) : selection);
   }
@@ -518,6 +562,7 @@ function finishGesture({ action, anchor, source }, button) {
     pasteAt(target.start, clipboard, true);
   } else if (target.kind === anchor.kind) {
     selectRange(span(anchor, target), target.start);
+    if (pasteMode === 'keyboard' && target.start === anchor.start) previewPaste(target.start, clipboard.phrase);
   }
 }
 
@@ -526,7 +571,9 @@ const cancelGesture = bindScoreGestures($('#score'), {
   preview: previewGesture,
   finish: finishGesture,
   hover(button) {
-    if (pasting && !$('#confirm-dialog').open) paintRange(selection, button && destination(unitFor(button).start, clipboard.phrase));
+    if (!pasteMode || $('#confirm-dialog').open) return;
+    if (button) previewPaste(unitFor(button).start, clipboard.phrase);
+    else paintRange();
   },
   write: writeAt,
 });
@@ -757,7 +804,7 @@ function writeAt(step) {
 }
 
 function eraseAt(step) {
-  if (selection || pasting || tool === 'select') { resetSelection(); updateTool(); }
+  if (selection || pasteMode || tool === 'select') { resetSelection(); updateTool(); }
   selectedStep = step;
   commit(draft => {
     const target = draft.tracks.find(t => t.id === activeTrackId);
@@ -768,6 +815,7 @@ function eraseAt(step) {
 }
 
 function updateTool() {
+  const pasting = pasteMode === 'click';
   for (const name of ['draw', 'split', 'erase', 'select']) {
     $(`#${name}-tool`).classList.toggle('active', tool === name);
     $(`#${name}-tool`).setAttribute('aria-pressed', String(tool === name));
@@ -778,24 +826,25 @@ function updateTool() {
   $('#selection-actions').hidden = !selection || pasting;
   $('#finish-paste').hidden = !pasting;
   let hint = '';
-  if (pasting) hint = 'Click a bar or cell to paste';
-  else if (selection) {
+  if (pasteMode === 'keyboard') {
+    hint = selection ? 'Copied · ⌘/Ctrl+V' : 'Move to a destination and press ⌘/Ctrl+V.';
+  } else if (selection) {
     hint = selection.kind === 'bar'
       ? countLabel((selection.end - selection.start) / stepsPerBar(project), 'bar')
       : 'Phrase';
   } else if (tool === 'select') hint = 'Drag across cells or Shift-click to extend.';
   else if (tool === 'split') hint = 'Click a cell to split or join. Right half plays first.';
-  $('#split-hint').textContent = hint;
+  if (!pasting) $('#split-hint').textContent = hint;
   paintRange();
+  const pasteHint = pasting ? 'Click to paste' : 'Select this position, then press ⌘/Ctrl+V';
   for (const label of $('#score').querySelectorAll('.bar-label')) {
-    label.title = pasting ? 'Paste starting here' : 'Select this bar · Drag or Shift-click for a range · Option/Alt-drag to copy';
+    label.title = pasteMode ? pasteHint : 'Select this bar · Drag or Shift-click for a range · Option/Alt-drag to copy';
   }
   for (const cell of renderedCells) {
     let action = tool === 'erase' ? 'Click to erase this symbol' : `Click to write ${notation({ pitch, octave })}`;
     if (tool === 'split') action = cell.closest('.split-cell') ? 'Join these halves' : 'Split into two equal halves';
     if (tool === 'select') action = 'Drag to select a phrase';
-    if (pasting) action = 'Paste here · ⌘/Ctrl+V';
-    cell.title = `${cell.dataset.label}. ${action}.`;
+    cell.title = pasteMode ? pasteHint : `${cell.dataset.label}. ${action}.`;
   }
 }
 
@@ -913,7 +962,7 @@ $('#select-tool').onclick = () => chooseTool(tool === 'select' ? 'draw' : 'selec
 $('#duplicate').onclick = duplicateSelection;
 $('#copy').onclick = () => copySelection();
 $('#clear-selection').onclick = clearSelection;
-$('#finish-paste').onclick = () => { pasting = false; updateTool(); };
+$('#finish-paste').onclick = () => { pasteMode = null; updateTool(); };
 $('#undo').onclick = () => history(true);
 $('#redo').onclick = () => history(false);
 $('#add-track').onclick = () => {
@@ -1187,7 +1236,10 @@ $('#close-guide').onclick = () => $('#guide').close();
 $('#cancel-confirm').onclick = () => { confirmation = undefined; $('#confirm-dialog').close(); };
 $('#accept-confirm').onclick = () => { const action = confirmation; confirmation = undefined; $('#confirm-dialog').close(); action?.(); };
 $('#confirm-dialog').addEventListener('cancel', () => { confirmation = undefined; });
-$('#confirm-dialog').addEventListener('close', () => paintRange());
+$('#confirm-dialog').addEventListener('close', event => {
+  event.target.classList.remove('paste-confirm', 'below-paper');
+  paintRange();
+});
 document.querySelectorAll('dialog').forEach(dialog => dialog.addEventListener('click', event => {
   const rect = dialog.getBoundingClientRect();
   if (event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) dialog.close();
@@ -1233,7 +1285,7 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') { event.preventDefault(); clearSelection(); return; }
   if (event.code === 'Space') { event.preventDefault(); if (!event.repeat) togglePlayback(); return; }
   if (event.key === 'Backspace' || event.key === 'Delete') {
-    if (!selection && !pasting && selectedStep >= 0) { event.preventDefault(); eraseAt(selectedStep); }
+    if (!selection && !pasteMode && selectedStep >= 0) { event.preventDefault(); eraseAt(selectedStep); }
     return;
   }
   const octaveChange = octaveShiftForKey(event);
@@ -1244,7 +1296,7 @@ document.addEventListener('keydown', event => {
   const next = grid.move(cursor, event.key);
   if (next !== undefined) {
     event.preventDefault();
-    if (event.shiftKey && !pasting) {
+    if (event.shiftKey && pasteMode !== 'click') {
       const kind = selection?.kind ?? 'cell';
       selectRange(span(selection?.anchor ?? unitAt(cursor, kind), unitAt(next, kind)), next);
       return;
@@ -1254,7 +1306,7 @@ document.addEventListener('keydown', event => {
     markSelection();
     revealStep(selectedStep);
     updateTool();
-    if (pasting) paintRange(null, destination(next, clipboard.phrase));
+    if (pasteMode) previewPaste(next, clipboard.phrase);
     $(`[data-step="${selectedStep}"]`)?.focus({ preventScroll: true });
   }
 });

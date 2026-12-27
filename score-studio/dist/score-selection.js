@@ -120,7 +120,11 @@ export function bindScoreGestures(score, { begin, preview, finish, hover, write 
   });
   score.addEventListener('pointercancel', cancel);
   score.addEventListener('lostpointercapture', cancel);
-  window.addEventListener('blur', cancel);
+  window.addEventListener('blur', () => {
+    cancel();
+    hovered = null;
+    hover(null);
+  });
 
   // Native button activation (Enter or assistive technology) has no preceding
   // pointer gesture. Normal Draw, Erase and Split clicks stay on this path too.

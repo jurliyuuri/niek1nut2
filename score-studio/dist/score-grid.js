@@ -98,6 +98,37 @@ export function scoreGrid(project, active, choice = 1) {
   return { divisor, rowsPerBar, pageSize, pageFor, rowAt, cellAt, move };
 }
 
+// Project a planned edit onto the current page. Keep the existing hit areas
+// fixed even when the receiving part will need more rows after the paste.
+export function previewRows(project, part, grid, pageStart, plan) {
+  const result = new Map();
+  const bar = tick(stepsPerBar(project));
+  const pageEnd = Math.min(pageStart + grid.pageSize, project.bars) * bar;
+  const start = tick(plan.start), end = tick(plan.end);
+  if (start >= pageEnd || end < pageStart * bar) return result;
+
+  const projected = scoreGrid({ ...project, bars: plan.bars }, plan, grid.divisor);
+  const rowTicks = TICKS / grid.divisor;
+  const stride = TICKS / projected.divisor;
+  const events = new Map(plan.events.map(event => [tick(event.step), event]));
+  // Paste can add a stop or resume a held pitch just outside the selection.
+  const boundary = events.has(end) && !part.events.some(event => tick(event.step) === end);
+  const first = Math.max(pageStart * bar, start - start % rowTicks);
+  const limit = Math.min(pageEnd, end + (boundary ? 1 : 0));
+  function cell(at) {
+    return { event: events.get(at), target: at >= start && at < limit };
+  }
+  for (let row = first; row < limit; row += rowTicks) {
+    const groups = [];
+    for (let at = row; at < row + rowTicks; at += stride) {
+      const { split } = projected.rowAt(at / TICKS);
+      groups.push(split ? [cell(at), cell(at + stride / 2)] : [cell(at)]);
+    }
+    result.set(row / TICKS, groups);
+  }
+  return result;
+}
+
 /** Joining keeps the original onset. The editor confirms removal of a second symbol first. */
 export function toggleSplit(part, row, divisor) {
   if (row.split) {

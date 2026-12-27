@@ -2,12 +2,83 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyPaste, copyPhrase, planPaste } from '../dist/phrases.js';
 import { emptyProject, MAX_BARS, resolveTrackNotes, totalSteps, validateProject } from '../dist/project.js';
-import { scoreGrid } from '../dist/score-grid.js';
+import { scoreGrid, previewRows } from '../dist/score-grid.js';
 import { exportABC, importABC } from '../dist/abc.js';
 
 const note = (step, pitch = 0) => ({ type: 'note', step, pitch, octave: 0 });
 const stop = step => ({ type: 'stop', step });
 const split = (step, divisor = 1) => ({ step, divisor });
+
+test('hover substitutes blanks, stops, and a split pair without changing the score', () => {
+  const project = emptyProject();
+  const [source, target] = project.tracks;
+  source.events = [note(0), note(0.5, 2), stop(2)];
+  source.splits = [split(0.5)];
+  target.events = [note(8, 7), note(9, 8), note(11, 4)];
+  target.splits = [split(9.5)];
+  const before = structuredClone(project);
+  const grid = scoreGrid(project, target);
+  const phrase = copyPhrase(source, 0, 3);
+  const plan = planPaste(project, target, 8, phrase);
+  const rows = previewRows(project, target, grid, 0, plan);
+  assert.equal(plan.overwrite, true);
+  assert.deepEqual([...rows.keys()], [8, 9, 10]);
+  assert.deepEqual(rows.get(8)[0].map(cell => cell.event), [note(8), note(8.5, 2)]);
+  assert.deepEqual(rows.get(9), [[{ event: undefined, target: true }]]);
+  assert.deepEqual(rows.get(10), [[{ event: stop(10), target: true }]]);
+  assert.deepEqual(project, before);
+  assert.deepEqual(grid.rowAt(9), { start: 9, midpoint: 9.5, split: true });
+});
+
+test('preview preserves the untouched half and shows synthesized boundary symbols', () => {
+  const project = emptyProject();
+  const [source, target] = project.tracks;
+  source.events = [note(0, 5)];
+  source.splits = [split(0.5)];
+  target.events = [note(4, 3), note(4.5, 7)];
+  target.splits = [split(4.5)];
+  const plan = planPaste(project, target, 4.5, copyPhrase(source, 0.5, 1));
+  const rows = previewRows(project, target, scoreGrid(project, target), 0, plan);
+  assert.deepEqual(rows.get(4), [[
+    { event: note(4, 3), target: false },
+    { event: note(4.5, 5), target: true },
+  ]]);
+  assert.deepEqual(rows.get(5), [[{ event: note(5, 7), target: true }]]);
+  const inSilence = planPaste(project, target, 0, copyPhrase(source, 0, 0.5));
+  const preview = previewRows(project, target, scoreGrid(project, target), 0, inSilence);
+  assert.deepEqual(preview.get(0)[0].map(cell => cell.event), [note(0, 5), stop(0.5)]);
+});
+
+test('a triplet preview fits the existing four rows and matches the eventual twelve-row paste', () => {
+  const project = emptyProject();
+  project.meter = { numerator: 2, denominator: 4 };
+  const [source, target] = project.tracks;
+  source.events = [note(0), note(2 / 3, 3), note(4 / 3, 4), stop(2)];
+  const grid = scoreGrid(project, target);
+  const plan = planPaste(project, target, 4, copyPhrase(source, 0, 4));
+  const rows = previewRows(project, target, grid, 0, plan);
+  assert.deepEqual([...rows.keys()], [4, 5, 6, 7]);
+  assert.equal(rows.get(4).length, 3);
+  assert.equal(grid.rowsPerBar, 4);
+  apply(project, target, plan);
+  assert.equal(scoreGrid(project, target).rowsPerBar, 12);
+  assert.deepEqual([...rows.values()].flat(2).map(slot => slot.event).filter(Boolean), target.events);
+});
+
+test('previews are clipped to the displayed page and never grow the score on hover', () => {
+  const project = emptyProject();
+  project.bars = 17;
+  const [part] = project.tracks;
+  part.events = [note(0), stop(1)];
+  const plan = planPaste(project, part, 127, copyPhrase(part, 0, 16));
+  const grid = scoreGrid(project, part);
+  assert.deepEqual([...previewRows(project, part, grid, 0, plan).keys()], [127]);
+  const second = previewRows(project, part, grid, 16, plan);
+  assert.equal(second.size, 8);
+  assert.deepEqual(second.get(128)[0][0].event, stop(128));
+  assert.equal(plan.bars, 18);
+  assert.equal(project.bars, 17);
+});
 
 function apply(project, part, plan) {
   applyPaste(project, part.id, plan);
