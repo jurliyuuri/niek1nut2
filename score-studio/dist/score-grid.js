@@ -129,6 +129,23 @@ export function previewRows(project, part, grid, pageStart, plan) {
   return result;
 }
 
+// Keep the real hit areas in place. A split or join replaces the whole row,
+// while a stroke or an erasure usually affects just the button under the pointer.
+export function previewCellEdit(part, row, step, tool, brush) {
+  if (tool === 'draw') return brush ? { wholeRow: false, events: [brush] } : null;
+  if (tool === 'erase') {
+    // Old scores can have a split inferred solely from an odd-tick onset.
+    // Removing that onset also removes its divider.
+    const inferred = row.split && step === row.midpoint &&
+      !part.splits?.some(split => split.step === step);
+    if (!inferred) return { wholeRow: false, events: [null] };
+  } else if (tool !== 'split') return null;
+
+  // An empty row can sustain an earlier note. Only copy an explicit symbol.
+  const first = part.events.find(event => event.step === row.start) ?? null;
+  return { wholeRow: true, events: row.split ? [first] : [first, null] };
+}
+
 /** Joining keeps the original onset. The editor confirms removal of a second symbol first. */
 export function toggleSplit(part, row, divisor) {
   if (row.split) {

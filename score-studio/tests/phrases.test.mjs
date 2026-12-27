@@ -235,7 +235,9 @@ test('triplets pasted into a simpler part retain exact timing, empty splits and 
   assert.equal(scoreGrid(project, target).rowsPerBar, 12);
   assert.deepEqual(target.events.slice(2), [note(4), note(14 / 3, 3), note(16 / 3, 4), stop(6)]);
   assert.deepEqual(target.splits, [split(0.5), split(29 / 6, 3)]);
-  assert.deepEqual(importABC(exportABC(project)).project, project);
+  assert.deepEqual(importABC(exportABC(project)).project, {
+    ...project, meter: { numerator: 4, denominator: 4 }, bars: project.bars / 2,
+  });
 });
 
 test('the finest split can be pasted at the old end without exceeding the new bar', () => {

@@ -116,6 +116,59 @@ test('triplets and dotted or broken rhythms keep precise timing through ABC roun
   assert.deepEqual(midiNotes(importABC(exportABC(project)).project), midiNotes(project));
 });
 
+test('2/4 bars pair after ABC ties, repeats and accidental resets are resolved', () => {
+  const source = abc('|: ^F2 D2- | D2 F2 :|').replace('M:4/4', 'M:2/4');
+  const { project, warnings } = importABC(source);
+  assert.deepEqual(project.meter, { numerator: 4, denominator: 4 });
+  assert.equal(project.bars, 2);
+  assert.equal(project.tempo, bpmToTempo(120));
+  assert.deepEqual(midiNotes(project).map(({ step, duration, midi }) => [step, duration, midi]),
+    [[0, 2, 66], [2, 4, 62], [6, 2, 65], [8, 2, 66], [10, 4, 62], [14, 2, 65]]);
+  assert.ok(!warnings.some(warning => warning.includes('padded')));
+});
+
+test('padding an unpaired 2/4 bar stops sounding parts and preserves earlier stops and splits', () => {
+  const source = abc('V:1\nD4- | D4 | [DF]4 |\nV:2\nz4 | G/2 z/2 G3 | z4 |').replace('M:4/4', 'M:2/4');
+  const { project, warnings } = importABC(source);
+  assert.equal(project.bars, 2);
+  assert.equal(totalSteps(project), 16);
+  assert.deepEqual(project.tracks.map(track => track.events.at(-1)),
+    [12, 12, 8].map(step => ({ step, type: 'stop' })));
+  assert.deepEqual(project.tracks[2].splits, [{ step: 4.5, divisor: 1 }]);
+  assert.ok(warnings.some(warning => warning.includes('padded with silence')));
+  const exported = exportABC(project);
+  assert.match(exported, /^M:4\/4$/m);
+  assert.deepEqual(importABC(exported).project, project);
+});
+
+test('a saved 2/4 ABC keeps the exact tempo, manual capo and empty splits when paired', () => {
+  const original = createProject();
+  original.meter = { numerator: 2, denominator: 4 };
+  original.bars = 3;
+  original.tempo = 2;
+  original.capo = 7;
+  original.tracks = [{
+    ...original.tracks[0],
+    events: [{ step: 1, type: 'note', pitch: 2, octave: 0 }],
+    splits: [{ step: 9.5, divisor: 1 }],
+  }];
+  const { project } = importABC(exportABC(original));
+  assert.deepEqual(project, {
+    ...original, meter: { numerator: 4, denominator: 4 }, bars: 2,
+    tracks: [{ ...original.tracks[0], events: [...original.tracks[0].events, { step: 12, type: 'stop' }] }],
+  });
+  assert.deepEqual(midiNotes(project), midiNotes(original));
+});
+
+test('only 2/4 is paired and the bar limit applies to the resulting grid', () => {
+  const other = importABC(abc('D4 | E4 |').replace('M:4/4', 'M:4/8')).project;
+  assert.deepEqual(other.meter, { numerator: 4, denominator: 8 });
+  assert.equal(other.bars, 2);
+  const source = abc('Z512 |').replace('M:4/4', 'M:2/4');
+  assert.equal(importABC(source).project.bars, 256);
+  assert.throws(() => importABC(source.replace('Z512', 'Z513')), /exceeds 256 bars/);
+});
+
 test('compound meter and decimal tempo are converted to quarter-note BPM', () => {
   const source = abc('D6 |').replace('M:4/4', 'M:6/8').replace('Q:1/4=120', 'Q:3/8=80.25');
   const { project } = importABC(source);

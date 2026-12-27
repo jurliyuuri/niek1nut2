@@ -139,7 +139,12 @@ export function importABC(text, { tuning = 'qing' } = {}) {
   const endingMap = timeMaps.find(points => Math.abs(points.at(-1).raw - rawEnd) < .0001);
   const length = mappedTime(rawEnd, endingMap);
   if (!(length > 0)) fail('The tune has no timed notes or rests.');
-  const barLength = meter.numerator * 8 / meter.denominator;
+  // Keep the original bar lines for ABC repeats, accidentals and ties. Pair
+  // 2/4 bars only on the editor grid, so a final unpaired bar gets the usual
+  // silence padding and any sounding parts stop at their original ends.
+  const pairBars = meter.numerator === 2 && meter.denominator === 4;
+  if (pairBars) meter.numerator = 4;
+  const barLength = stepsPerBar({ meter });
   const bars = Math.ceil((length - 0.000001) / barLength);
   const end = bars * barLength;
   if (bars > 256) fail('The expanded song exceeds 256 bars.');
@@ -189,7 +194,9 @@ export function importABC(text, { tuning = 'qing' } = {}) {
   if (metadata) {
     try {
       if (metadata.tracks?.length !== tracks.length) throw new Error('Track count differs');
-      project = validateProject({ ...project, ...metadata.settings, tracks: tracks.map((track, i) => ({ ...metadata.tracks[i], events: track.events })) });
+      // Keep the paired grid when restoring a studio export in 2/4.
+      const settings = pairBars ? { ...metadata.settings, meter, bars } : metadata.settings;
+      project = validateProject({ ...project, ...settings, tracks: tracks.map((track, i) => ({ ...metadata.tracks[i], events: track.events })) });
       restoredSettings = true;
     } catch {
       warnings.push('Saved app settings were invalid; the ABC notes and current tuning were used.');

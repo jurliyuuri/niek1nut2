@@ -1,5 +1,5 @@
 import { GLYPHS, TUNINGS, VOICE_PRESETS, createProject, emptyProject, validateProject, formatTime, stepsPerBar, totalSteps, STEP_SUBDIVISIONS, MAX_BARS, MAX_TRACKS, MIN_OCTAVE, MAX_OCTAVE, MIN_TEMPO, MAX_TEMPO, stepSeconds, cyclesPerCtu, resolveTrackNotes, tempoToBpm } from './project.js';
-import { barLayout, scoreGrid, toggleSplit, previewRows } from './score-grid.js';
+import { barLayout, scoreGrid, toggleSplit, previewCellEdit, previewRows } from './score-grid.js';
 import { bindScoreGestures, gestureFor, scoreUnit, span, destination } from './score-selection.js';
 import { copyPhrase, planPaste, applyPaste } from './phrases.js';
 import { AudioEngine, frequencyFor } from './audio.js';
@@ -41,7 +41,7 @@ let selectedStep = -1;
 let selection = null;
 let clipboard = null;
 let pasting = false;
-let brushPreview;
+let editPreview;
 let playing = false;
 let audioLoading = false;
 let currentStep = 0;
@@ -233,6 +233,14 @@ function confirmAction(title, text, action, buttonText = 'Continue', warnings = 
   $('#confirm-warnings').replaceChildren(...warnings.map(warning => element('li', '', warning)));
   confirmation = action;
   $('#confirm-dialog').showModal();
+}
+
+function confirmScoreEdit(title, text, action, buttonText) {
+  const dialog = $('#confirm-dialog');
+  const bounds = $('#paper-viewport').getBoundingClientRect();
+  dialog.classList.add('score-confirm');
+  dialog.classList.toggle('below-paper', bounds.top < window.innerHeight - bounds.bottom);
+  confirmAction(title, text, action, buttonText);
 }
 
 function switchTrack(id) {
@@ -443,8 +451,23 @@ function previewLayer(groups) {
   return layer;
 }
 
+function clearEditPreview() {
+  editPreview?.remove();
+  editPreview = null;
+}
+
+function previewTool(button) {
+  const step = Number(button.dataset.step);
+  const brush = tool === 'draw' ? brushEvent(step) : null;
+  const edit = previewCellEdit(track(), grid.rowAt(step), step, tool, brush);
+  if (!edit) return;
+  const host = edit.wholeRow ? button.closest('.split-cell') ?? button : button;
+  editPreview = previewLayer([edit.events.map(event => ({ event, target: true }))]);
+  host.append(editPreview);
+}
+
 function paintRange(range = selection, plan = null) {
-  clearBrushPreview();
+  clearEditPreview();
   const inside = (step, area) => !!area && step >= area.start && step < area.end;
   if (pasting) {
     const hint = plan?.bars > project.bars
@@ -516,11 +539,7 @@ function pasteAt(step) {
     const last = Math.ceil(plan.end / stepsPerBar(project));
     const bars = formatInteger(first) + '位隊' + (first === last ? '' : ' – ' + formatInteger(last) + '位隊');
     revealStep(plan.start);
-    const dialog = $('#confirm-dialog');
-    const bounds = $('#paper-viewport').getBoundingClientRect();
-    dialog.classList.add('paste-confirm');
-    dialog.classList.toggle('below-paper', bounds.top < window.innerHeight - bounds.bottom);
-    confirmAction('Replace this passage?', `${trackLabel(track().name)} · ${bars}. Undo restores the original passage.`, apply, 'Replace');
+    confirmScoreEdit('Replace this passage?', `${trackLabel(track().name)} · ${bars}. Undo restores the original passage.`, apply, 'Replace');
     paintRange(selection, plan);
   } else apply();
 }
@@ -554,17 +573,12 @@ const gestures = bindScoreGestures($('#score'), {
   preview: previewGesture,
   finish: finishGesture,
   hover(button) {
-    clearBrushPreview();
     if ($('dialog[open]')) return;
+    clearEditPreview();
     if (pasting) {
       if (button) previewPaste(unitFor(button).start);
       else paintRange();
-    } else if (tool === 'draw' && button?.matches('.note-cell')) {
-      const event = brushEvent(Number(button.dataset.step));
-      if (!event) return;
-      brushPreview = previewLayer([[{ event, target: true }]]);
-      button.append(brushPreview);
-    }
+    } else if (button?.matches('.note-cell')) previewTool(button);
   },
   write: writeAt,
 });
@@ -758,7 +772,7 @@ function shiftPaletteOctave(amount) {
   octaveShift = next;
   renderPalette({ revealSelection: true });
   updateTool();
-  if (tool === 'draw' && !pasting) gestures.refreshHover();
+  if (!pasting) gestures.refreshHover();
 }
 
 function splitAt(step) {
@@ -772,7 +786,8 @@ function splitAt(step) {
     $(`[data-step="${selectedStep}"]`)?.focus({ preventScroll: true });
   }
   if (second) {
-    confirmAction('Join these halves?', 'Joining removes the symbol on the left and keeps the right half. Undo can restore both halves.', apply, 'Join');
+    confirmScoreEdit('Join these halves?', 'Joining removes the symbol on the left and keeps the right half. Undo can restore both halves.', apply, 'Join');
+    previewTool(cellAtStep(step));
   } else {
     apply();
   }
@@ -786,13 +801,8 @@ function brushEvent(step) {
   return soundingNote({ step, type: 'note', pitch, octave });
 }
 
-function clearBrushPreview() {
-  brushPreview?.remove();
-  brushPreview = null;
-}
-
 function writeAt(step) {
-  clearBrushPreview();
+  clearEditPreview();
   if (selection) { resetSelection(); updateTool(); }
   selectedStep = step;
   if (tool === 'split') { splitAt(step); return; }
@@ -810,7 +820,7 @@ function writeAt(step) {
 }
 
 function eraseAt(step) {
-  clearBrushPreview();
+  clearEditPreview();
   if (selection || pasting || tool === 'select') { resetSelection(); updateTool(); }
   selectedStep = step;
   commit(draft => {
@@ -1239,7 +1249,7 @@ $('#cancel-confirm').onclick = () => { confirmation = undefined; $('#confirm-dia
 $('#accept-confirm').onclick = () => { const action = confirmation; confirmation = undefined; $('#confirm-dialog').close(); action?.(); };
 $('#confirm-dialog').addEventListener('cancel', () => { confirmation = undefined; });
 $('#confirm-dialog').addEventListener('close', event => {
-  event.target.classList.remove('paste-confirm', 'below-paper');
+  event.target.classList.remove('score-confirm', 'below-paper');
   paintRange();
 });
 document.querySelectorAll('dialog').forEach(dialog => dialog.addEventListener('click', event => {

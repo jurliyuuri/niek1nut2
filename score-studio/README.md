@@ -64,7 +64,7 @@ The tuning descriptions use rounded cycles per ctu. Exact values are `243.008511
 ## Scores and editing
 
 - Up to **256 bars and 32 monophonic tracks**, playing together.
-- The playback controls omit the time signature. Saved projects and ABC files retain their meter, with numerator 1–16 and denominator 2, 4, 8, or 16.
+- The playback controls omit the time signature. JSON projects retain their meter, with numerator 1–16 and denominator 2, 4, 8, or 16. ABC import pairs bars of 2/4 as described below.
 - Onsets at multiples of 1/48 of an eighth note (1/384 of a whole note), including the midpoint of the finest grid row.
 - **Automatic** chooses the number of rows per bar separately for each 連川, using that part's notes, stops and dividers. All parts share the meter and playback clock. Sixteenth, triplet, and thirty-second grid choices add editing positions without hiding existing events.
 - The paper adjusts row height to the screen. If a bar would make the symbols too small, it continues in adjacent columns under the same heading. Playback scrolls horizontally only. Resizing preserves note timing and keeps both halves of a split cell together.
@@ -74,11 +74,11 @@ The tuning descriptions use rounded cycles per ctu. Exact values are `243.008511
 - Browser-local autosave and validated JSON project import/export. Version 1 and 2 projects migrate to version 3 without changing their notes, rests, or timing. Older browser save keys remain available.
 - WAV export: one exact score pass, 44.1 kHz stereo PCM16, with the selected tuning and track settings. Rendering is limited to ten minutes.
 
-With **筆**, hover over a cell or either half of a split to preview the selected pitch or 止 in amber. Pitch and octave keys update the preview even when the pointer stays still. Click to write. Moving away leaves the score unchanged.
+Hover over a cell to preview an edit in amber. **筆** shows the selected pitch or 止, even when you change pitches or octaves with the keyboard. **Erase** shows the cell or half that will become blank. **Split** shows the new divider or the single cell that will remain after joining. Moving away leaves the score unchanged.
 
 Choose **Split**, then click one cell in the active part. The divider slopes down to the right at 70°. The right half plays first and keeps the original symbol. The left half starts halfway through the cell. Leave it blank to sustain the sound, or enter a note or 止. Splitting returns to Write. Up and Down follow both halves in playback order.
 
-Choose **Split** again and click either half to join them. If the left half contains a symbol, the editor asks before removing it. Undo restores both halves. A finer grid can show the midpoint as an ordinary row boundary. Autosave, JSON and unchanged studio ABC exports remember the divider even when both halves are blank.
+Choose **Split** again and click either half to join them. If the left half contains a symbol, the preview stays visible while you confirm or cancel. Undo restores both halves. A finer grid can show the midpoint as an ordinary row boundary. Autosave, JSON and unchanged studio ABC exports remember the divider even when both halves are blank.
 
 Editing notes pauses playback. Splitting an empty or occupied cell and switching the viewed track keep playback running. Hiding the page pauses playback and stops microphone access. Browser saves are local to the browser and origin. Download JSON for a complete editable backup.
 
@@ -140,6 +140,8 @@ For 冠光, the same 高鼓 voice also plays MIDI 41 (low floor tom) using a 1.6
 ## ABC exchange
 
 Use **Load data → ABC notation** to choose a `.abc` file or paste notation. **Export → Export ABC** downloads the current score. Import is undoable and reports conversion limitations before replacement. Parsing and conversion run locally using pinned [abcjs 6.7.3](https://github.com/paulrosen/abcjs); [its sequencing API](https://docs.abcjs.net/visual/render-abc-result#setupaudio) supplies performed notes.
+
+For **2/4** ABC files, the editor pairs consecutive bars into **4/4** after resolving repeats, ties and accidentals. Note timing and tempo stay the same. If the last bar has no partner, the editor adds 止 where needed and fills the remaining half with silence. This also applies to 2/4 ABC files exported by the studio. Other meters keep their original bar lengths.
 
 Plain ABC imports choose the fewest rows per bar for each part that place every note and 止 on a row boundary or midpoint. In 4/4 a part with a single sixteenth note can keep eight rows and use one split cell, even when another part contains triplets. Scores with splits open in **Automatic** view. You can still choose a finer grid. An unchanged studio export restores saved dividers, including empty ones.
 

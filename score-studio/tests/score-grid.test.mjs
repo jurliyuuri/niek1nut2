@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { emptyProject, resolveTrackNotes, totalSteps } from '../dist/project.js';
-import { barLayout, scoreGrid, toggleSplit } from '../dist/score-grid.js';
+import { barLayout, previewCellEdit, scoreGrid, toggleSplit } from '../dist/score-grid.js';
 
 const note = step => ({ type: 'note', step, pitch: 2, octave: 0 });
 const stop = step => ({ type: 'stop', step });
@@ -42,6 +42,59 @@ test('every row fits, even with tall octave prefixes or beats longer than one co
       }
     }
   }
+});
+
+test('split and join previews keep only the right onset, including 止 and held blanks', () => {
+  const project = emptyProject();
+  const [part] = project.tracks;
+  part.events = [note(0), stop(2)];
+  for (const [step, symbol] of [[0, note(0)], [1, null], [2, stop(2)]]) {
+    const before = structuredClone(part);
+    const grid = scoreGrid(project, part);
+    const row = grid.rowAt(step);
+    assert.deepEqual(previewCellEdit(part, row, step, 'split'),
+      { wholeRow: true, events: [symbol, null] });
+    assert.deepEqual(part, before);
+
+    toggleSplit(part, row, grid.divisor);
+    part.events.push(note(row.midpoint));
+    const split = scoreGrid(project, part);
+    const pending = structuredClone(part);
+    for (const half of [step, row.midpoint]) {
+      assert.deepEqual(previewCellEdit(part, split.rowAt(half), half, 'split'),
+        { wholeRow: true, events: [symbol] });
+    }
+    assert.deepEqual(part, pending);
+    toggleSplit(part, split.rowAt(step), grid.divisor);
+    assert.deepEqual(part, before);
+  }
+});
+
+test('erasing previews a blank only in the targeted cell or half, without writing', () => {
+  const project = emptyProject();
+  const [part] = project.tracks;
+  part.splits = [{ step: 0.5, divisor: 1 }];
+  part.events = [note(0), stop(0.5), note(1)];
+  const before = structuredClone(part);
+  const grid = scoreGrid(project, part);
+  for (const step of [0, 0.5, 1]) {
+    const row = grid.rowAt(step);
+    assert.deepEqual(previewCellEdit(part, row, step, 'erase'), { wholeRow: false, events: [null] });
+    assert.deepEqual(previewCellEdit(part, row, step, 'draw', stop(step)), { wholeRow: false, events: [stop(step)] });
+    assert.equal(previewCellEdit(part, row, step, 'select'), null);
+  }
+  assert.deepEqual(part, before);
+});
+
+test('erasing an inferred midpoint previews the disappearing divider', () => {
+  const project = emptyProject();
+  const [part] = project.tracks;
+  const step = 1 / 48;
+  part.events = [note(0), stop(step)];
+  const row = scoreGrid(project, part).rowAt(step);
+  assert.deepEqual(previewCellEdit(part, row, step, 'erase'), { wholeRow: true, events: [note(0)] });
+  part.events.pop();
+  assert.equal(scoreGrid(project, part).rowAt(step).split, false);
 });
 
 test('splitting one row leaves the held note and neighboring rows intact', () => {
