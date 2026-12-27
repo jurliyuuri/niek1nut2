@@ -364,6 +364,82 @@ test('ctu loop ends its held tone at the score boundary and wraps the fractional
   closeTo(times.at(-1), 0.16 - 0.055 - 0.5 * 0.16186, 'clock wraps to the beginning');
 });
 
+test('a single bar loops with local fractional timing, carried notes and exact gates', async t => {
+  const browser = browserAudio(t);
+  const engine = browser.engine();
+  const note = (step, pitch) => ({ type: 'note', step, pitch, octave: 0 });
+  const project = ctuScore({ version: 3, bars: 3, meter: { numerator: 3, denominator: 16 }, tracks: [
+    { voice: 'sine', events: [note(1, 2), { type: 'stop', step: 1.5 + 1 / 3 }, note(2, 4), note(3, 7)] },
+    { voice: 'sine', events: [note(0, 5), note(1.5, 6)] },
+    { voice: 'sine', events: [note(0, 9), { type: 'stop', step: 1.5 }] },
+    { voice: 'conga', events: [note(1, 0), note(3, 1)] },
+  ] });
+  const before = structuredClone(project);
+  const times = [];
+  await engine.start(project, { loopBar: 1, onTime: seconds => times.push(seconds) });
+  const context = browser.contexts[0];
+  assert.equal(context.decoded.length, 0, 'drum strikes outside the bar are not loaded or replayed');
+  const [carried, replaced, fresh] = context.oscillators;
+  assert.deepEqual(context.oscillators.map(o => o.frequency.value), [2, 6, 4].map(pitch => frequencyFor(pitch)));
+  const start = carried.startedAt;
+  const end = start + 1.5 * 0.16186;
+  closeTo(carried.stops[0], start + 0.16186 / 3, 'triplet stop ends the carry-in');
+  closeTo(replaced.startedAt, start, 'the onset at the bar line replaces the previous note');
+  closeTo(fresh.startedAt, start + 0.5 * 0.16186, 'half-step attack');
+  closeTo(replaced.stops[0], end, 'a long pitch stops at the bar line');
+  closeTo(fresh.stops[0], end, 'the last note ends before the next bar');
+  browser.advanceTo(end - 0.05);
+  closeTo(context.oscillators[3].startedAt, end, 'the next cycle starts at the exact boundary');
+  assert.equal(context.oscillators[3].frequency.value, carried.frequency.value);
+  browser.advanceTo(end + 0.025);
+  closeTo(times.at(-1), 0.025, 'the playhead wraps inside the viewed bar');
+  assert.deepEqual(project, before, 'the score and whole-song loop setting stay intact');
+});
+
+test('bar zero respects mute and solo, and a silent bar keeps looping on the audio clock', async t => {
+  const browser = browserAudio(t);
+  const engine = browser.engine();
+  const events = [{ type: 'note', step: 0, pitch: 0, octave: 0 }, { type: 'stop', step: 1 }];
+  const project = ctuScore({ version: 3, bars: 2, tracks: [
+    { voice: 'sine', events, solo: true },
+    { voice: 'sine', events, solo: true, muted: true },
+    { voice: 'sine', events },
+  ] });
+  await engine.start(project, { loopBar: 0 });
+  const context = browser.contexts[0];
+  assert.equal(context.oscillators.length, 1);
+  const [first] = context.oscillators;
+  browser.advanceTo(first.startedAt + 8 * 0.16186 - 0.08);
+  assert.equal(context.oscillators.length, 2, 'the first bar already scheduled its next cycle');
+  const times = [];
+  const start = context.currentTime + 0.055;
+  await engine.start(project, { loopBar: 1, onTime: value => times.push(value) });
+  assert.ok(context.oscillators.every(oscillator => oscillator.disconnected), 'switching silences queued cycles');
+  assert.equal(browser.timers.size, 1);
+  browser.advanceTo(start + 8 * 0.16186 + 0.125);
+  closeTo(times.at(-1), 0.125, 'a silent bar still drives the playhead');
+  assert.equal(context.oscillators.length, 2);
+  engine.stop();
+  assert.equal(browser.timers.size, 0);
+});
+
+test('changing bars while samples load prevents stale playback and old clock callbacks', async t => {
+  const browser = browserAudio(t, { deferSamples: true });
+  const engine = browser.engine();
+  const project = ctuScore({ version: 3, bars: 2, tracks: [
+    { voice: 'piccolo', events: [{ type: 'note', step: 0, pitch: 0, octave: 0 }, { type: 'stop', step: 8 }] },
+    { voice: 'sine', events: [{ type: 'note', step: 8, pitch: 2, octave: 0 }] },
+  ] });
+  const first = engine.start(project, { loopBar: 0, onTime: () => assert.fail('stale callback') });
+  await browser.sampleRequested;
+  await engine.start(project, { loopBar: 1 });
+  browser.loadSamples();
+  await first;
+  assert.equal(browser.contexts[0].sources.length, 0);
+  assert.equal(browser.contexts[0].oscillators.length, 1);
+  assert.equal(browser.timers.size, 1);
+});
+
 test('a completed non-looping score reports its exact total time and holds the clock there', async t => {
   const browser = browserAudio(t);
   const engine = browser.engine();

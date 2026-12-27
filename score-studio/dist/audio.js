@@ -1,4 +1,5 @@
-import { resolveTrackNotes, stepSeconds, totalSteps, validateProject } from './project.js';
+import { resolveTrackNotes, stepsPerBar, stepSeconds, totalSteps, validateProject } from './project.js';
+import { copyPhrase } from './phrases.js';
 import { loadSamples, sampleSpec } from './samples.js';
 
 /** The first logogram is the reference pitch, with no equal-temperament rounding. */
@@ -11,11 +12,23 @@ const TIMER_INTERVAL_MS = 25;
 const VOICES = new Set(['plucked', 'soft', 'sine']);
 const clampVolume = value => Math.min(1, Math.max(0, Number.isFinite(Number(value)) ? Number(value) : 0.7));
 
-function prepareProject(project = {}) {
+function barNotes(track, start, length) {
+  const { events, held } = copyPhrase(track, start, start + length);
+  // Carry a sustained pitch into the bar unless a note or 止 replaces it
+  // immediately. Earlier drum strikes must never be replayed at the boundary.
+  const resume = held && !track.percussion && events[0]?.step !== 0;
+  return resolveTrackNotes({ events: resume ? [held, ...events] : events }, length);
+}
+
+function prepareProject(project = {}, loopBar) {
   const normalized = validateProject(project);
-  const length = totalSteps(normalized);
+  const singleBar = loopBar !== undefined;
+  if (singleBar && (!Number.isInteger(loopBar) || loopBar < 0 || loopBar >= normalized.bars)) {
+    throw new RangeError('Choose a bar within the score.');
+  }
+  const length = singleBar ? stepsPerBar(normalized) : totalSteps(normalized);
   const tracks = normalized.tracks.map(track => {
-    const notes = resolveTrackNotes(track, length);
+    const notes = singleBar ? barNotes(track, loopBar * length, length) : resolveTrackNotes(track, length);
     return {
       notes,
       voice: track.voice,
@@ -30,7 +43,7 @@ function prepareProject(project = {}) {
   return {
     totalSteps: length,
     stepSeconds: stepSeconds(normalized.tempo),
-    loop: normalized.loop,
+    loop: singleBar || normalized.loop,
     tuning: normalized.tuning,
     masterVolume: normalized.masterVolume,
     tracks: audibleTracks,
@@ -329,11 +342,12 @@ export class AudioEngine {
    * Each start captures a project snapshot. A later stop also cancels a pending unlock.
    * onTime(secondsWithinScore) reports audio-clock time every tick, including fractions.
    * fromSeconds resumes between grid positions; when omitted, fromStep selects a cell.
+   * loopBar isolates one zero-based bar. All positions then refer to that bar.
    */
-  async start(project, { onStep, onTime, onEnd, onLoading, fromStep = 0, fromSeconds } = {}) {
+  async start(project, { onStep, onTime, onEnd, onLoading, fromStep = 0, fromSeconds, loopBar } = {}) {
     this.stop();
     const generation = this._generation;
-    const prepared = prepareProject(project);
+    const prepared = prepareProject(project, loopBar);
     await this.unlock();
     if (generation !== this._generation) return;
     const requests = sampleRequests(prepared);

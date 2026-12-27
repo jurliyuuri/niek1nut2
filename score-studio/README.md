@@ -25,7 +25,7 @@ Browser autosaves belong to the website where they were created. To move a score
 
 ## Finding your files and samples
 
-- **Load preset samples:** open `jamata`, `我心常在汝` or `冠光` directly.
+- **Load preset samples** opens `jamata`, `我心常在汝`, `冠光`, `机戦之歌` or `机戦之歌加冠光`.
 - **Load data:** choose a saved project JSON, or switch to ABC notation to paste a score or choose an ABC file.
 - **Export:** download ABC notation, WAV audio, or a complete editable JSON backup.
 
@@ -84,9 +84,11 @@ Editing notes pauses playback. Splitting an empty or occupied cell and switching
 
 ### Comparing parts
 
-Select one bar heading, such as **三位隊**, and choose **All parts** beside **Copy**. Each column shows one part, starting on the right in sidebar order. The dark header marks the active part. Each row represents the same instant across all parts. Split halves appear on successive rows, with extra rows only where needed. The numbers at the right mark the beats.
+Select one bar heading, such as **三位隊**, and choose **目全声連** beside **Copy**. Each column shows one part, starting on the right in sidebar order. The dark header marks the active part. Each row represents the same instant across all parts. Split halves appear on successive rows, with extra rows only where needed. The numbers at the right mark the beats.
 
 Hover over a row to see held pitches in lighter ink, including notes carried over from the previous bar. Use the left arrow for the next bar and the right arrow for the previous one. Close with **×** or **Esc** to return to your original selection. This view is read-only.
+
+Press **Space** or the play button in **目全声連** to loop the displayed bar. The highlighted row follows the sound across all parts. Space pauses and resumes the bar. Changing bars while playing starts the newly displayed bar from its beginning. Mute and solo still apply. Opening this view pauses the full score, preserving its position and loop setting. Closing the view stops the bar loop.
 
 ### Repeating music
 
@@ -122,6 +124,14 @@ Bindings follow physical QWERTY key positions. The Shift modifier keeps the same
 The tone palette offers three views: **傾道**, a horizontally scrollable chromatic row spanning five consecutive octaves (下下一 through 上上六 at Octave 0); **左豊右貧**, five three-note columns on the left and four on the right; and **声網**, an 8×8 square grid. In 声網, moving down raises the pitch by a whole tone and moving left raises it by a perfect fourth, from 下下混 at the upper right to 上上叮 at the lower left at Octave 0. The octave buttons shift all three views and the selected note together, up to four octaves in either direction. This changes palette input only, leaving the score and capo untouched. Notes outside the supported sounding range are disabled. The octave shift starts at zero when the page opens; layout choice is remembered in this browser separately from the score.
 
 Browsers supporting [customizable selects](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Customizable_select) use the field's font in the open menu, including Linzklar for 軟平琴 and 正清. Closing the palette, grid or instrument menu returns keyboard control to the score. Other browsers retain the system picker, which may use the system font.
+
+### MIDI keyboard
+
+Choose **MIDI** below the palette and allow MIDI access when prompted. Use a browser with [Web MIDI](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/requestMIDIAccess) over HTTPS or localhost. The button turns green when connected. Choose **MIDI** again to disconnect or cancel a pending request. Connecting a keyboard after enabling MIDI also works.
+
+A press previews the pitch and switches to **筆**. The last pressed note stays selected after release. Click a cell to write it. The studio accepts notes on all channels and ignores controllers, releases, hidden tabs and open dialogs. It listens locally without sending messages to the device or requesting SysEx. For paired DAW and MIDI ports such as the Launchpad Mini MK3, it uses the MIDI port to avoid duplicate presses.
+
+MIDI follows the ABC pitch reference. At capo 無, D4 (62) selects 一, C4 (60) selects 下米, E4 (64) selects 二 and G4 (67) selects 混. A capo changes the written pitch on melodic parts while preserving the sounding key. The keyboard uses its own octave independently of the QWERTY octave buttons.
 
 ## Global capo
 
@@ -167,7 +177,11 @@ Limitations are reported rather than silently quantized: multiple tunes per file
 
 冠光 uses the existing piccolo sound for traverso/flute and synthesized plucked strings for koto. Their melodic dynamics and one marcato marking are approximated by fixed levels and full written note lengths. The drum buildup is stepped rather than continuous, and repeated hits cut off the room tail at the next strike, making the rolls somewhat drier than the supplied WAV. The preset's import confirmation explains the main sound approximations; the editor's monophonic model is unchanged.
 
-The original root-level `.abc` and `.mscz` files remain untouched. `scripts/convert-reference-score.py` and `scripts/convert-crown-score.py` are strict converters for these particular MuseScore references, with checks against unsupported constructs. Run `python3 scripts/convert-crown-score.py --check --audit` to verify the preset against 冠光.mscz; `node scripts/extract-crown-drum.mjs` reproduces the hit from the supplied WAV. The website does **not** offer general MSCZ import.
+**机戦之歌** uses two plucked parts for 琴 and 三味線. Its 16 musical bars contain 93 attacks. The original has no tempo marking, so playback defaults to 120 BPM. The preset omits 16 empty trailing bars and keeps the final written rests.
+
+**机戦之歌加冠光** keeps the marked 123.57 BPM, 16 bars and 86 attacks. The piano uses 軟平琴. Three 琴 parts preserve the staggered final chord, and six ties continue without a new attack. Both arrangements play instrumentally and open at capo 一 with the current recommendation rules.
+
+The original root-level `.abc` and `.mscz` files remain untouched. The conversion scripts handle these specific MuseScore references. Run `python3 scripts/convert-cerke-scores.py --check --audit` to check both 机戦之歌 arrangements, or `python3 scripts/convert-crown-score.py --check --audit` for 冠光. The script `node scripts/extract-crown-drum.mjs` reproduces the drum hit from the supplied WAV. General MSCZ import is unavailable.
 
 ## Microphone tuner
 

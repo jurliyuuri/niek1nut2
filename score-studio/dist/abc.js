@@ -1,10 +1,9 @@
 import ABCJS from './vendor/abcjs-6.7.3.js';
-import { bpmToTempo, tempoToBpm, validateProject, resolveTrackNotes, stepsPerBar, totalSteps, VOICE_PRESETS, STEP_SUBDIVISIONS as TICKS_PER_STEP } from './project.js';
+import { bpmToTempo, tempoToBpm, validateProject, resolveTrackNotes, stepsPerBar, totalSteps, VOICE_PRESETS, MIDI_REFERENCE, pitchFromMidi, STEP_SUBDIVISIONS as TICKS_PER_STEP } from './project.js';
 import { recommendCapo } from './capo.js';
 import { addImportSplits } from './score-grid.js';
 
 const METADATA_PREFIX = '% niek1nut2: ';
-const MIDI_REFERENCE = 62; // D4 is 一 in the supplied source score.
 const MAX_TEXT_LENGTH = 1_000_000;
 
 function fail(message) { throw new Error(`ABC: ${message}`); }
@@ -156,13 +155,12 @@ export function importABC(text, { tuning = 'qing' } = {}) {
     const name = cleanText(sourceTrack.find(event => event.cmd === 'text' && event.type === 'name')?.text || `Voice ${voiceIndex + 1}`, 32);
     const notes = sourceTrack.filter(event => event.cmd === 'note').map(event => {
       if (!Number.isInteger(event.pitch) || event.cents) fail('Microtonal pitches cannot be represented in this 12-TET score.');
-      const relative = event.pitch - MIDI_REFERENCE;
-      const octave = Math.floor(relative / 12);
+      const { pitch, octave } = pitchFromMidi(event.pitch);
       if (octave < -4 || octave > 4) fail('A note is outside the supported four-octave prefixes.');
       const start = mappedTime(event.start * 8, timeMaps[voiceIndex]);
       const finish = mappedTime((event.start + event.duration) * 8, timeMaps[voiceIndex]);
       if (finish <= start) fail('A note is shorter than the available rhythm grid.');
-      return { step: start, end: finish, pitch: (relative % 12 + 12) % 12, octave, program: event.instrument ?? 0 };
+      return { step: start, end: finish, pitch, octave, program: event.instrument ?? 0 };
     }).sort((a, b) => a.step - b.step || a.octave - b.octave || a.pitch - b.pitch);
     const lanes = [];
     for (const note of notes) {

@@ -1,0 +1,610 @@
+{
+  "version": 3,
+  "title": "机戦之歌",
+  "tuning": "qing",
+  "capo": 0,
+  "tempo": 3.2372,
+  "loop": false,
+  "masterVolume": 0.7,
+  "bars": 16,
+  "meter": {
+    "numerator": 4,
+    "denominator": 4
+  },
+  "tracks": [
+    {
+      "id": "cerke-song-1-1",
+      "name": "琴",
+      "voice": "plucked",
+      "volume": 0.7,
+      "muted": false,
+      "solo": false,
+      "midiProgram": 107,
+      "percussion": false,
+      "events": [
+        {
+          "step": 0,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 4,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 6,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 8,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 14,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 16,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 18,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 20,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 22,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 24,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 28,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 30,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 32,
+          "type": "note",
+          "pitch": 6,
+          "octave": 0
+        },
+        {
+          "step": 38,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 40,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 46,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 48,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 50,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 52,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 54,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 56,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 62,
+          "type": "stop"
+        },
+        {
+          "step": 64,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 68,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 70,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 72,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 78,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 80,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 82,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 84,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 86,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 88,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 92,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 94,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 96,
+          "type": "note",
+          "pitch": 6,
+          "octave": 0
+        },
+        {
+          "step": 98,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 100,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 102,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 104,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 106,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 108,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 110,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 112,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 114,
+          "type": "note",
+          "pitch": 8,
+          "octave": -1
+        },
+        {
+          "step": 116,
+          "type": "note",
+          "pitch": 5,
+          "octave": -1
+        },
+        {
+          "step": 118,
+          "type": "note",
+          "pitch": 8,
+          "octave": -1
+        },
+        {
+          "step": 120,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 126,
+          "type": "stop"
+        }
+      ]
+    },
+    {
+      "id": "cerke-song-2-1",
+      "name": "三味線",
+      "voice": "plucked",
+      "volume": 0.7,
+      "muted": false,
+      "solo": false,
+      "midiProgram": 106,
+      "percussion": false,
+      "events": [
+        {
+          "step": 0,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 2,
+          "type": "note",
+          "pitch": 5,
+          "octave": -1
+        },
+        {
+          "step": 4,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 6,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 8,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 10,
+          "type": "note",
+          "pitch": 5,
+          "octave": -1
+        },
+        {
+          "step": 12,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 14,
+          "type": "note",
+          "pitch": 5,
+          "octave": -1
+        },
+        {
+          "step": 16,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 18,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 20,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 22,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 24,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 26,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 28,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 30,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 32,
+          "type": "note",
+          "pitch": 6,
+          "octave": 0
+        },
+        {
+          "step": 34,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 36,
+          "type": "note",
+          "pitch": 6,
+          "octave": 0
+        },
+        {
+          "step": 38,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 40,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 42,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 44,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 46,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 48,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 50,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 52,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 54,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 56,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 58,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 60,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 62,
+          "type": "note",
+          "pitch": 5,
+          "octave": -1
+        },
+        {
+          "step": 64,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 66,
+          "type": "note",
+          "pitch": 5,
+          "octave": -1
+        },
+        {
+          "step": 68,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 70,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 72,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 74,
+          "type": "note",
+          "pitch": 5,
+          "octave": -1
+        },
+        {
+          "step": 76,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 78,
+          "type": "note",
+          "pitch": 5,
+          "octave": -1
+        },
+        {
+          "step": 80,
+          "type": "note",
+          "pitch": 3,
+          "octave": 0
+        },
+        {
+          "step": 82,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 84,
+          "type": "note",
+          "pitch": 0,
+          "octave": 0
+        },
+        {
+          "step": 86,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 88,
+          "type": "note",
+          "pitch": 5,
+          "octave": 0
+        },
+        {
+          "step": 90,
+          "type": "note",
+          "pitch": 1,
+          "octave": 0
+        },
+        {
+          "step": 92,
+          "type": "note",
+          "pitch": 10,
+          "octave": -1
+        },
+        {
+          "step": 94,
+          "type": "stop"
+        }
+      ]
+    }
+  ]
+}

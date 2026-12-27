@@ -5,6 +5,7 @@ import { copyPhrase, planPaste, applyPaste } from './phrases.js';
 import { AudioEngine, frequencyFor } from './audio.js';
 import { importABC, exportABC } from './abc.js';
 import { MicrophoneTuner, pitchForFrequency } from './tuner.js';
+import { MidiInput } from './midi.js';
 import { toWritten, toSounding, recommendCapo } from './capo.js';
 import { PALETTE_LAYOUTS, paletteNotes, noteForKey, shortcutForNote, octaveShiftForKey } from './palette.js';
 import { formatInteger } from './numerals.js';
@@ -55,6 +56,7 @@ let gridChoice = 1;
 let grid;
 let renderedCells = [];
 let highlightedCell;
+let barView;
 const tuner = new MicrophoneTuner();
 function cellAtStep(step) {
   if (step < pageStart * stepsPerBar(project) || step >= Math.min(project.bars, pageStart + grid.pageSize) * stepsPerBar(project)) return null;
@@ -116,16 +118,19 @@ function updateClock() {
   $('#elapsed').textContent = formatTime(elapsedSeconds);
 }
 
-function updateTransport() {
-  const button = $('#play');
-  const action = audioLoading ? 'Cancel loading' : playing ? 'Pause' : 'Play';
+function setPlayButton(button, active, loading, label = 'Play') {
+  const action = loading ? 'Cancel loading' : active ? 'Pause' : label;
   button.setAttribute('aria-label', action);
-  button.setAttribute('aria-busy', String(audioLoading));
+  button.setAttribute('aria-busy', String(loading));
   button.title = `${action} · Space`;
   // Keep the pointer-down target attached between clock ticks so mouse clicks finish.
   const icon = button.querySelector('path');
-  const shape = playing ? 'M6 5h4v14H6zM14 5h4v14h-4z' : 'm9 5 11 7-11 7Z';
+  const shape = active ? 'M6 5h4v14H6zM14 5h4v14h-4z' : 'm9 5 11 7-11 7Z';
   if (icon.getAttribute('d') !== shape) icon.setAttribute('d', shape);
+}
+
+function updateTransport() {
+  setPlayButton($('#play'), playing, audioLoading);
   updateClock();
   const barLength = stepsPerBar(project);
   const bar = Math.floor(currentStep / barLength) + 1;
@@ -395,10 +400,73 @@ function renderScore() {
   updateTool();
 }
 
+// The preview shares the audio engine but has its own clock and playhead.
+function highlightBarRow(view, seconds) {
+  const at = view.bar * stepsPerBar(project) + seconds / stepSeconds(project.tempo);
+  const index = view.rows.findLastIndex(row => row.step <= at + 1e-9);
+  const row = view.body.rows[index];
+  if (view.highlight === row) return;
+  view.highlight?.classList.remove('playing');
+  view.highlight = row;
+  row.classList.add('playing');
+  const viewport = $('#parts-viewport');
+  if (viewport.scrollHeight <= viewport.clientHeight) return;
+  if (index === 0) { viewport.scrollTop = 0; return; }
+  // Only the header cells are sticky. Keep the current row below them.
+  const top = $('#parts-table thead th').getBoundingClientRect().bottom;
+  const bottom = viewport.getBoundingClientRect().top + viewport.clientTop + viewport.clientHeight;
+  const bounds = row.getBoundingClientRect();
+  if (bounds.top < top) viewport.scrollTop -= top - bounds.top;
+  else if (bounds.bottom > bottom) viewport.scrollTop += bounds.bottom - bottom;
+}
+
+function pauseBar() {
+  if (!barView?.playing) return;
+  playRequest++;
+  if (!barView.loading) barView.seconds = engine.positionSeconds;
+  engine.stop();
+  barView.playing = false;
+  barView.highlight?.classList.remove('playing');
+  barView.highlight = null;
+  setPlayButton($('#play-bar'), false, false, 'Loop this bar');
+}
+
+async function toggleBar() {
+  const view = barView;
+  if (!view) return;
+  if (view.playing) { pauseBar(); return; }
+  const request = ++playRequest;
+  view.playing = true;
+  view.loading = true;
+  $('#bar-error').hidden = true;
+  setPlayButton($('#play-bar'), true, true);
+  try {
+    await engine.start(project, {
+      loopBar: view.bar,
+      fromSeconds: view.seconds,
+      onTime(seconds) {
+        if (request === playRequest) highlightBarRow(view, seconds);
+      },
+    });
+    if (request !== playRequest) return;
+    view.loading = false;
+    setPlayButton($('#play-bar'), true, false);
+  } catch (error) {
+    if (request !== playRequest) return;
+    pauseBar();
+    $('#bar-error').textContent = `Audio could not start: ${error.message}`;
+    $('#bar-error').hidden = false;
+  }
+}
+
 // This view has its own bar position. Browsing never moves the editor's
 // selection, changes the active part or touches the clipboard.
 function showParts(bar) {
   const dialog = $('#parts-dialog');
+  if (!dialog.open) stop();
+  const keepPlaying = barView?.playing;
+  pauseBar();
+  $('#bar-error').hidden = true;
   const viewport = $('#parts-viewport');
   const table = $('#parts-table');
   const rows = barOverview(project, bar);
@@ -445,12 +513,14 @@ function showParts(bar) {
   }
   table.classList.toggle('deep-register', deep);
   table.replaceChildren(head, body);
+  barView = { bar, rows, body, playing: false, seconds: 0 };
   viewport.scrollTop = 0;
   if (!dialog.open) {
     dialog.showModal();
     viewport.scrollLeft = 0;
     table.querySelector('.current-part')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
+  if (keepPlaying) toggleBar();
 }
 
 function markSelection() {
@@ -704,6 +774,7 @@ function renderPalette({ revealSelection = false } = {}) {
     }
   }
   $('#selected-frequency').textContent = pitch === null ? '止' : writable({ pitch, octave }) ? frequencyLabel(soundingNote({ pitch, octave })) : 'Outside the supported register';
+  $('#midi-note').textContent = notation({ pitch, octave });
   $('#stop-note').classList.toggle('selected', pitch === null);
   $('#stop-note').setAttribute('aria-pressed', String(pitch === null));
   $('#palette-octave').textContent = `Octave ${octaveShift > 0 ? '+' : ''}${formatInteger(octaveShift)}`;
@@ -824,6 +895,47 @@ function selectPitch(index, selectedOctave = octave) {
   if (pitch !== null) audition({ pitch, octave });
   else stop();
 }
+
+const midiButton = $('#midi-input');
+const midi = new MidiInput(note => {
+  if (document.hidden || $('dialog[open]')) return;
+  // MIDI keys identify sounding pitches, like ABC. The pen displays the
+  // current capo's spelling and keeps the last press after key release.
+  const written = writtenNote(note);
+  selectPitch(written.pitch, written.octave);
+}, names => {
+  const enabled = Boolean(midi.access);
+  midiButton.removeAttribute('aria-busy');
+  midiButton.setAttribute('aria-pressed', String(enabled));
+  midiButton.classList.toggle('waiting', enabled && !names.length);
+  $('#midi-note').hidden = !names.length;
+  const status = names.length ? `MIDI · ${names.join(', ')}` : 'Waiting for a MIDI keyboard…';
+  midiButton.title = enabled ? `${status} · Disconnect` : 'Connect MIDI input';
+  if (enabled) toast(status);
+});
+midiButton.onclick = async () => {
+  if (midi.access || midiButton.hasAttribute('aria-busy')) {
+    midi.disconnect();
+    toast('MIDI input off.');
+    return;
+  }
+  if (!navigator.requestMIDIAccess) {
+    toast('MIDI input needs a Web MIDI browser and HTTPS or localhost.');
+    return;
+  }
+  midiButton.setAttribute('aria-busy', 'true');
+  midiButton.title = 'Cancel MIDI connection';
+  toast('Allow MIDI access in your browser. Click MIDI again to cancel.');
+  // Browser audio needs a user gesture. The later MIDI messages are not one.
+  engine.unlock().catch(error => toast(`Audio could not start: ${error.message}`));
+  try { await midi.connect(); }
+  catch (error) {
+    midi.disconnect();
+    toast(error.name === 'NotAllowedError' || error.name === 'SecurityError'
+      ? 'MIDI access blocked. Allow MIDI for this site and try again.'
+      : `Could not connect MIDI: ${error.message}`);
+  }
+};
 
 function shiftPaletteOctave(amount) {
   const next = Math.max(MIN_OCTAVE, Math.min(MAX_OCTAVE, octaveShift + amount));
@@ -1042,7 +1154,12 @@ $('#select-tool').onclick = () => chooseTool(tool === 'select' ? 'draw' : 'selec
 $('#copy').onclick = copySelection;
 $('#all-parts').onclick = () => showParts(selection.start / stepsPerBar(project));
 $('#close-parts').onclick = () => $('#parts-dialog').close();
-$('#parts-dialog').onclose = () => $('#parts-table').replaceChildren();
+$('#play-bar').onclick = toggleBar;
+$('#parts-dialog').onclose = () => {
+  pauseBar();
+  barView = null;
+  $('#parts-table').replaceChildren();
+};
 $('#clear-selection').onclick = clearSelection;
 $('#finish-paste').onclick = () => { pasting = false; updateTool(); };
 $('#undo').onclick = () => history(true);
@@ -1219,6 +1336,13 @@ const presetSamples = {
     'Flute and koto chords are split into two parts each. Their sounds use the existing piccolo and plucked voices, with fixed levels.',
     'Drum rolls use repeated hits from the supplied recording; additional drum players approximate the crescendo.',
   ] },
+  cerke: { url: './examples/cerke-song.json', warnings: [
+    'The score has no tempo marking. Playback uses 120 BPM and omits 16 empty bars at the end.',
+    '琴 and 三味線 use the plucked string sound.',
+  ] },
+  cerkeCrown: { url: './examples/cerke-song-crown.json', warnings: [
+    'The final chord is shared across three 琴 parts. The piano uses 軟平琴.',
+  ] },
 };
 function presetFeedback(message, warnings = []) {
   $('#preset-feedback').textContent = message;
@@ -1257,6 +1381,8 @@ async function openPreset(kind) {
 $('#abc-example').onclick = () => openPreset('abc');
 $('#reference-example').onclick = () => openPreset('json');
 $('#crown-example').onclick = () => openPreset('crown');
+$('#cerke-example').onclick = () => openPreset('cerke');
+$('#cerke-crown-example').onclick = () => openPreset('cerkeCrown');
 
 function clearTunerReading() {
   $('#tuner-prefix').textContent = '';
@@ -1347,6 +1473,11 @@ document.addEventListener('paste', event => {
 document.addEventListener('keydown', event => {
   // Let the open picker handle Escape before dismissing its parent popover.
   if (event.isComposing || event.target.closest('option')) return;
+  if ($('#parts-dialog').open && event.code === 'Space' && !event.altKey && !event.ctrlKey && !event.metaKey) {
+    event.preventDefault();
+    if (!event.repeat) toggleBar();
+    return;
+  }
   if (!$('#capo-popover').hidden && event.key === 'Escape') { event.preventDefault(); closeCapoPopover(true); return; }
   if (editingText(event)) return;
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); history(!event.shiftKey); return; }
@@ -1392,8 +1523,8 @@ document.addEventListener('keydown', event => {
   }
 });
 
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (playing) stop(); tuner.stop(); } });
-window.addEventListener('pagehide', () => { engine.stop(); tuner.stop(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (playing) stop(); pauseBar(); tuner.stop(); } });
+window.addEventListener('pagehide', () => { pauseBar(); engine.stop(); tuner.stop(); midi.disconnect(); });
 document.fonts.load('24px Linzklar', `${GLYPHS.join('')}下上止`).then(faces => {
   $('#font-status').textContent = faces.length ? 'Linzklar Rounded · loaded' : 'Notation font unavailable';
   if (!faces.length) toast('The notation font could not load. Unicode characters are shown.');

@@ -1406,11 +1406,56 @@ h1 {
 
 .palette-foot {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   font-size: .75rem;
   color: #89937f;
   margin-top: 15px;
   gap: 10px
+}
+
+.palette-inputs, #midi-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px
+}
+
+.palette-inputs {
+  flex-wrap: wrap
+}
+
+#midi-input {
+  color: var(--forest);
+  gap: 6px;
+  background: #f6f8f1;
+  border: 1px solid #cad5bf;
+  border-radius: 6px;
+  padding: 5px 9px;
+  min-height: 30px
+}
+
+#midi-input svg {
+  width: 17px;
+  height: 17px
+}
+
+#midi-input[aria-pressed=true] {
+  background: var(--forest);
+  color: #fff;
+  border-color: var(--forest)
+}
+
+#midi-input.waiting, #midi-input[aria-busy=true] {
+  color: #805414;
+  background: #fff2d8;
+  border-color: #d7ac65
+}
+
+#midi-note {
+  font-size: 1rem;
+  line-height: 1;
+  padding-left: 6px;
+  border-left: 1px solid #fff5
 }
 
 .palette-foot .middle-dot {
@@ -2953,6 +2998,28 @@ textarea:focus-visible {
   letter-spacing: .08em
 }
 
+#play-bar {
+  position: absolute;
+  left: 0;
+  color: #fff;
+  background: var(--forest);
+  border-radius: 50%
+}
+
+#play-bar svg {
+  fill: currentColor
+}
+
+#play-bar[aria-busy=true] {
+  opacity: .6
+}
+
+#bar-error {
+  color: #903e29;
+  font-size: .875rem;
+  margin-bottom: 10px
+}
+
 #close-parts {
   position: absolute;
   right: 0
@@ -3051,11 +3118,22 @@ textarea:focus-visible {
   opacity: .55
 }
 
-#parts-table tbody tr:hover > * {
+#parts-table tbody:not(:has(.playing)) tr:hover > * {
   background: #e7efde
 }
 
-#parts-table tr:hover .held {
+#parts-table tbody tr.playing > * {
+  background: #dce9cd;
+  box-shadow: inset 0 1px #93ac7f, inset 0 -1px #93ac7f
+}
+
+#parts-table tbody tr.playing th {
+  color: #fff;
+  background: var(--forest)
+}
+
+#parts-table tbody:not(:has(.playing)) tr:hover .held,
+#parts-table tr.playing .held {
   visibility: visible
 }
 

@@ -28,6 +28,13 @@ export const MIN_OCTAVE = -4;
 export const MAX_OCTAVE = 4;
 export const MIN_TEMPO = 0.25;
 export const MAX_TEMPO = 32;
+export const MIDI_REFERENCE = 62; // D4 is 一 at capo zero.
+
+export function pitchFromMidi(number) {
+  const relative = number - MIDI_REFERENCE;
+  const octave = Math.floor(relative / 12);
+  return { pitch: relative - octave * 12, octave };
+}
 
 /** A step is always an eighth note, regardless of the score's meter. */
 export function stepsPerBar(project) {
