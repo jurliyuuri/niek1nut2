@@ -144,7 +144,7 @@ test('pasting onto the source does not reattack its held notes or prompt for unc
   assert.deepEqual(plan.splits, part.splits);
 });
 
-test('repeated duplication advances over a boundary stop and adds bars as needed', () => {
+test('repeated pasting advances over a boundary stop and adds bars as needed', () => {
   const project = emptyProject();
   project.bars = 2;
   const [part] = project.tracks;
@@ -238,7 +238,7 @@ test('triplets pasted into a simpler part retain exact timing, empty splits and 
   assert.deepEqual(importABC(exportABC(project)).project, project);
 });
 
-test('the finest split can be duplicated at the old end without exceeding the new bar', () => {
+test('the finest split can be pasted at the old end without exceeding the new bar', () => {
   const project = emptyProject();
   project.meter = { numerator: 3, denominator: 16 };
   const [part] = project.tracks;

@@ -102,7 +102,7 @@ export function planPaste(project, part, step, phrase) {
     if (at < from || at >= to) return true;
     const next = replacements.get(at);
     // A stop at the insertion point simply releases the preceding passage.
-    // Repeated Duplicate should advance without confirming that stop each time.
+    // Repeated pastes can advance without confirming that stop each time.
     if (!(at === from && e.type === 'stop') && (!next || !sameSound(e, next))) overwrite = true;
     return false;
   });

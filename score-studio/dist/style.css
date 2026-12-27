@@ -980,7 +980,7 @@ h1 {
   pointer-events: none
 }
 
-.split-cell > .note-cell > .unicode-label,
+.split-cell > .note-cell .unicode-label,
 .preview-pair .unicode-label {
   left: 4px;
   writing-mode: vertical-rl;
@@ -988,7 +988,7 @@ h1 {
   white-space: nowrap
 }
 
-.split-cell > .note-cell:first-child > .unicode-label,
+.split-cell > .note-cell:first-child .unicode-label,
 .preview-pair .preview-cell:first-child .unicode-label {
   left: auto;
   right: 4px
@@ -2861,13 +2861,13 @@ textarea:focus-visible {
   height: 15px
 }
 
-#duplicate, #finish-paste {
+#copy, #finish-paste {
   background: var(--forest);
   border-color: var(--forest);
   color: #fff
 }
 
-#duplicate:hover, #finish-paste:hover {
+#copy:hover, #finish-paste:hover {
   background: #36644e
 }
 
@@ -2938,6 +2938,15 @@ textarea:focus-visible {
   --cell-height: min(100cqh, 100cqw);
   direction: ltr;
   height: 100%
+}
+
+/* A single brush preview lives inside the real trapezoidal button. */
+.split-cell > .note-cell:first-child .preview-cell {
+  padding-left: calc(var(--slant) / 2)
+}
+
+.split-cell > .note-cell:nth-child(2) .preview-cell {
+  padding-right: calc(var(--slant) / 2)
 }
 
 .score-grid .bar-label.paste-target,

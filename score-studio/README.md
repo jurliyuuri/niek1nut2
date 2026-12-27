@@ -74,6 +74,8 @@ The tuning descriptions use rounded cycles per ctu. Exact values are `243.008511
 - Browser-local autosave and validated JSON project import/export. Version 1 and 2 projects migrate to version 3 without changing their notes, rests, or timing. Older browser save keys remain available.
 - WAV export: one exact score pass, 44.1 kHz stereo PCM16, with the selected tuning and track settings. Rendering is limited to ten minutes.
 
+With **筆**, hover over a cell or either half of a split to preview the selected pitch or 止 in amber. Pitch and octave keys update the preview even when the pointer stays still. Click to write. Moving away leaves the score unchanged.
+
 Choose **Split**, then click one cell in the active part. The divider slopes down to the right at 70°. The right half plays first and keeps the original symbol. The left half starts halfway through the cell. Leave it blank to sustain the sound, or enter a note or 止. Splitting returns to Write. Up and Down follow both halves in playback order.
 
 Choose **Split** again and click either half to join them. If the left half contains a symbol, the editor asks before removing it. Undo restores both halves. A finer grid can show the midpoint as an ordinary row boundary. Autosave, JSON and unchanged studio ABC exports remember the divider even when both halves are blank.
@@ -82,11 +84,10 @@ Editing notes pauses playback. Splitting an empty or occupied cell and switching
 
 ### Repeating music
 
-- Click a bar heading such as **四位隊** to select the entire bar. Drag across headings to select several bars. **Option/Alt-drag** a heading onto another bar to copy that one bar directly.
+- Click a bar heading such as **四位隊** to select the entire bar. Drag across headings to select several bars.
 - Choose **Select** to drag across cells, even across a bar line. Either half of a split cell can be an endpoint. **Shift-click** extends from the original selection, including after navigating to another page.
-- **Duplicate** (⌘/Ctrl+D) repeats the passage immediately after itself and selects the new copy. Press it again to keep repeating. Extra bars are added as needed, up to the score limit.
-- For repeated placements, click **Copy**, then click each destination heading or starting cell. You can switch parts between placements. Click **Done** to finish.
-- With the keyboard, **⌘/Ctrl+C** copies the selection and activates Select. Click a destination or move the cursor with the arrow keys, then press **⌘/Ctrl+V**. **Esc** cancels selection or paste mode and returns to writing.
+- Click **Copy** or press **⌘/Ctrl+C**. Hover to preview and click each destination heading or starting cell to paste. You can switch parts between placements. Extra bars are added as needed, up to the score limit.
+- You can also use the arrow keys to preview a destination and **⌘/Ctrl+V** to paste at the cursor. Click **Done** to finish or press **Esc** to return to writing.
 
 Hover over a destination to preview the paste in amber. The preview includes blank cells, splits, and any note or 止 needed to preserve the following music. Finer rhythms fit into the existing rows from right to left so the pointer stays on the same cell. Moving away clears the preview. When replacing music, the preview stays visible until you choose **Replace** or **Cancel**.
 

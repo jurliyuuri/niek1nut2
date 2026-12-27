@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { emptyProject, stepsPerBar, totalSteps } from '../dist/project.js';
 import { scoreGrid } from '../dist/score-grid.js';
 import { scoreUnit, span, destination, gestureFor, bindScoreGestures } from '../dist/score-selection.js';
-import { copyPhrase, planPaste } from '../dist/phrases.js';
+import { copyPhrase } from '../dist/phrases.js';
 
 function units(project, divisor = 1) {
   const grid = scoreGrid(project, project.tracks[0], divisor);
@@ -62,13 +62,9 @@ test('ordinary click stays with the active tool, Shift-click safely extends a ce
   assert.equal(gestureFor(unit(1), {}, { tool: 'draw', pasting: true }).action, 'paste');
 });
 
-// Exercise pointer capture and the synthetic click after release independently of
-// a particular browser's handling of Option/Alt as a window-manager shortcut.
-test('Option/Alt-drag copies just the source bar on release and never writes a cell', t => {
+test('dragging headings only selects bars, including with Alt held', t => {
   const project = emptyProject();
   project.bars = 5;
-  const part = project.tracks[0];
-  part.events = [{ type: 'note', step: 24, pitch: 2, octave: 1 }, { type: 'stop', step: 27 }];
   const unit = units(project);
   const label = step => ({
     unit: unit(step, 'bar'),
@@ -86,13 +82,13 @@ test('Option/Alt-drag copies just the source bar on release and never writes a c
   globalThis.document = { elementFromPoint: x => x < 250 ? fifth : fourth };
   globalThis.cancelAnimationFrame = () => {};
   t.after(() => { delete globalThis.window; delete globalThis.document; delete globalThis.cancelAnimationFrame; });
-  const plans = [];
-  const cancel = bindScoreGestures(score, {
+  const selections = [];
+  const { cancel } = bindScoreGestures(score, {
     begin: (button, event) => gestureFor(button.unit, event, { tool: 'draw' }),
     preview() {},
-    finish({ action, source }, target) {
-      assert.equal(action, 'duplicate');
-      plans.push(planPaste(project, part, target.unit.start, copyPhrase(part, source.start, source.end)));
+    finish({ action, anchor }, target) {
+      assert.equal(action, 'select');
+      selections.push(span(anchor, target.unit));
     },
     write: () => assert.fail('a consumed drag must not write a note'),
   });
@@ -102,12 +98,58 @@ test('Option/Alt-drag copies just the source bar on release and never writes a c
   handlers.pointermove(release);
   cancel();
   handlers.pointerup(release);
-  assert.equal(plans.length, 0);
+  assert.equal(selections.length, 0);
   handlers.pointerdown(down);
   handlers.pointermove(release);
   handlers.pointerup(release);
   handlers.click({ target: fifth, detail: 1 });
-  assert.equal(plans.length, 1);
-  assert.deepEqual(plans[0].events.map(e => e.step), [24, 27, 32, 35]);
-  assert.equal(plans[0].events[2].pitch, 2);
+  assert.deepEqual(selections, [span(fourth.unit, fifth.unit)]);
+});
+
+test('hover refreshes a stationary brush, skips touch and clears on pointer exit', t => {
+  const handlers = {};
+  let underPointer;
+  const score = {
+    closest: () => null,
+    querySelector: () => underPointer,
+    addEventListener(name, handler) { handlers[name] = handler; },
+  };
+  const cell = step => ({ dataset: { step }, closest() { return this; } });
+  const right = cell('0'), left = cell('0.5');
+  underPointer = right;
+  globalThis.window = { addEventListener(name, handler) { handlers[name] = handler; } };
+  t.after(() => { delete globalThis.window; });
+  const marks = [];
+  const writes = [];
+  const { refreshHover } = bindScoreGestures(score, {
+    hover: button => marks.push(button?.dataset.step ?? null),
+    begin: () => null,
+    write: step => writes.push(step),
+  });
+  handlers.pointermove({ target: right, pointerType: 'touch' });
+  handlers.pointermove({ target: right, buttons: 1 });
+  handlers.pointermove({ target: right, shiftKey: true });
+  handlers.pointermove({ target: right });
+  handlers.pointermove({ target: right });
+  refreshHover();
+  handlers.pointermove({ target: left });
+  handlers.pointerleave();
+  refreshHover();
+  assert.deepEqual(marks, ['0', '0', '0.5', null]);
+  handlers.pointermove({ target: right });
+  handlers.pointerdown({ target: right, isPrimary: true, button: 0 });
+  handlers.pointermove({ target: left, buttons: 1 });
+  handlers.pointermove({ target: right });
+  underPointer = null;
+  refreshHover();
+  handlers.blur();
+  assert.deepEqual(marks.slice(4), ['0', null, '0', null]);
+  assert.deepEqual(writes, []);
+  handlers.pointermove({ target: left });
+  handlers.pointerdown({ target: left, isPrimary: true, button: 0 });
+  handlers.click({ target: left, detail: 1 });
+  assert.deepEqual(writes, [0.5]);
+  underPointer = cell('1');
+  refreshHover();
+  assert.equal(marks.at(-1), '1');
 });

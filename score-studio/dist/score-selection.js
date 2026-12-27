@@ -27,16 +27,15 @@ export function destination(start, phrase) {
 }
 
 // Decide on pointer-down, before focus moves or a modifier is released.
-export function gestureFor(source, { altKey, shiftKey }, { pasting, tool, selection, cursor }) {
-  if (altKey && source.kind === 'bar') return { action: 'duplicate', source };
-  if (pasting) return { action: 'paste', source };
+export function gestureFor(source, { shiftKey }, { pasting, tool, selection, cursor }) {
+  if (pasting) return { action: 'paste' };
   if (source.kind === 'cell' && tool !== 'select' && !shiftKey) return null;
   let anchor = source;
   if (shiftKey) {
     if (selection?.kind === source.kind) anchor = selection.anchor;
     else if (cursor) anchor = cursor;
   }
-  return { action: 'select', source, anchor };
+  return { action: 'select', anchor };
 }
 
 // The grid is rebuilt on edits and page changes. Capture on its stable parent
@@ -44,7 +43,7 @@ export function gestureFor(source, { altKey, shiftKey }, { pasting, tool, select
 export function bindScoreGestures(score, { begin, preview, finish, hover, write }) {
   const viewport = score.closest('.paper-viewport');
   const item = el => el?.closest('.bar-label, .note-cell');
-  let drag, frame, hovered, consumed = false;
+  let drag, frame, hovered = null, consumed = false;
 
   function targetAt(x, y) {
     const node = document.elementFromPoint(x, y);
@@ -80,13 +79,20 @@ export function bindScoreGestures(score, { begin, preview, finish, hover, write 
     preview(operation, null);
   }
 
+  function refreshHover() {
+    if (drag || !hovered) return;
+    // An edit can rebuild the grid while the pointer stays still.
+    hovered = score.querySelector('.note-cell:hover, .bar-label:hover');
+    if (hovered) hover(hovered);
+  }
+
   score.addEventListener('pointerdown', event => {
     if (!event.isPrimary || event.button !== 0 || drag) return;
     consumed = false;
-    hovered = null;
     const source = item(event.target);
     const operation = source && begin(source, event);
     if (!operation) return;
+    hovered = null;
     event.preventDefault();
     consumed = true;
     drag = { id: event.pointerId, operation, target: source, bars: source.matches('.bar-label') };
@@ -95,7 +101,10 @@ export function bindScoreGestures(score, { begin, preview, finish, hover, write 
   });
   score.addEventListener('pointermove', event => {
     if (!drag) {
-      const target = item(event.target);
+      // Hover is visual only. Do not draw tentative notes while panning,
+      // extending a selection, or holding down a mouse button.
+      const target = event.buttons || event.shiftKey || event.pointerType === 'touch'
+        ? null : item(event.target);
       if (hovered !== target) hover(target);
       hovered = target;
       return;
@@ -136,5 +145,5 @@ export function bindScoreGestures(score, { begin, preview, finish, hover, write 
     if (operation) finish(operation, source);
     else write(Number(source.dataset.step));
   });
-  return cancel;
+  return { cancel, refreshHover };
 }
