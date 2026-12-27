@@ -932,6 +932,13 @@ $('#percussion').onchange = event => commit(draft => {
     instrument.midiProgram = 0;
   }
 });
+// Customizable pickers return focus from the option to the field, even
+// when reselecting the same value. Release it for the note shortcuts.
+for (const select of document.querySelectorAll('#grid-resolution, #palette-layout, #voice')) {
+  select.addEventListener('focus', event => {
+    if (event.relatedTarget instanceof HTMLOptionElement) select.blur();
+  });
+}
 $('#grid-resolution').onchange = event => { gridChoice = Number(event.target.value); event.target.blur(); selectedStep = -1; selection = null; render(); };
 $('#previous-bars').onclick = () => { pageStart = Math.max(0, pageStart - grid.pageSize); render(); restorePaperPosition(0); };
 $('#next-bars').onclick = () => { pageStart += grid.pageSize; render(); restorePaperPosition(0); };
@@ -1274,7 +1281,8 @@ document.addEventListener('paste', event => {
 });
 
 document.addEventListener('keydown', event => {
-  if (event.isComposing) return;
+  // Let the open picker handle Escape before dismissing its parent popover.
+  if (event.isComposing || event.target.closest('option')) return;
   if (!$('#capo-popover').hidden && event.key === 'Escape') { event.preventDefault(); closeCapoPopover(true); return; }
   if (editingText(event)) return;
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); history(!event.shiftKey); return; }

@@ -115,7 +115,7 @@ Bindings follow physical QWERTY key positions. The Shift modifier keeps the same
 
 The tone palette offers three views: **傾道**, a horizontally scrollable chromatic row spanning five consecutive octaves (下下一 through 上上六 at Octave 0); **左豊右貧**, five three-note columns on the left and four on the right; and **声網**, an 8×8 square grid. In 声網, moving down raises the pitch by a whole tone and moving left raises it by a perfect fourth, from 下下混 at the upper right to 上上叮 at the lower left at Octave 0. The octave buttons shift all three views and the selected note together, up to four octaves in either direction. This changes palette input only, leaving the score and capo untouched. Notes outside the supported sounding range are disabled. The octave shift starts at zero when the page opens; layout choice is remembered in this browser separately from the score.
 
-Choosing a palette releases the dropdown's focus so note shortcuts work immediately. All instrument names, including 軟平琴 and 正清, use the custom font in the sound selector.
+Browsers supporting [customizable selects](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Customizable_select) use the field's font in the open menu, including Linzklar for 軟平琴 and 正清. Closing the palette, grid or instrument menu returns keyboard control to the score. Other browsers retain the system picker, which may use the system font.
 
 ## Global capo
 

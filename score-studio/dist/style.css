@@ -92,6 +92,67 @@ select {
   font-size: .875rem
 }
 
+/* Let the browser draw both the field and its popup with the page's font.
+   The field already has its own chevron. Keep the checkmark in the UI font. */
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  select,
+  select::picker(select) {
+    appearance: base-select
+  }
+
+  select::picker-icon {
+    display: none
+  }
+
+  select::picker(select) {
+    font: inherit;
+    color: #263b32;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    box-shadow: 0 6px 18px #263b3226;
+    margin-block: 4px;
+    padding: 4px;
+    overscroll-behavior: contain
+  }
+
+  select option {
+    font: inherit;
+    font-size: 1rem;
+    line-height: 1.25;
+    padding: 7px 10px;
+    border-radius: 4px;
+    gap: 8px;
+    cursor: pointer
+  }
+
+  select option::checkmark {
+    font-family: var(--ui);
+    order: 1;
+    margin-inline-start: auto
+  }
+
+  select option:checked {
+    background: #e6ecdf;
+    color: var(--forest)
+  }
+
+  select option:hover {
+    background: #f0f4ec
+  }
+
+  select option:focus-visible {
+    outline: 2px solid #a56a3b;
+    outline-offset: -2px
+  }
+
+  @media (pointer: coarse) {
+    select option {
+      min-height: 44px
+    }
+  }
+}
+
 svg {
   width: 20px;
   height: 20px;
