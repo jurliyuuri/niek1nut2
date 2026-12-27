@@ -66,7 +66,7 @@ The tuning descriptions use rounded cycles per ctu. Exact values are `243.008511
 - Up to **256 bars and 32 monophonic tracks**, playing together.
 - Fixed meters with numerator 1–16 and denominator 2, 4, 8, or 16.
 - Onsets at multiples of 1/48 of an eighth note (1/384 of a whole note), including the midpoint of the finest grid row.
-- The automatic grid shows every imported onset. Sixteenth, triplet, and thirty-second grid choices add editing positions without hiding existing events.
+- **Automatic** chooses the number of rows per bar separately for each 連川, using that part's notes, stops and dividers. All parts share the meter and playback clock. Sixteenth, triplet, and thirty-second grid choices add editing positions without hiding existing events.
 - The paper adjusts row height to the screen. If a bar would make the symbols too small, it continues in adjacent columns under the same heading. Playback scrolls horizontally only. Resizing preserves note timing and keeps both halves of a split cell together.
 - Long scores show up to sixteen bars per page, fewer for dense subdivisions. Earlier/Later controls navigate pages; playback follows the score.
 - Plucked, soft-key, pure-tone, and basic percussion synthesis. Percussion is an approximation, not a General MIDI sound library.
@@ -126,7 +126,7 @@ For 冠光, the same 高鼓 voice also plays MIDI 41 (low floor tom) using a 1.6
 
 Use **Load data → ABC notation** to choose a `.abc` file or paste notation. **Export → Export ABC** downloads the current score. Import is undoable and reports conversion limitations before replacement. Parsing and conversion run locally using pinned [abcjs 6.7.3](https://github.com/paulrosen/abcjs); [its sequencing API](https://docs.abcjs.net/visual/render-abc-result#setupaudio) supplies performed notes.
 
-Plain ABC imports use the fewest rows per bar that can place every note and 止 on a row boundary or midpoint. In a 4/4 score with a single sixteenth note, the bar keeps eight rows and only the affected part gets a split cell. Scores with splits open in **Automatic** view. You can still choose a finer grid. An unchanged studio export restores the original layout, including empty dividers.
+Plain ABC imports choose the fewest rows per bar for each part that place every note and 止 on a row boundary or midpoint. In 4/4 a part with a single sixteenth note can keep eight rows and use one split cell, even when another part contains triplets. Scores with splits open in **Automatic** view. You can still choose a finer grid. An unchanged studio export restores saved dividers, including empty ones.
 
 **ABC D4 (MIDI 62) maps to 一**, following the explicit “D = 300.27 Hz” marking in the supplied MuseScore file. Other pitches retain their semitone offsets. Playback uses the selected app tuning, not A440.
 
@@ -140,7 +140,7 @@ Limitations are reported rather than silently quantized: multiple tunes per file
 
 - **jamata:** available in Load preset samples. Sixteen 4/4 bars, three parts, 158 notes, quarter note = 240 BPM.
 - **我心常在汝:** available in Load preset samples. Fifty-four 4/4 bars, four parts, 542 notes and 136 rest/stop events, quarter note = 148.2798 BPM. Uses the four sampled instruments. Its notes, rests and rhythms are preserved, including dotted durations and the later whistle entrance.
-- The **冠光** preset has twenty-seven 2/4 bars. Its tempo is rounded from the source's 75 BPM to **一ctu撃2**, giving a duration of 54 ctu (43.7022 seconds). Each bar has twelve rows for the koto triplet, with local splits for sixteenth notes. The flute and koto each use two monophonic tracks, preserving 67 melodic attacks, tied chords and rests. The drums have 80 distinct strikes. Two players start the piece, one plays at bar 13, and one more joins each bar through bar 17. Each has volume 0.24. All nine tracks are editable, with automatic capo selection on loading.
+- The **冠光** preset has twenty-seven 2/4 bars. Its tempo is rounded from the source's 75 BPM to **一ctu撃2**, giving a duration of 54 ctu (43.7022 seconds). Only 琴 · 一 uses twelve rows per bar for its triplet. The other eight parts use four rows per bar, with split cells for the sixteenth-note drum rolls. The flute and koto each use two monophonic tracks, preserving 67 melodic attacks, tied chords and rests. The drums have 80 distinct strikes. Two players start the piece, one plays at bar 13, and one more joins each bar through bar 17. Each has volume 0.24. All nine tracks are editable, with automatic capo selection on loading.
 
 冠光 uses the existing piccolo sound for traverso/flute and synthesized plucked strings for koto. Their melodic dynamics and one marcato marking are approximated by fixed levels and full written note lengths. The drum buildup is stepped rather than continuous, and repeated hits cut off the room tail at the next strike, making the rolls somewhat drier than the supplied WAV. The preset's import confirmation explains the main sound approximations; the editor's monophonic model is unchanged.
 

@@ -222,6 +222,25 @@ function confirmAction(title, text, action, buttonText = 'Continue', warnings = 
   $('#confirm-dialog').showModal();
 }
 
+function switchTrack(id) {
+  // A different grid can have a different number of bars per page. Follow
+  // musical time, without carrying an editing selection onto another part.
+  const bounds = $('#paper-viewport').getBoundingClientRect();
+  const visible = cell => {
+    const rect = cell.getBoundingClientRect();
+    return rect.left >= bounds.left && rect.right <= bounds.right;
+  };
+  const selected = cellAtStep(selectedStep);
+  const anchor = playing ? currentStep
+    : selected && visible(selected) ? selectedStep
+    : Number(renderedCells.find(visible)?.dataset.step ?? pageStart * stepsPerBar(project));
+  activeTrackId = id;
+  selectedStep = -1;
+  pageStart = Math.floor(anchor / stepsPerBar(project));
+  render();
+  revealStep(anchor);
+}
+
 function renderTracks() {
   const list = $('#track-list');
   list.replaceChildren();
@@ -238,7 +257,7 @@ function renderTracks() {
     voiceName.title = preset.englishName;
     names.append(element('span', 'track-name', label), voiceName);
     main.append(names);
-    main.addEventListener('click', () => { activeTrackId = item.id; selectedStep = -1; render(); });
+    main.addEventListener('click', () => switchTrack(item.id));
     const controls = element('div', 'track-controls');
     for (const [property, symbol, name] of [['muted', '無言', 'Mute'], ['solo', '唯言', 'Solo']]) {
       const button = element('button', item[property] ? 'active' : '', symbol);
@@ -273,19 +292,20 @@ function fitPaper() {
 
 function renderScore() {
   const score = $('#score');
+  const part = track();
   score.replaceChildren();
-  score.classList.toggle('deep-register', project.tracks.some(t => t.events.some(event => event.type === 'note' && Math.abs(writtenNote(event, t).octave) > 2)));
+  score.classList.toggle('deep-register', part.events.some(event => event.type === 'note' && Math.abs(writtenNote(event, part).octave) > 2));
   const barLength = stepsPerBar(project);
   const previousSize = grid?.pageSize;
-  grid = scoreGrid(project, track(), gridChoice);
+  grid = scoreGrid(project, part, gridChoice);
   fitPaper();
   pageStart = grid.pageFor(pageStart, previousSize, selectedStep);
   if (selectedStep >= 0) selectedStep = grid.cellAt(selectedStep);
   const pageEnd = Math.min(project.bars, pageStart + grid.pageSize);
   const focusStep = selectedStep >= pageStart * barLength && selectedStep < pageEnd * barLength ? selectedStep : pageStart * barLength;
-  const events = new Map(track().events.map(event => [event.step, event]));
+  const events = new Map(part.events.map(event => [event.step, event]));
   // Walk in playback order, including the right and then left halves of a row.
-  let latest = track().events.findLast(event => event.step < pageStart * barLength);
+  let latest = part.events.findLast(event => event.step < pageStart * barLength);
   function makeCell(step, bar, half = '') {
     const event = events.get(step);
     if (event) latest = event;
@@ -338,7 +358,7 @@ function renderScore() {
   $('#page-label').textContent = `始${formatInteger(pageStart + 1)}位隊 行${formatInteger(pageEnd)}位隊`;
   $('.page-controls').hidden = project.bars <= grid.pageSize;
   $('#grid-resolution').title = `${formatInteger(grid.divisor * 2)} cells per quarter note; imported rhythms remain visible.`;
-  $('#note-count').textContent = countLabel(track().events.filter(event => event.type === 'note').length, 'note');
+  $('#note-count').textContent = countLabel(part.events.filter(event => event.type === 'note').length, 'note');
   $('#bar-count').textContent = $('#score-bars').textContent = `${formatInteger(project.bars)} 隊`;
   $('#add-bar').disabled = project.bars >= MAX_BARS;
   $('#remove-bar').disabled = project.bars <= 1;
@@ -718,8 +738,7 @@ $('#add-track').onclick = () => {
   if (project.tracks.length >= MAX_TRACKS) return;
   const id = `track-${Date.now()}`;
   commit(draft => { draft.tracks.push({ id, name: `Instrument ${draft.tracks.length + 1}`, voice: 'plucked', volume: 0.6, muted: false, solo: false, events: [] }); });
-  activeTrackId = id;
-  render();
+  switchTrack(id);
 };
 $('#add-bar').onclick = () => commit(draft => { if (draft.bars < MAX_BARS) draft.bars += 1; });
 $('#remove-bar').onclick = () => {

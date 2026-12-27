@@ -38,13 +38,14 @@ test('冠光 preserves the complete 27-bar, 2/4 score within the monophonic proj
   }
 });
 
-test('冠光 uses twelve rows per bar with local splits for every sixteenth-note midpoint', () => {
+test('only the 琴 part containing the triplet needs twelve rows per bar in 冠光', () => {
+  assert.deepEqual(project.tracks.map(track => scoreGrid(project, track).rowsPerBar),
+    [4, 4, 12, 4, 4, 4, 4, 4, 4]);
   assert.deepEqual(project.tracks.map(track => track.splits?.length ?? 0), [0, 0, 7, 0, 28, 24, 20, 16, 12]);
   for (const track of project.tracks) {
     const grid = scoreGrid(project, track);
-    assert.equal(grid.rowsPerBar, 12);
     const splits = track.events.filter(event => event.step % 1 === 0.5)
-      .map(({ step }) => ({ step, divisor: 3 }));
+      .map(({ step }) => ({ step, divisor: grid.divisor }));
     assert.deepEqual(track.splits ?? [], splits);
     for (const { step } of track.events) {
       assert.equal(grid.cellAt(step), step, `${track.name} at ${step}`);
@@ -110,8 +111,8 @@ test('冠光 survives ABC exchange with split chords, triplets, rolls, and all p
   assert.deepEqual(imported.project, project);
   assert.deepEqual(imported.warnings, []);
 
-  // A plain ABC player may discard the studio comment. Its notes still
-  // determine the same compact grid across the koto and drum parts.
+  // A plain ABC player may discard the studio comment. Each part's notes
+  // still determine its own compact grid.
   const plain = importABC(exported.split('\n').slice(1).join('\n')).project;
   assert.deepEqual(plain.tracks.map(track => track.splits), project.tracks.map(track => track.splits));
   assert.deepEqual(plain.tracks.map(track => track.events), project.tracks.map(track => track.events));

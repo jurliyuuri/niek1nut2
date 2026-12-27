@@ -24,42 +24,38 @@ export function barLayout(rowsPerBar, beatsPerBar, width, height, deepRegister =
   return { columns, rows, cellHeight, padding };
 }
 
-/** Give freshly imported parts the coarsest shared rows that fit notes and stops. */
+/** Give each imported part the coarsest rows that fit its notes and stops. */
 export function addImportSplits(project) {
   // A bar must end on a row boundary. Events may also fall halfway through
   // a row, so its length must divide twice each event's position in ticks.
-  let rowTicks = gcd(TICKS, tick(stepsPerBar(project)));
+  const baseTicks = gcd(TICKS, tick(stepsPerBar(project)));
   for (const part of project.tracks) {
+    let rowTicks = baseTicks;
     for (const event of part.events) rowTicks = gcd(rowTicks, 2 * tick(event.step));
-  }
-  const divisor = TICKS / rowTicks;
-  for (const part of project.tracks) {
+    const divisor = TICKS / rowTicks;
     const splits = part.events.filter(event => tick(event.step) % rowTicks !== 0)
       .map(({ step }) => ({ step, divisor }));
     if (splits.length) part.splits = splits;
   }
 }
 
-/** The columns share row boundaries. Only the active part supplies local dividers. */
+/** Parts share bar lines and playback time. Each part sets its own row boundaries. */
 export function scoreGrid(project, active, choice = 1) {
   const barLength = stepsPerBar(project);
   const end = tick(totalSteps(project));
   let rowTicks = gcd(TICKS / choice, tick(barLength));
   const midpoints = new Set();
-  for (const part of project.tracks) {
-    const local = part === active ? midpoints : new Set();
-    for (const split of part.splits ?? []) {
-      rowTicks = gcd(rowTicks, TICKS / split.divisor);
-      local.add(tick(split.step));
-    }
-    for (const event of part.events) {
-      const at = tick(event.step);
-      if (local.has(at)) continue;
-      // Reserve one tick for halving even the finest row. A plain ABC import
-      // can have a note on that tick without an explicit divider.
-      if (at % 2) local.add(at);
-      rowTicks = gcd(rowTicks, at % 2 ? at * 2 : at);
-    }
+  for (const split of active.splits ?? []) {
+    rowTicks = gcd(rowTicks, TICKS / split.divisor);
+    midpoints.add(tick(split.step));
+  }
+  for (const event of active.events) {
+    const at = tick(event.step);
+    if (midpoints.has(at)) continue;
+    // Reserve one tick for halving even the finest row. Older projects
+    // can have a note on that tick without an explicit divider.
+    if (at % 2) midpoints.add(at);
+    rowTicks = gcd(rowTicks, at % 2 ? at * 2 : at);
   }
 
   const divisor = TICKS / rowTicks;

@@ -74,6 +74,16 @@ test('a lone sixteenth splits just its own cell and keeps the other part on eigh
   assert.deepEqual(importABC(exportABC(project)).project, project);
 });
 
+test('triplets in one voice leave another voice free to split eighths and a third voice silent', () => {
+  const { project } = importABC(abc('V:1\n(3DDD z6 |\nV:2\nD/2 z/2 D7 |\nV:3\nz8 |'));
+  assert.deepEqual(project.tracks.map(part => scoreGrid(project, part).rowsPerBar), [24, 8, 8]);
+  assert.deepEqual(project.tracks.map(part => part.splits), [undefined, [{ step: 0.5, divisor: 1 }], undefined]);
+  const [triplets, straight] = project.tracks;
+  assert.equal(scoreGrid(project, triplets).cellAt(2 / 3), 2 / 3);
+  assert.equal(scoreGrid(project, straight).cellAt(2 / 3), 0.5);
+  assert.deepEqual(importABC(exportABC(project)).project, project);
+});
+
 test('a sixteenth ending in silence gets a local stop, including after an ABC edit', () => {
   const { project } = importABC(abc('D/2 z/2 D7 |'));
   const [part] = project.tracks;
@@ -162,9 +172,9 @@ test('ABC encodes split timing in the music and preserves empty dividers in app 
   assert.deepEqual(importABC(exported).project, project);
   const plain = importABC(exported.split('\n').slice(1).join('\n')).project;
   assert.deepEqual(midiNotes(plain), midiNotes(project));
-  // The fine second part puts both first-part notes on ordinary boundaries.
-  // Only the onset at 1/48 still needs a local divider in the plain ABC.
-  assert.equal(plain.tracks[0].splits, undefined);
+  // Only the empty divider at 2.5 needs metadata. The second part's much
+  // finer grid has no effect on the first part's sixteenth notes.
+  assert.deepEqual(plain.tracks[0].splits, project.tracks[0].splits.slice(0, 2));
   assert.deepEqual(plain.tracks[1].splits, [{ step: 1 / 48, divisor: 24 }]);
   const invalid = updateMetadata(exported, metadata => { metadata.tracks[0].splits[0].step = 0; });
   const recovered = importABC(invalid);

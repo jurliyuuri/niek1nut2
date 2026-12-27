@@ -6,7 +6,7 @@ import { barLayout, scoreGrid, toggleSplit } from '../dist/score-grid.js';
 const note = step => ({ type: 'note', step, pitch: 2, octave: 0 });
 const stop = step => ({ type: 'stop', step });
 
-test('冠光 fits all twelve rows into one column on laptops and portrait phones', () => {
+test('the triplet part in 冠光 fits twelve rows in one column on laptops and portrait phones', () => {
   for (const [width, height] of [[1024, 600], [1280, 720], [1536, 768], [1920, 1080], [390, 844]]) {
     const { columns, rows, cellHeight, padding } = barLayout(12, 2, width, height);
     assert.equal(columns, 1);
@@ -150,4 +150,24 @@ test('joining the last fine split restores all bars when the score fits on one p
   const joined = scoreGrid(project, part);
   assert.equal(joined.pageFor(start, dense.pageSize, 80), 0);
   assert.equal(dense.pageFor(0, joined.pageSize, 80), start);
+});
+
+test('a fine divider affects only its own part, including page size and manual grid choices', () => {
+  const project = emptyProject();
+  project.bars = 32;
+  const [dense, plain] = project.tracks;
+  dense.splits = [{ step: 1 / 48, divisor: 24 }];
+  const fine = scoreGrid(project, dense);
+  const coarse = scoreGrid(project, plain);
+  assert.equal(fine.rowsPerBar, 192);
+  assert.equal(fine.pageSize, 5);
+  assert.equal(coarse.rowsPerBar, 8);
+  assert.equal(coarse.pageSize, 16);
+  assert.equal(scoreGrid(project, plain, 2).rowsPerBar, 16);
+  assert.equal(scoreGrid(project, dense, 2).rowsPerBar, 192);
+  const bar = 21;
+  assert.equal(fine.pageFor(bar), 20);
+  assert.equal(coarse.pageFor(bar), 16);
+  assert.equal(fine.cellAt(bar * 8 + 0.25), bar * 8 + 0.25);
+  assert.equal(coarse.cellAt(bar * 8 + 0.25), bar * 8);
 });

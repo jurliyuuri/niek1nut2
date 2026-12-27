@@ -28,9 +28,6 @@ DESTINATION = PROJECT_ROOT / "dist" / "examples" / "crown-light.json"
 BARS = 27
 STEPS_PER_BAR = 4
 LENGTH = BARS * STEPS_PER_BAR
-# The koto triplet needs thirds of an eighth. Sixteenths land halfway
-# through the middle row and only split the part that plays them.
-ROWS_PER_STEP = 3
 DURATIONS = {"half": Fraction(1, 2), "quarter": Fraction(1, 4),
              "eighth": Fraction(1, 8), "16th": Fraction(1, 16)}
 INSTRUMENTS = [("声筒", "piccolo", 73, 0.6), ("琴", "plucked", 107, 0.7)]
@@ -47,8 +44,8 @@ DRUM_PLAYERS = [(0.24, [(0, LENGTH)]), (0.24, [(0, 48), (52, LENGTH)]),
 
 
 def step_number(value):
-    """Every position in this score must fit a row or its midpoint."""
-    assert (value * ROWS_PER_STEP * 2).denominator == 1, f"Unsupported rhythmic position: {value}"
+    """This score combines sixteenth notes and eighth-note triplets."""
+    assert (value * 6).denominator == 1, f"Unsupported rhythmic position: {value}"
     return int(value) if value.denominator == 1 else float(value)
 
 
@@ -188,12 +185,17 @@ def split_lanes(notes):
 def make_track(identifier, name, voice, program, volume, notes, percussion=False):
     events = []
     splits = []
+    # Work in exact fractions after separating the lanes. Only the lane
+    # containing the triplet needs thirds of an eighth, even within the koto.
+    needs_triplets = any((note[edge] * 2).denominator != 1
+                         for note in notes for edge in ("step", "end"))
+    rows_per_step = 3 if needs_triplets else 1
 
     def append(step, kind, **fields):
         position = step_number(step)
         events.append({"step": position, "type": kind, **fields})
-        if (step * ROWS_PER_STEP).denominator == 2:
-            splits.append({"step": position, "divisor": ROWS_PER_STEP})
+        if (step * rows_per_step).denominator == 2:
+            splits.append({"step": position, "divisor": rows_per_step})
 
     notes = sorted(notes, key=lambda note: note["step"])
     for index, note in enumerate(notes):
