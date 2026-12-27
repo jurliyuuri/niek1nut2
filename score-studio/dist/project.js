@@ -21,7 +21,7 @@ export const VOICE_PRESETS = Object.freeze({
 const VOICES = new Set(Object.keys(VOICE_PRESETS));
 export const SECONDS_PER_CTU = 0.8093;
 export const STEPS_PER_BAR = 8;
-export const STEP_SUBDIVISIONS = 24;
+export const STEP_SUBDIVISIONS = 48;
 export const MAX_BARS = 256;
 export const MAX_TRACKS = 32;
 export const MIN_OCTAVE = -4;
@@ -213,6 +213,31 @@ function trackEvents(source, path, length, modern) {
   return events;
 }
 
+// A split records the midpoint of a row, even if neither half has a symbol.
+// Its original divisor lets the editor distinguish a local half from a full row.
+function trackSplits(splits, path, length) {
+  const maxDivisor = STEP_SUBDIVISIONS / 2;
+  if (!Array.isArray(splits) || splits.length > length * STEP_SUBDIVISIONS) {
+    throw new Error(`${path} splits must be an array of cell midpoints within the score.`);
+  }
+  const seen = new Set();
+  return splits.map((split, index) => {
+    const label = `${path}, split ${index + 1}`;
+    object(split, label);
+    const divisor = number(split.divisor, `${label} divisor`, 1, maxDivisor, true);
+    if (maxDivisor % divisor) throw new Error(`${label} divisor must divide ${maxDivisor}.`);
+    const rawStep = number(split.step, `${label} step`, 0, length);
+    const halfRow = Math.round(rawStep * divisor * 2);
+    const step = halfRow / (divisor * 2);
+    if (halfRow % 2 !== 1 || halfRow + 1 > length * divisor * 2 || Math.abs(rawStep - step) > 1e-7) {
+      throw new Error(`${label} must be the midpoint of a complete cell.`);
+    }
+    if (seen.has(step)) throw new Error(`${label} repeats a split midpoint.`);
+    seen.add(step);
+    return { step, divisor };
+  }).sort((a, b) => a.step - b.step);
+}
+
 /** Validate saved JSON, migrate legacy scores, and copy only recognized fields. */
 export function validateProject(input) {
   object(input, 'Project');
@@ -260,6 +285,7 @@ export function validateProject(input) {
     if (trackIds.has(source.id)) throw new Error(`Track IDs must be unique: "${source.id}" is repeated.`);
     trackIds.add(source.id);
     if (!VOICES.has(source.voice)) throw new Error(`${path} voice must be one of: ${[...VOICES].join(', ')}.`);
+    const splits = modern && source.splits !== undefined ? trackSplits(source.splits, path, length) : [];
     return {
       id: source.id,
       name: label(source.name, `${path} name`, 32),
@@ -271,6 +297,7 @@ export function validateProject(input) {
       ...(source.percussion === undefined ? {} : { percussion: boolean(source.percussion, `${path} percussion`) }),
       ...(source.voice === 'conga' ? { percussion: true } : {}),
       events: legacy ? legacyNotes(source, path, length) : trackEvents(source, path, length, modern),
+      ...(splits.length ? { splits } : {}),
     };
   });
   return project;

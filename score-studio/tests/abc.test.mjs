@@ -103,6 +103,32 @@ test('authored stops and long notes round trip alongside exact tuning, tempo and
   assert.deepEqual(result.warnings, []);
 });
 
+test('ABC encodes split timing in the music and preserves empty dividers in app metadata', () => {
+  const project = createProject();
+  project.tracks[0].splits = [
+    { step: 0.5, divisor: 1 }, { step: 1.5, divisor: 1 }, { step: 2.5, divisor: 1 },
+  ];
+  project.tracks[0].events = [
+    { step: 0, type: 'note', pitch: 0, octave: 0 },
+    { step: 0.5, type: 'note', pitch: 2, octave: 0 },
+    { step: 1.5, type: 'stop' },
+  ];
+  project.tracks[1].splits = [{ step: 1 / 48, divisor: 24 }];
+  project.tracks[1].events = [
+    { step: 1 / 48, type: 'note', pitch: 4, octave: 0 },
+    { step: 1 / 24, type: 'stop' },
+  ];
+  const exported = exportABC(project);
+  assert.deepEqual(importABC(exported).project, project);
+  const plain = importABC(exported.split('\n').slice(1).join('\n')).project;
+  assert.deepEqual(midiNotes(plain), midiNotes(project));
+  assert.ok(plain.tracks.every(track => !Object.hasOwn(track, 'splits')));
+  const invalid = updateMetadata(exported, metadata => { metadata.tracks[0].splits[0].step = 0; });
+  const recovered = importABC(invalid);
+  assert.deepEqual(recovered.project, plain);
+  assert.ok(recovered.warnings.some(warning => warning.includes('invalid')));
+});
+
 test('manual capo choices round trip without changing the sounding ABC notes', async () => {
   const source = await readFile(new URL('../dist/examples/jamata.abc', import.meta.url), 'utf8');
   const project = importABC(source).project;

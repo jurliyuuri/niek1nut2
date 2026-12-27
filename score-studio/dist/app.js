@@ -1,4 +1,5 @@
-import { GLYPHS, TUNINGS, VOICE_PRESETS, createProject, emptyProject, validateProject, formatTime, stepsPerBar, totalSteps, MAX_BARS, MAX_TRACKS, MIN_OCTAVE, MAX_OCTAVE, MIN_TEMPO, MAX_TEMPO, stepSeconds, cyclesPerCtu, resolveTrackNotes, tempoToBpm } from './project.js';
+import { GLYPHS, TUNINGS, VOICE_PRESETS, createProject, emptyProject, validateProject, formatTime, stepsPerBar, totalSteps, STEP_SUBDIVISIONS, MAX_BARS, MAX_TRACKS, MIN_OCTAVE, MAX_OCTAVE, MIN_TEMPO, MAX_TEMPO, stepSeconds, cyclesPerCtu, resolveTrackNotes, tempoToBpm } from './project.js';
+import { scoreGrid, toggleSplit } from './score-grid.js';
 import { AudioEngine, frequencyFor } from './audio.js';
 import { importABC, exportABC } from './abc.js';
 import { MicrophoneTuner, pitchForFrequency } from './tuner.js';
@@ -45,23 +46,12 @@ let toastTimer;
 let confirmation;
 let pageStart = 0;
 let gridChoice = 1;
+let grid;
 let renderedCells = [];
 let highlightedCell;
 const tuner = new MicrophoneTuner();
-const tick = step => Math.round(step * 24) / 24;
-const gcd = (a, b) => b ? gcd(b, a % b) : a;
-function gridDivisor() {
-  let divisor = gridChoice;
-  const ticks = [stepsPerBar(project) * 24, ...project.tracks.flatMap(t => t.events.map(e => Math.round(e.step * 24)))];
-  for (const value of ticks) {
-    const required = 24 / gcd(24, value);
-    divisor = divisor * required / gcd(divisor, required);
-  }
-  return divisor;
-}
-const pageSize = () => Math.max(1, Math.min(16, Math.floor(1024 / (stepsPerBar(project) * gridDivisor()))));
 function cellAtStep(step) {
-  if (step < pageStart * stepsPerBar(project) || step >= Math.min(project.bars, pageStart + pageSize()) * stepsPerBar(project)) return null;
+  if (step < pageStart * stepsPerBar(project) || step >= Math.min(project.bars, pageStart + grid.pageSize) * stepsPerBar(project)) return null;
   return renderedCells.findLast(cell => Number(cell.dataset.step) <= step + 1e-7);
 }
 const undoStack = [];
@@ -157,15 +147,15 @@ async function togglePlayback() {
       onTime(seconds) {
         if (request !== playRequest) return;
         elapsedSeconds = seconds;
-        currentStep = Math.min(seconds / stepSeconds(project.tempo), totalSteps(project) - 1 / 24);
+        currentStep = Math.min(seconds / stepSeconds(project.tempo), totalSteps(project) - 1 / STEP_SUBDIVISIONS);
         const bar = Math.floor(currentStep / stepsPerBar(project));
-        if (bar < pageStart || bar >= pageStart + pageSize()) revealStep(currentStep);
+        if (bar < pageStart || bar >= pageStart + grid.pageSize) revealStep(currentStep);
         updateTransport();
       },
       onEnd() {
         if (request !== playRequest) return;
         playing = false;
-        currentStep = totalSteps(project) - 1 / gridDivisor();
+        currentStep = grid.cellAt(totalSteps(project));
         elapsedSeconds = totalSteps(project) * stepSeconds(project.tempo);
         updateTransport();
       },
@@ -203,11 +193,8 @@ function reconcile(musicalPosition = currentStep) {
   if (!project.tracks.some(item => item.id === activeTrackId)) activeTrackId = project.tracks[0].id;
   const length = totalSteps(project);
   const position = Math.min(musicalPosition, length);
-  currentStep = Math.min(position, length - 1 / 24);
+  currentStep = Math.min(position, length - 1 / STEP_SUBDIVISIONS);
   elapsedSeconds = position * stepSeconds(project.tempo);
-  const divisor = gridDivisor();
-  selectedStep = selectedStep < 0 ? -1 : tick(Math.min(Math.floor((selectedStep + 1e-7) * divisor) / divisor, length - 1 / divisor));
-  pageStart = Math.min(pageStart, Math.max(0, project.bars - pageSize()));
 }
 
 function history(backward) {
@@ -278,44 +265,56 @@ function renderScore() {
   const score = $('#score');
   score.replaceChildren();
   score.classList.toggle('deep-register', project.tracks.some(t => t.events.some(event => event.type === 'note' && Math.abs(writtenNote(event, t).octave) > 2)));
-  const notes = resolveTrackNotes(track(), totalSteps(project));
-  const divisor = gridDivisor();
   const barLength = stepsPerBar(project);
-  const pageEnd = Math.min(project.bars, pageStart + pageSize());
-  const events = new Map(track().events.map(event => [Math.round(event.step * 24), event]));
+  const previousSize = grid?.pageSize;
+  grid = scoreGrid(project, track(), gridChoice);
+  pageStart = grid.pageFor(pageStart, previousSize, selectedStep);
+  if (selectedStep >= 0) selectedStep = grid.cellAt(selectedStep);
+  const pageEnd = Math.min(project.bars, pageStart + grid.pageSize);
+  const focusStep = selectedStep >= pageStart * barLength && selectedStep < pageEnd * barLength ? selectedStep : pageStart * barLength;
+  const events = new Map(track().events.map(event => [event.step, event]));
+  // Walk in playback order, including the right and then left halves of a row.
+  let latest = track().events.findLast(event => event.step < pageStart * barLength);
+  function makeCell(step, bar, half = '') {
+    const event = events.get(step);
+    if (event) latest = event;
+    const note = latest?.type === 'note' ? writtenNote(latest) : null;
+    const cell = element('button', `note-cell${step === selectedStep ? ' selected' : ''}`);
+    cell.dataset.step = step;
+    cell.tabIndex = step === focusStep ? 0 : -1;
+    const beat = Number(((step - bar * barLength) / (8 / project.meter.denominator) + 1).toFixed(3));
+    const sound = event?.type === 'stop' ? '止, stop sound' : note ? `${event ? '' : 'continue '}${notation(note)}, ${frequencyLabel(latest)}` : 'silent';
+    const label = `Bar ${formatInteger(bar + 1)}位隊, beat ${Number.isInteger(beat) ? formatInteger(beat) : beat}${half}: ${sound}`;
+    cell.setAttribute('aria-label', label);
+    cell.dataset.label = label;
+    if (event?.type === 'stop') {
+      cell.classList.add('stop-cell');
+      cell.append(element('span', 'glyph', '止'));
+      if (showUnicode) cell.append(element('span', 'unicode-label', '止'));
+    } else if (event?.type === 'note') {
+      const symbol = element('span', `note-symbol${note.octave ? ' with-prefix' : ''}${Math.abs(note.octave) >= 2 ? ' double-prefix' : ''}`);
+      if (note.octave) symbol.append(element('span', 'glyph octave-prefix', prefix(note.octave)));
+      symbol.append(element('span', 'glyph', GLYPHS[note.pitch]));
+      cell.append(symbol);
+      if (showUnicode) cell.append(element('span', 'unicode-label', notation(note)));
+    }
+    cell.addEventListener('click', () => writeAt(step));
+    cell.addEventListener('contextmenu', event => { event.preventDefault(); eraseAt(step); });
+    cell.addEventListener('focus', () => { selectedStep = step; markSelection(); });
+    return cell;
+  }
   for (let bar = pageStart; bar < pageEnd; bar += 1) {
     const column = element('div', 'bar');
-    const barNumber = formatInteger(bar + 1) + '位隊';
-    column.append(element('div', 'bar-label glyph', barNumber));
-    for (let cellIndex = 0; cellIndex < Math.round(barLength * divisor); cellIndex += 1) {
-      const offset = cellIndex / divisor;
-      const step = tick(bar * barLength + offset);
-      const event = events.get(Math.round(step * 24));
-      const sounding = notes.find(n => n.step <= step && n.step + n.duration > step);
-      const note = sounding && writtenNote(sounding);
-      const cell = element('button', `note-cell${step === selectedStep ? ' selected' : ''}`);
-      cell.dataset.step = step;
-      cell.tabIndex = step === (selectedStep >= pageStart * barLength && selectedStep < pageEnd * barLength ? selectedStep : pageStart * barLength) ? 0 : -1;
-      const beat = Number((offset / (8 / project.meter.denominator) + 1).toFixed(3));
-      const sound = event?.type === 'stop' ? '止, stop sound' : note ? `${event ? '' : 'continue '}${notation(note)}, ${frequencyLabel(sounding)}` : 'silent';
-      const label = `Bar ${barNumber}, beat ${Number.isInteger(beat) ? formatInteger(beat) : beat}: ${sound}`;
-      cell.setAttribute('aria-label', label);
-      cell.dataset.label = label;
-      if (event?.type === 'stop') {
-        cell.classList.add('stop-cell');
-        cell.append(element('span', 'glyph', '止'));
-        if (showUnicode) cell.append(element('span', 'unicode-label', '止'));
-      } else if (event?.type === 'note') {
-        const symbol = element('span', `note-symbol${note.octave ? ' with-prefix' : ''}${Math.abs(note.octave) >= 2 ? ' double-prefix' : ''}`);
-        if (note.octave) symbol.append(element('span', 'glyph octave-prefix', prefix(note.octave)));
-        symbol.append(element('span', 'glyph', GLYPHS[note.pitch]));
-        cell.append(symbol);
-        if (showUnicode) cell.append(element('span', 'unicode-label', notation(note)));
+    column.append(element('div', 'bar-label glyph', formatInteger(bar + 1) + '位隊'));
+    for (let i = 0; i < grid.rowsPerBar; i += 1) {
+      const row = grid.rowAt(bar * barLength + i / grid.divisor);
+      if (row.split) {
+        const pair = element('div', 'split-cell');
+        pair.append(makeCell(row.start, bar, ', first half (right)'), makeCell(row.midpoint, bar, ', second half (left)'));
+        column.append(pair);
+      } else {
+        column.append(makeCell(row.start, bar));
       }
-      cell.addEventListener('click', () => writeAt(step));
-      cell.addEventListener('contextmenu', event => { event.preventDefault(); eraseAt(step); });
-      cell.addEventListener('focus', () => { selectedStep = step; markSelection(); });
-      column.append(cell);
     }
     score.append(column);
   }
@@ -324,8 +323,8 @@ function renderScore() {
   $('#previous-bars').disabled = pageStart === 0;
   $('#next-bars').disabled = pageEnd >= project.bars;
   $('#page-label').textContent = `始${formatInteger(pageStart + 1)}位隊 行${formatInteger(pageEnd)}位隊`;
-  $('.page-controls').hidden = project.bars <= pageSize();
-  $('#grid-resolution').title = `${formatInteger(divisor * 2)} cells per quarter note; imported rhythms remain visible.`;
+  $('.page-controls').hidden = project.bars <= grid.pageSize;
+  $('#grid-resolution').title = `${formatInteger(grid.divisor * 2)} cells per quarter note; imported rhythms remain visible.`;
   $('#note-count').textContent = countLabel(track().events.filter(event => event.type === 'note').length, 'note');
   $('#bar-count').textContent = $('#score-bars').textContent = `${formatInteger(project.bars)} 隊`;
   $('#add-bar').disabled = project.bars >= MAX_BARS;
@@ -475,8 +474,8 @@ function render({ scrollToStart = false } = {}) {
 
 function revealStep(step) {
   const bar = Math.floor(step / stepsPerBar(project));
-  if (bar < pageStart || bar >= pageStart + pageSize()) {
-    pageStart = Math.floor(bar / pageSize()) * pageSize();
+  if (bar < pageStart || bar >= pageStart + grid.pageSize) {
+    pageStart = grid.pageFor(bar);
     renderScore();
     updateTransport();
   }
@@ -521,8 +520,26 @@ function shiftPaletteOctave(amount) {
   updateTool();
 }
 
+function splitAt(step) {
+  const row = grid.rowAt(step);
+  const second = row.split && track().events.find(event => event.step === row.midpoint);
+  function apply() {
+    selectedStep = row.start;
+    tool = 'draw';
+    commit(draft => toggleSplit(draft.tracks.find(t => t.id === activeTrackId), row, grid.divisor),
+      { stopPlayback: Boolean(second) });
+    $(`[data-step="${selectedStep}"]`)?.focus({ preventScroll: true });
+  }
+  if (second) {
+    confirmAction('Join these halves?', 'Joining removes the symbol on the left and keeps the right half. Undo can restore both halves.', apply, 'Join');
+  } else {
+    apply();
+  }
+}
+
 function writeAt(step) {
   selectedStep = step;
+  if (tool === 'split') { splitAt(step); return; }
   if (tool === 'erase') { eraseAt(step); return; }
   if (pitch !== null && !writable({ pitch, octave })) { toast('Choose a closer octave for this capo.'); return; }
   const event = pitch === null ? { step, type: 'stop' } : soundingNote({ step, type: 'note', pitch, octave });
@@ -547,13 +564,17 @@ function eraseAt(step) {
 }
 
 function updateTool() {
-  for (const name of ['draw', 'erase']) {
+  for (const name of ['draw', 'split', 'erase']) {
     $(`#${name}-tool`).classList.toggle('active', tool === name);
     $(`#${name}-tool`).setAttribute('aria-pressed', String(tool === name));
   }
-  document.querySelectorAll('.note-cell').forEach(cell => {
-    cell.title = `${cell.dataset.label}. ${tool === 'erase' ? 'Click to erase this symbol' : `Click to write ${notation({ pitch, octave })}`}.`;
-  });
+  $('#score').classList.toggle('splitting', tool === 'split');
+  $('#split-hint').textContent = tool === 'split' ? 'Click a cell to split or join. Right half plays first.' : '';
+  for (const cell of renderedCells) {
+    let action = tool === 'erase' ? 'Click to erase this symbol' : `Click to write ${notation({ pitch, octave })}`;
+    if (tool === 'split') action = cell.closest('.split-cell') ? 'Join these halves' : 'Split into two equal halves';
+    cell.title = `${cell.dataset.label}. ${action}.`;
+  }
 }
 
 function download(blob, extension, title = project.title) {
@@ -621,9 +642,9 @@ $('#percussion').onchange = event => commit(draft => {
     instrument.midiProgram = 0;
   }
 });
-$('#grid-resolution').onchange = event => { gridChoice = Number(event.target.value); selectedStep = -1; render(); };
-$('#previous-bars').onclick = () => { pageStart = Math.max(0, pageStart - pageSize()); render(); $('#paper-viewport').scrollLeft = $('#paper-viewport').scrollWidth; };
-$('#next-bars').onclick = () => { pageStart += pageSize(); render(); $('#paper-viewport').scrollLeft = $('#paper-viewport').scrollWidth; };
+$('#grid-resolution').onchange = event => { gridChoice = Number(event.target.value); event.target.blur(); selectedStep = -1; render(); };
+$('#previous-bars').onclick = () => { pageStart = Math.max(0, pageStart - grid.pageSize); render(); $('#paper-viewport').scrollLeft = $('#paper-viewport').scrollWidth; };
+$('#next-bars').onclick = () => { pageStart += grid.pageSize; render(); $('#paper-viewport').scrollLeft = $('#paper-viewport').scrollWidth; };
 $('#voice').onchange = event => commit(draft => {
   const instrument = draft.tracks.find(t => t.id === activeTrackId);
   instrument.voice = event.target.value;
@@ -657,6 +678,7 @@ $('#show-key-shortcuts').onchange = event => {
 };
 $('#stop-note').onclick = () => selectPitch(null);
 $('#draw-tool').onclick = () => { tool = 'draw'; updateTool(); };
+$('#split-tool').onclick = () => { tool = tool === 'split' ? 'draw' : 'split'; updateTool(); };
 $('#erase-tool').onclick = () => { tool = 'erase'; updateTool(); };
 $('#undo').onclick = () => history(true);
 $('#redo').onclick = () => history(false);
@@ -672,7 +694,11 @@ $('#remove-bar').onclick = () => {
   if (project.bars <= 1) return;
   const remove = () => commit(draft => {
     draft.bars -= 1;
-    draft.tracks.forEach(item => { item.events = item.events.filter(event => event.step < totalSteps(draft)); });
+    const end = totalSteps(draft);
+    for (const item of draft.tracks) {
+      item.events = item.events.filter(event => event.step < end);
+      if (item.splits) item.splits = item.splits.filter(split => split.step < end);
+    }
   });
   const hasNotes = project.tracks.some(item => item.events.some(event => event.step >= (project.bars - 1) * stepsPerBar(project)) || resolveTrackNotes(item, totalSteps(project)).some(note => note.step + note.duration > (project.bars - 1) * stepsPerBar(project)));
   if (hasNotes) confirmAction('Remove the last bar?', 'Notes in the last bar will be removed or shortened. You can restore them with Undo.', remove, 'Remove bar');
@@ -931,17 +957,17 @@ document.addEventListener('keydown', event => {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); history(!event.shiftKey); return; }
   if (event.target.closest('#capo-button, #capo-popover')) return;
   if (event.metaKey || event.ctrlKey || event.altKey) return;
+  if (event.key === 'Escape' && tool === 'split') { tool = 'draw'; updateTool(); return; }
   if (event.code === 'Space') { event.preventDefault(); if (!event.repeat) togglePlayback(); return; }
   if (event.key === 'Backspace' || event.key === 'Delete') { if (selectedStep >= 0) { event.preventDefault(); eraseAt(selectedStep); } return; }
   const octaveChange = octaveShiftForKey(event);
   if (octaveChange) { event.preventDefault(); if (!event.repeat) shiftPaletteOctave(octaveChange); return; }
   const keyboardNote = noteForKey(event, octaveShift);
   if (keyboardNote) { event.preventDefault(); if (!event.repeat) selectPitch(keyboardNote.pitch, keyboardNote.octave); return; }
-  const increment = 1 / gridDivisor();
-  const moves = { ArrowDown: increment, ArrowUp: -increment, ArrowLeft: stepsPerBar(project), ArrowRight: -stepsPerBar(project) };
-  if (Object.hasOwn(moves, event.key)) {
+  const next = grid.move(selectedStep < 0 ? pageStart * stepsPerBar(project) : selectedStep, event.key);
+  if (next !== undefined) {
     event.preventDefault();
-    selectedStep = tick(Math.max(0, Math.min(totalSteps(project) - increment, Math.max(0, selectedStep) + moves[event.key])));
+    selectedStep = next;
     markSelection();
     revealStep(selectedStep);
     $(`[data-step="${selectedStep}"]`)?.focus({ preventScroll: true });

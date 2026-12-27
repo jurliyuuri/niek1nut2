@@ -1,9 +1,8 @@
 import ABCJS from './vendor/abcjs-6.7.3.js';
-import { bpmToTempo, tempoToBpm, validateProject, resolveTrackNotes, stepsPerBar, totalSteps, VOICE_PRESETS } from './project.js';
+import { bpmToTempo, tempoToBpm, validateProject, resolveTrackNotes, stepsPerBar, totalSteps, VOICE_PRESETS, STEP_SUBDIVISIONS as TICKS_PER_STEP } from './project.js';
 import { recommendCapo } from './capo.js';
 
 const METADATA_PREFIX = '% niek1nut2: ';
-const TICKS_PER_STEP = 24;
 const MIDI_REFERENCE = 62; // D4 is 一 in the supplied source score.
 const MAX_TEXT_LENGTH = 1_000_000;
 
@@ -20,7 +19,7 @@ function gridTime(value) {
   const result = Math.round(value * TICKS_PER_STEP) / TICKS_PER_STEP;
   // abcjs rounds individual tuplets to six decimal places in whole-note units.
   if (!Number.isFinite(value) || Math.abs(result - value) > 0.0001)
-    fail('This rhythm needs a finer division than 1/24 of an eighth note. No notes were imported.');
+    fail(`This rhythm needs a finer division than 1/${TICKS_PER_STEP} of an eighth note. No notes were imported.`);
   return result;
 }
 function voiceTimeMaps(tune) {

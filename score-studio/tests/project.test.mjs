@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  GLYPHS, TUNINGS, SECONDS_PER_CTU, STEPS_PER_BAR, MIN_TEMPO, MAX_TEMPO,
+  GLYPHS, TUNINGS, SECONDS_PER_CTU, STEPS_PER_BAR, STEP_SUBDIVISIONS, MIN_TEMPO, MAX_TEMPO,
   createProject, emptyProject, validateProject, formatTime,
   bpmToTempo, tempoToBpm, stepSeconds, cyclesPerCtu, resolveTrackNotes, stepsPerBar, totalSteps,
 } from '../dist/project.js';
@@ -143,6 +143,46 @@ test('meter and fractional onsets preserve dotted rhythms, triplets and tick pre
   }
 });
 
+test('JSON preserves local splits independently of notes, stops and empty cells', () => {
+  const project = emptyProject();
+  project.tracks[0].splits = [
+    { step: 32 - 1 / 48, divisor: 24 },
+    { step: 2.5, divisor: 1 },
+    { step: 1 / 6 + 1e-9, divisor: 3, extra: 'ignored' },
+    { step: 1.5, divisor: 1 },
+  ];
+  project.tracks[0].events = [note(0), note(1 / 6, 3), stop(1.5), note(32 - 1 / 48)];
+  project.tracks[1].splits = [];
+  const result = validateProject(JSON.parse(JSON.stringify(project)));
+  assert.deepEqual(result.tracks[0].splits, [
+    { step: 1 / 6, divisor: 3 }, { step: 1.5, divisor: 1 },
+    { step: 2.5, divisor: 1 }, { step: 32 - 1 / 48, divisor: 24 },
+  ]);
+  assert.equal(Object.hasOwn(result.tracks[1], 'splits'), false);
+  assert.deepEqual(result.tracks[0].events, project.tracks[0].events);
+  const notes = resolveTrackNotes(result.tracks[0], 32);
+  closeTo(notes[0].duration, 1 / 6);
+  closeTo(notes[1].duration, 1.5 - 1 / 6);
+  closeTo(notes[2].duration, 1 / 48);
+  assert.deepEqual(validateProject(JSON.parse(JSON.stringify(result))), result);
+});
+
+test('split midpoints must be unique, aligned to their own cells and inside the score', () => {
+  const project = emptyProject();
+  for (const splits of [
+    null, {}, [null], [{}], [{ step: 0.5, divisor: '1' }], [{ step: 0.5, divisor: 0 }],
+    [{ step: 0.5, divisor: 1.5 }], [{ step: 0.1, divisor: 5 }], [{ step: 1 / 96, divisor: 48 }],
+    [{ step: -0.5, divisor: 1 }], [{ step: 32.5, divisor: 1 }], [{ step: 32, divisor: 1 }],
+    [{ step: 0.5, divisor: 2 }], [{ step: 0.51, divisor: 1 }], [{ step: '0.5', divisor: 1 }],
+    [{ step: 0.5, divisor: 1 }, { step: 0.5 + 1e-9, divisor: 3 }],
+  ]) {
+    project.tracks[0].splits = splits;
+    assert.throws(() => validateProject(project), /split/, JSON.stringify(splits));
+  }
+  project.version = 2;
+  assert.equal(Object.hasOwn(validateProject(project).tracks[0], 'splits'), false);
+});
+
 test('MIDI instrument and percussion settings survive import and reject malformed values', () => {
   const source = emptyProject();
   Object.assign(source.tracks[0], { midiProgram: 127, percussion: true });
@@ -236,8 +276,9 @@ test('invalid event types, pitches, octave shifts and steps cannot enter the sco
   const project = emptyProject();
   project.tracks[0].events = [stop(32)];
   assert.throws(() => validateProject(project), /step/);
-  project.tracks[0].events = Array.from({ length: 769 }, (_, index) => stop(index / 24));
-  assert.throws(() => validateProject(project), /at most 768 events/);
+  const limit = totalSteps(project) * STEP_SUBDIVISIONS;
+  project.tracks[0].events = Array.from({ length: limit + 1 }, (_, index) => stop(index / STEP_SUBDIVISIONS));
+  assert.throws(() => validateProject(project), new RegExp(`at most ${limit} events`));
 });
 
 test('each step accepts one note or stop and adjacent events remain valid', () => {

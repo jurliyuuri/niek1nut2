@@ -816,6 +816,7 @@ h1 {
 }
 
 .score-grid {
+  --cell-height: 37px;
   display: flex;
   flex-direction: row-reverse;
   flex: 1;
@@ -853,29 +854,31 @@ h1 {
   flex-shrink: 0
 }
 
+.bar > :is(.note-cell, .split-cell) {
+  height: var(--cell-height);
+  flex: none;
+  border-bottom: 1px dashed #d8e0cf
+}
+
+.bar > :is(.note-cell, .split-cell):nth-child(odd) {
+  border-bottom: 1px solid #becbb1
+}
+
+.bar > :is(.note-cell, .split-cell):last-child {
+  border-bottom: 0
+}
+
 .note-cell {
   position: relative;
   width: 100%;
-  height: 37px;
-  min-height: 37px;
   padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-bottom: 1px dashed #d8e0cf;
   border-radius: 0;
   color: #345a39;
   background: transparent;
   outline-offset: -3px !important
-}
-
-.note-cell:nth-child(odd) {
-  border-bottom-style: solid;
-  border-bottom-color: #becbb1
-}
-
-.note-cell:last-child {
-  border-bottom: 0
 }
 
 .note-cell:hover {
@@ -921,6 +924,73 @@ h1 {
   left: 10px;
   font-size: .75rem;
   color: #ff00ff
+}
+
+/* A 70° line slopes down to the right, 20° from vertical. Use the actual
+   row height for both clipping edges so they meet even in tall registers. */
+.split-cell {
+  position: relative;
+  container-type: size
+}
+
+.split-cell .note-cell {
+  --slant: calc(100cqh * tan(20deg));
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: calc(50% + var(--slant) / 2)
+}
+
+.split-cell .note-cell:first-child {
+  right: 0;
+  padding-left: calc(var(--slant) / 2);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, var(--slant) 100%)
+}
+
+.split-cell .note-cell:last-child {
+  left: 0;
+  padding-right: calc(var(--slant) / 2);
+  clip-path: polygon(0 0, calc(100% - var(--slant)) 0, 100% 100%, 0 100%)
+}
+
+.split-cell::after,
+.splitting .bar > .note-cell:hover::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 1px;
+  background: #849c78;
+  transform: translateX(-50%) skewX(20deg);
+  pointer-events: none
+}
+
+.split-cell .unicode-label {
+  left: 4px;
+  writing-mode: vertical-rl;
+  font-size: .625rem;
+  white-space: nowrap
+}
+
+.split-cell .note-cell:first-child .unicode-label {
+  left: auto;
+  right: 4px
+}
+
+.splitting .note-cell {
+  cursor: crosshair
+}
+
+.splitting .bar > .note-cell:hover {
+  padding-left: 50%
+}
+
+.splitting .split-cell:hover .note-cell {
+  background: #ebf1e1 !important
+}
+
+#split-hint {
+  line-height: 1.4;
+  color: var(--forest)
 }
 
 .paper-title {
@@ -1413,9 +1483,8 @@ dialog a {
     padding-right: 55px
   }
 
-  .note-cell {
-    height: 45px;
-    min-height: 45px
+  .score-grid {
+    --cell-height: 45px
   }
 
   .score-paper {
@@ -1620,7 +1689,11 @@ dialog a {
   .score-instructions {
     flex-direction: column;
     gap: 5px;
-    margin-top: 21px
+    margin-top: 6px
+  }
+
+  #split-hint {
+    min-height: 1.4em
   }
 
   .composer {
@@ -2326,9 +2399,8 @@ dialog {
   }
 }
 
-.deep-register .note-cell {
-  height: 72px;
-  min-height: 72px
+.score-grid.deep-register {
+  --cell-height: 84px
 }
 
 .deep-register .note-symbol.double-prefix>.glyph {
@@ -2416,11 +2488,6 @@ dialog {
   color: #63715b;
   font-size: .875rem;
   margin-top: 8px
-}
-
-.deep-register .note-cell {
-  height: 84px;
-  min-height: 84px
 }
 
 /* Group file actions by what the musician wants to do. */

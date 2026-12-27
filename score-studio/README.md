@@ -65,7 +65,7 @@ The tuning descriptions use rounded cycles per ctu. Exact values are `243.008511
 
 - Up to **256 bars and 32 monophonic tracks**, playing together.
 - Fixed meters with numerator 1–16 and denominator 2, 4, 8, or 16.
-- Onsets at multiples of 1/24 of an eighth note (1/192 of a whole note), supporting ordinary dotted rhythms and triplets.
+- Onsets at multiples of 1/48 of an eighth note (1/384 of a whole note), including the midpoint of the finest grid row.
 - The automatic grid shows every imported onset. Sixteenth, triplet, and thirty-second grid choices add editing positions without hiding existing events.
 - Long scores show up to sixteen bars per page, fewer for dense subdivisions. Earlier/Later controls navigate pages; playback follows the score.
 - Plucked, soft-key, pure-tone, and basic percussion synthesis. Percussion is an approximation, not a General MIDI sound library.
@@ -73,7 +73,11 @@ The tuning descriptions use rounded cycles per ctu. Exact values are `243.008511
 - Browser-local autosave and validated JSON project import/export. Version 1 and 2 projects migrate to version 3 without changing their notes, rests, or timing. Older browser save keys remain available.
 - WAV export: one exact score pass, 44.1 kHz stereo PCM16, with the selected tuning and track settings. Rendering is limited to ten minutes.
 
-Editing pauses playback; switching the viewed track does not. Hiding the page pauses playback and stops microphone access. Browser saves are local to the browser and origin, not cloud synchronization. Download JSON for a complete editable backup.
+Choose **Split**, then click one cell in the active part. The divider slopes down to the right at 70°. The right half plays first and keeps the original symbol. The left half starts halfway through the cell. Leave it blank to sustain the sound, or enter a note or 止. Splitting returns to Write. Up and Down follow both halves in playback order.
+
+Choose **Split** again and click either half to join them. If the left half contains a symbol, the editor asks before removing it. Undo restores both halves. A finer grid can show the midpoint as an ordinary row boundary. Autosave, JSON and unchanged studio ABC exports remember the divider even when both halves are blank.
+
+Editing notes pauses playback. Splitting an empty or occupied cell and switching the viewed track keep playback running. Hiding the page pauses playback and stops microphone access. Browser saves are local to the browser and origin. Download JSON for a complete editable backup.
 
 Keyboard: the nine QWERTY columns from **Q–A–Z** through **O–L–.** select/audition the corresponding 左豊右貧 tones, including their written octaves. Press **1** or click **Raise octave** to shift the whole palette and its keyboard bindings up one octave; **5** or **Lower octave** shifts them down. For example, F plays 二 at Octave 0, 上二 at Octave +1, and 下二 at Octave −1. The shift carries across all palette views; choosing a note does not change it. Arrows navigate cells, Enter writes, Delete/Backspace erases, Space plays/pauses, and Ctrl/⌘ Z undoes (Shift redoes).
 
