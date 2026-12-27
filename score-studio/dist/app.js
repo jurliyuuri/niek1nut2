@@ -285,7 +285,7 @@ function renderScore() {
   const events = new Map(track().events.map(event => [Math.round(event.step * 24), event]));
   for (let bar = pageStart; bar < pageEnd; bar += 1) {
     const column = element('div', 'bar');
-    const barNumber = formatInteger(bar + 1);
+    const barNumber = formatInteger(bar + 1) + '位隊';
     column.append(element('div', 'bar-label glyph', barNumber));
     for (let cellIndex = 0; cellIndex < Math.round(barLength * divisor); cellIndex += 1) {
       const offset = cellIndex / divisor;
