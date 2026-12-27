@@ -80,6 +80,18 @@ Choose **Split** again and click either half to join them. If the left half cont
 
 Editing notes pauses playback. Splitting an empty or occupied cell and switching the viewed track keep playback running. Hiding the page pauses playback and stops microphone access. Browser saves are local to the browser and origin. Download JSON for a complete editable backup.
 
+### Repeating music
+
+- Click a bar heading such as **四位隊** to select the entire bar. Drag across headings to select several bars. **Option/Alt-drag** a heading onto another bar to copy that one bar directly.
+- Choose **Select** to drag across cells, even across a bar line. Either half of a split cell can be an endpoint. **Shift-click** extends from the original selection, including after navigating to another page.
+- **Duplicate** (⌘/Ctrl+D) repeats the passage immediately after itself and selects the new copy. Press it again to keep repeating. Extra bars are added as needed, up to the score limit.
+- For repeated placements, click **Copy**, then click each destination heading or starting cell. You can switch parts between placements. Click **Done** to finish.
+- With the keyboard, **⌘/Ctrl+C** copies the selection and activates Select. Click a destination or move the cursor with the arrow keys, then press **⌘/Ctrl+V**. **Esc** cancels selection or paste mode and returns to writing.
+
+The clipboard stays in the editor. Copying keeps the sounding pitches, stops, rests and musical timing across different grids. A held tone at either end can require a note or 止 at the boundary. The editor asks before replacing existing symbols inside a passage. Each placement and any bars it adds can be undone together with **⌘/Ctrl+Z**.
+
+### Keyboard and tone palette
+
 Keyboard: the nine QWERTY columns from **Q–A–Z** through **O–L–.** select/audition the corresponding 左豊右貧 tones, including their written octaves. Press **1** or click **Raise octave** to shift the whole palette and its keyboard bindings up one octave; **5** or **Lower octave** shifts them down. For example, F plays 二 at Octave 0, 上二 at Octave +1, and 下二 at Octave −1. The shift carries across all palette views; choosing a note does not change it. Arrows navigate cells, Enter writes, Delete/Backspace erases, Space plays/pauses, and Ctrl/⌘ Z undoes (Shift redoes).
 
 The default bindings at Octave 0 are:

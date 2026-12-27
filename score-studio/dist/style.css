@@ -137,7 +137,7 @@ h2 {
 #position, #meter, #track-volume-label, .track-name, #active-track-name,
 #capo-button, #note-count, #selected-frequency, #palette-octave,
 #tuner-capo, #tuner-detail, .sample-choice span, .dialog-feedback,
-#confirm-title, #confirm-notes-summary, .conversion-notes, .toast {
+#confirm-title, #confirm-text, #confirm-notes-summary, .conversion-notes, .toast {
   font-family: LinzklarHan, var(--ui)
 }
 
@@ -2820,5 +2820,131 @@ textarea:focus-visible {
 
   .sample-choice {
     gap: 7px
+  }
+}
+
+/* Context actions share the grid control row so selecting never moves the paper. */
+.phrase-tools,
+#selection-actions:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 6px
+}
+
+.phrase-tools {
+  min-height: 30px;
+  gap: 12px;
+  font-family: LinzklarHan, var(--ui)
+}
+
+.phrase-tools button:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 30px;
+  color: var(--forest);
+  border: 1px solid #cad5bf;
+  border-radius: 6px;
+  padding: 5px 9px;
+  font: 500 .8125rem var(--ui)
+}
+
+.phrase-tools svg {
+  width: 15px;
+  height: 15px
+}
+
+#duplicate, #finish-paste {
+  background: var(--forest);
+  border-color: var(--forest);
+  color: #fff
+}
+
+#duplicate:hover, #finish-paste:hover {
+  background: #36644e
+}
+
+#clear-selection {
+  border: 0;
+  width: 30px;
+  padding: 0;
+  font-size: 1.2rem
+}
+
+.score-grid {
+  -webkit-user-select: none;
+  user-select: none
+}
+
+.score-grid .bar-label {
+  touch-action: none;
+  padding: 0;
+  cursor: pointer;
+  outline-offset: -3px;
+  color: #607354
+}
+
+.score-grid .bar-label:hover {
+  background-color: #e0e9d5;
+  color: var(--forest)
+}
+
+.score-grid .bar-label[aria-pressed=true] {
+  color: white;
+  background-color: var(--forest)
+}
+
+.selecting .note-cell {
+  touch-action: none;
+  cursor: crosshair
+}
+
+.pasting :is(.note-cell, .bar-label) {
+  cursor: copy
+}
+
+.score-grid .note-cell.in-range:not(.playing) {
+  background: #ddebdc !important;
+  box-shadow: inset -3px 0 #477958
+}
+
+.score-grid .note-cell.in-range:hover:not(.playing) {
+  background: #cddfca !important
+}
+
+.score-grid :is(.bar-label, .note-cell).paste-target:not(.playing) {
+  color: #60401a;
+  background: #faebc6 !important;
+  box-shadow: inset -3px 0 #bd863d
+}
+
+@media (max-width: 800px) {
+  .score-instructions {
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    margin-block: 6px
+  }
+}
+
+@media (max-width: 550px) {
+  .score-heading {
+    flex-wrap: wrap;
+    row-gap: 6px
+  }
+
+  .phrase-tools {
+    flex: 1 0 100%;
+    gap: 6px;
+    justify-content: space-between
+  }
+
+  .phrase-tools button:not([hidden]) {
+    padding-inline: 7px
+  }
+
+  .phrase-tools svg {
+    display: none
   }
 }

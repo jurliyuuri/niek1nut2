@@ -1,5 +1,7 @@
 import { GLYPHS, TUNINGS, VOICE_PRESETS, createProject, emptyProject, validateProject, formatTime, stepsPerBar, totalSteps, STEP_SUBDIVISIONS, MAX_BARS, MAX_TRACKS, MIN_OCTAVE, MAX_OCTAVE, MIN_TEMPO, MAX_TEMPO, stepSeconds, cyclesPerCtu, resolveTrackNotes, tempoToBpm } from './project.js';
 import { barLayout, scoreGrid, toggleSplit } from './score-grid.js';
+import { bindScoreGestures, gestureFor, scoreUnit, span, destination } from './score-selection.js';
+import { copyPhrase, planPaste, applyPaste } from './phrases.js';
 import { AudioEngine, frequencyFor } from './audio.js';
 import { importABC, exportABC } from './abc.js';
 import { MicrophoneTuner, pitchForFrequency } from './tuner.js';
@@ -36,6 +38,9 @@ let octave = 0;
 let octaveShift = 0;
 let tool = 'draw';
 let selectedStep = -1;
+let selection = null;
+let clipboard = null;
+let pasting = false;
 let playing = false;
 let audioLoading = false;
 let currentStep = 0;
@@ -176,8 +181,8 @@ function commit(change, { scrollToStart = false, stopPlayback = true } = {}) {
   change(draft);
   let next;
   try { next = validateProject(draft); }
-  catch (error) { toast(error.message); render(); return; }
-  if (JSON.stringify(next) === previous) return;
+  catch (error) { toast(error.message); render(); return false; }
+  if (JSON.stringify(next) === previous) return true;
   if (stopPlayback) stop();
   const musicalPosition = elapsedSeconds / stepSeconds(project.tempo);
   undoStack.push(previous);
@@ -187,11 +192,17 @@ function commit(change, { scrollToStart = false, stopPlayback = true } = {}) {
   reconcile(musicalPosition);
   persist();
   render({ scrollToStart });
+  return true;
 }
 
 function reconcile(musicalPosition = currentStep) {
-  if (!project.tracks.some(item => item.id === activeTrackId)) activeTrackId = project.tracks[0].id;
+  if (!project.tracks.some(item => item.id === activeTrackId)) {
+    activeTrackId = project.tracks[0].id;
+    selection = null;
+    selectedStep = -1;
+  }
   const length = totalSteps(project);
+  if (selection?.end > length) selection = null;
   const position = Math.min(musicalPosition, length);
   currentStep = Math.min(position, length - 1 / STEP_SUBDIVISIONS);
   elapsedSeconds = position * stepSeconds(project.tempo);
@@ -202,6 +213,7 @@ function history(backward) {
   const destination = backward ? redoStack : undoStack;
   if (!source.length) return;
   stop();
+  resetSelection();
   const musicalPosition = elapsedSeconds / stepSeconds(project.tempo);
   destination.push(JSON.stringify(project));
   project = validateProject(JSON.parse(source.pop()));
@@ -235,6 +247,7 @@ function switchTrack(id) {
     : selected && visible(selected) ? selectedStep
     : Number(renderedCells.find(visible)?.dataset.step ?? pageStart * stepsPerBar(project));
   activeTrackId = id;
+  selection = null;
   selectedStep = -1;
   pageStart = Math.floor(anchor / stepsPerBar(project));
   render();
@@ -292,6 +305,7 @@ function fitPaper() {
 
 function renderScore() {
   const score = $('#score');
+  cancelGesture();
   const part = track();
   score.replaceChildren();
   score.classList.toggle('deep-register', part.events.some(event => event.type === 'note' && Math.abs(writtenNote(event, part).octave) > 2));
@@ -329,14 +343,14 @@ function renderScore() {
       cell.append(symbol);
       if (showUnicode) cell.append(element('span', 'unicode-label', notation(note)));
     }
-    cell.addEventListener('click', () => writeAt(step));
     cell.addEventListener('contextmenu', event => { event.preventDefault(); eraseAt(step); });
     cell.addEventListener('focus', () => { selectedStep = step; markSelection(); });
     return cell;
   }
   for (let bar = pageStart; bar < pageEnd; bar += 1) {
     const column = element('div', 'bar');
-    const label = element('div', 'bar-label');
+    const label = element('button', 'bar-label');
+    label.dataset.bar = bar;
     label.append(element('span', 'glyph', formatInteger(bar + 1) + '位隊'));
     column.append(label);
     for (let i = 0; i < grid.rowsPerBar; i += 1) {
@@ -366,12 +380,156 @@ function renderScore() {
 }
 
 function markSelection() {
-  document.querySelectorAll('.note-cell').forEach(cell => {
+  for (const cell of renderedCells) {
     const selected = Number(cell.dataset.step) === selectedStep;
     cell.classList.toggle('selected', selected);
     cell.tabIndex = selected ? 0 : -1;
-  });
+  }
 }
+
+// Selection and clipboard are editor state. Only the resulting music is saved.
+function unitAt(step, kind = 'cell') {
+  return scoreUnit(grid, stepsPerBar(project), step, kind);
+}
+
+function unitFor(button) {
+  return button.dataset.bar !== undefined
+    ? unitAt(Number(button.dataset.bar) * stepsPerBar(project), 'bar')
+    : unitAt(Number(button.dataset.step));
+}
+
+function resetSelection() {
+  cancelGesture();
+  selection = null;
+  pasting = false;
+  if (tool === 'select') tool = 'draw';
+}
+
+function chooseTool(name) {
+  resetSelection();
+  tool = name;
+  updateTool();
+}
+
+function clearSelection() {
+  selectedStep = -1;
+  chooseTool('draw');
+  markSelection();
+  if (renderedCells.length) renderedCells[0].tabIndex = 0;
+}
+
+function paintRange(range = selection, preview = null) {
+  const inside = (step, area) => !!area && step >= area.start && step < area.end;
+  for (const cell of renderedCells) {
+    const step = Number(cell.dataset.step);
+    cell.classList.toggle('in-range', inside(step, range));
+    cell.classList.toggle('paste-target', inside(step, preview));
+  }
+  const length = stepsPerBar(project);
+  for (const label of $('#score').querySelectorAll('.bar-label')) {
+    const start = Number(label.dataset.bar) * length;
+    const active = range?.kind === 'bar' && inside(start, range);
+    label.setAttribute('aria-pressed', String(active));
+    label.classList.toggle('paste-target', inside(start, preview));
+  }
+}
+
+function selectRange(range, cursor = range.start) {
+  selection = range;
+  selectedStep = grid.cellAt(cursor);
+  revealStep(cursor);
+  markSelection();
+  updateTool();
+  const focus = range.kind === 'bar'
+    ? $('#score').querySelector(`[data-bar="${Math.floor(cursor / stepsPerBar(project))}"]`)
+    : cellAtStep(cursor);
+  focus?.focus({ preventScroll: true });
+}
+
+function copySelection(forClick = true) {
+  const { start, end, kind } = selection;
+  clipboard = { phrase: copyPhrase(track(), start, end), kind };
+  pasting = forClick;
+  // Keyboard users can position the cursor with the mouse before Ctrl/⌘+V.
+  // Copy on the toolbar instead arms one-click pasting for repeated use.
+  if (!forClick) {
+    tool = 'select';
+    toast('Copied. Select a destination and press ⌘/Ctrl+V.');
+  }
+  updateTool();
+}
+
+function pasteAt(step, { phrase, kind }, repeat = false) {
+  let plan;
+  try { plan = planPaste(project, track(), step, phrase); }
+  catch (error) { toast(error.message); return; }
+  const apply = () => {
+    const success = commit(draft => applyPaste(draft, activeTrackId, plan));
+    if (!success) return;
+    pasting = repeat;
+    const barLength = stepsPerBar(project);
+    const wholeBars = kind === 'bar' && plan.start % barLength === 0 && plan.end % barLength === 0;
+    const unit = unitAt(plan.start, wholeBars ? 'bar' : 'cell');
+    selectRange({ ...span(unit), start: plan.start, end: plan.end });
+  };
+  if (plan.overwrite) {
+    const first = Math.floor(plan.start / stepsPerBar(project)) + 1;
+    const last = Math.ceil(plan.end / stepsPerBar(project));
+    const bars = formatInteger(first) + '位隊' + (first === last ? '' : ' – ' + formatInteger(last) + '位隊');
+    confirmAction('Replace this passage?', `${trackLabel(track().name)} · ${bars}. Undo restores the original passage.`, apply, 'Replace');
+    paintRange(selection, plan);
+  } else apply();
+}
+
+function duplicateSelection() {
+  const { start, end, kind } = selection;
+  pasteAt(end, { phrase: copyPhrase(track(), start, end), kind });
+}
+
+function pasteAtCursor() {
+  if (selectedStep >= 0 && cellAtStep(selectedStep)) pasteAt(selectedStep, clipboard);
+  else { pasting = true; updateTool(); }
+}
+
+function beginGesture(button, event) {
+  const source = unitFor(button);
+  const cursor = selectedStep >= 0 ? unitAt(selectedStep, source.kind) : null;
+  return gestureFor(source, event, { pasting, tool, selection, cursor });
+}
+
+function previewGesture({ action, anchor, source }, button) {
+  if (!button) { paintRange(); return; }
+  const target = unitFor(button);
+  if (action === 'duplicate') {
+    paintRange(span(source), source.start === target.start ? null : target);
+  } else if (action === 'paste') {
+    paintRange(selection, destination(target.start, clipboard.phrase));
+  } else {
+    paintRange(anchor.kind === target.kind ? span(anchor, target) : selection);
+  }
+}
+
+function finishGesture({ action, anchor, source }, button) {
+  const target = unitFor(button);
+  if (action === 'duplicate') {
+    if (source.start === target.start) return;
+    pasteAt(target.start, { phrase: copyPhrase(track(), source.start, source.end), kind: 'bar' });
+  } else if (action === 'paste') {
+    pasteAt(target.start, clipboard, true);
+  } else if (target.kind === anchor.kind) {
+    selectRange(span(anchor, target), target.start);
+  }
+}
+
+const cancelGesture = bindScoreGestures($('#score'), {
+  begin: beginGesture,
+  preview: previewGesture,
+  finish: finishGesture,
+  hover(button) {
+    if (pasting && !$('#confirm-dialog').open) paintRange(selection, button && destination(unitFor(button).start, clipboard.phrase));
+  },
+  write: writeAt,
+});
 
 function renderPalette({ revealSelection = false } = {}) {
   const palette = $('#palette');
@@ -549,8 +707,7 @@ function selectPitch(index, selectedOctave = octave) {
   if (index !== null && !writable({ pitch: index, octave: selectedOctave })) { toast('Choose a closer octave for this capo.'); return; }
   pitch = index;
   octave = selectedOctave;
-  tool = 'draw';
-  updateTool();
+  chooseTool('draw');
   renderPalette({ revealSelection: true });
   if (pitch !== null) audition({ pitch, octave });
   else stop();
@@ -583,6 +740,7 @@ function splitAt(step) {
 }
 
 function writeAt(step) {
+  if (selection) { resetSelection(); updateTool(); }
   selectedStep = step;
   if (tool === 'split') { splitAt(step); return; }
   if (tool === 'erase') { eraseAt(step); return; }
@@ -599,6 +757,7 @@ function writeAt(step) {
 }
 
 function eraseAt(step) {
+  if (selection || pasting || tool === 'select') { resetSelection(); updateTool(); }
   selectedStep = step;
   commit(draft => {
     const target = draft.tracks.find(t => t.id === activeTrackId);
@@ -609,15 +768,33 @@ function eraseAt(step) {
 }
 
 function updateTool() {
-  for (const name of ['draw', 'split', 'erase']) {
+  for (const name of ['draw', 'split', 'erase', 'select']) {
     $(`#${name}-tool`).classList.toggle('active', tool === name);
     $(`#${name}-tool`).setAttribute('aria-pressed', String(tool === name));
   }
-  $('#score').classList.toggle('splitting', tool === 'split');
-  $('#split-hint').textContent = tool === 'split' ? 'Click a cell to split or join. Right half plays first.' : '';
+  $('#score').classList.toggle('splitting', tool === 'split' && !pasting);
+  $('#score').classList.toggle('selecting', tool === 'select');
+  $('#score').classList.toggle('pasting', pasting);
+  $('#selection-actions').hidden = !selection || pasting;
+  $('#finish-paste').hidden = !pasting;
+  let hint = '';
+  if (pasting) hint = 'Click a bar or cell to paste';
+  else if (selection) {
+    hint = selection.kind === 'bar'
+      ? countLabel((selection.end - selection.start) / stepsPerBar(project), 'bar')
+      : 'Phrase';
+  } else if (tool === 'select') hint = 'Drag across cells or Shift-click to extend.';
+  else if (tool === 'split') hint = 'Click a cell to split or join. Right half plays first.';
+  $('#split-hint').textContent = hint;
+  paintRange();
+  for (const label of $('#score').querySelectorAll('.bar-label')) {
+    label.title = pasting ? 'Paste starting here' : 'Select this bar · Drag or Shift-click for a range · Option/Alt-drag to copy';
+  }
   for (const cell of renderedCells) {
     let action = tool === 'erase' ? 'Click to erase this symbol' : `Click to write ${notation({ pitch, octave })}`;
     if (tool === 'split') action = cell.closest('.split-cell') ? 'Join these halves' : 'Split into two equal halves';
+    if (tool === 'select') action = 'Drag to select a phrase';
+    if (pasting) action = 'Paste here · ⌘/Ctrl+V';
     cell.title = `${cell.dataset.label}. ${action}.`;
   }
 }
@@ -694,7 +871,7 @@ $('#percussion').onchange = event => commit(draft => {
     instrument.midiProgram = 0;
   }
 });
-$('#grid-resolution').onchange = event => { gridChoice = Number(event.target.value); event.target.blur(); selectedStep = -1; render(); };
+$('#grid-resolution').onchange = event => { gridChoice = Number(event.target.value); event.target.blur(); selectedStep = -1; selection = null; render(); };
 $('#previous-bars').onclick = () => { pageStart = Math.max(0, pageStart - grid.pageSize); render(); restorePaperPosition(0); };
 $('#next-bars').onclick = () => { pageStart += grid.pageSize; render(); restorePaperPosition(0); };
 $('#voice').onchange = event => commit(draft => {
@@ -729,9 +906,14 @@ $('#show-key-shortcuts').onchange = event => {
   try { localStorage.setItem(SHORTCUT_LABELS_STORAGE_KEY, String(showShortcutLabels)); } catch { /* Keep the choice for this session. */ }
 };
 $('#stop-note').onclick = () => selectPitch(null);
-$('#draw-tool').onclick = () => { tool = 'draw'; updateTool(); };
-$('#split-tool').onclick = () => { tool = tool === 'split' ? 'draw' : 'split'; updateTool(); };
-$('#erase-tool').onclick = () => { tool = 'erase'; updateTool(); };
+$('#draw-tool').onclick = () => chooseTool('draw');
+$('#split-tool').onclick = () => chooseTool(tool === 'split' ? 'draw' : 'split');
+$('#erase-tool').onclick = () => chooseTool('erase');
+$('#select-tool').onclick = () => chooseTool(tool === 'select' ? 'draw' : 'select');
+$('#duplicate').onclick = duplicateSelection;
+$('#copy').onclick = () => copySelection();
+$('#clear-selection').onclick = clearSelection;
+$('#finish-paste').onclick = () => { pasting = false; updateTool(); };
 $('#undo').onclick = () => history(true);
 $('#redo').onclick = () => history(false);
 $('#add-track').onclick = () => {
@@ -756,6 +938,8 @@ $('#remove-bar').onclick = () => {
   else remove();
 };
 $('#new-button').onclick = () => confirmAction('為生新歌?', 'The current session will be replaced with an empty score. Save it first if you want a file; Undo can restore it during this session.', () => {
+  resetSelection();
+  clipboard = null;
   commit(draft => Object.assign(draft, emptyProject()), { scrollToStart: true });
   currentStep = 0;
   elapsedSeconds = 0;
@@ -763,6 +947,8 @@ $('#new-button').onclick = () => confirmAction('為生新歌?', 'The current ses
   render({ scrollToStart: true });
 }, 'New score');
 function openProject(imported, dialog, message) {
+  resetSelection();
+  clipboard = null;
   // A finer view left over from the previous score can hide the new dividers.
   if (imported.tracks.some(part => part.splits?.length)) {
     gridChoice = 1;
@@ -1001,31 +1187,74 @@ $('#close-guide').onclick = () => $('#guide').close();
 $('#cancel-confirm').onclick = () => { confirmation = undefined; $('#confirm-dialog').close(); };
 $('#accept-confirm').onclick = () => { const action = confirmation; confirmation = undefined; $('#confirm-dialog').close(); action?.(); };
 $('#confirm-dialog').addEventListener('cancel', () => { confirmation = undefined; });
+$('#confirm-dialog').addEventListener('close', () => paintRange());
 document.querySelectorAll('dialog').forEach(dialog => dialog.addEventListener('click', event => {
   const rect = dialog.getBoundingClientRect();
   if (event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) dialog.close();
 }));
 
+function editingText(event) {
+  return event.target.closest?.('input, select, textarea, [contenteditable="true"]') || $('dialog[open]');
+}
+
+// Some browsers deliver Edit menu and keyboard commands directly as clipboard
+// events. Use the studio snapshot, leaving text and system paste data alone.
+document.addEventListener('copy', event => {
+  if (!selection || editingText(event) || !window.getSelection().isCollapsed) return;
+  event.preventDefault();
+  copySelection(false);
+});
+document.addEventListener('paste', event => {
+  if (!clipboard || editingText(event)) return;
+  event.preventDefault();
+  pasteAtCursor();
+});
+
 document.addEventListener('keydown', event => {
   if (event.isComposing) return;
   if (!$('#capo-popover').hidden && event.key === 'Escape') { event.preventDefault(); closeCapoPopover(true); return; }
-  if (event.target.closest('input, select, textarea, [contenteditable="true"]') || $('dialog[open]')) return;
+  if (editingText(event)) return;
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); history(!event.shiftKey); return; }
   if (event.target.closest('#capo-button, #capo-popover')) return;
+  if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey) {
+    const key = event.key.toLowerCase();
+    if (selection && (key === 'c' || key === 'd')) {
+      if (key === 'c' && !window.getSelection().isCollapsed) return;
+      event.preventDefault();
+      if (key === 'd') duplicateSelection();
+      else copySelection(false);
+    } else if (key === 'v' && clipboard) {
+      event.preventDefault();
+      pasteAtCursor();
+    }
+    return;
+  }
   if (event.metaKey || event.ctrlKey || event.altKey) return;
-  if (event.key === 'Escape' && tool === 'split') { tool = 'draw'; updateTool(); return; }
+  if (event.key === 'Escape') { event.preventDefault(); clearSelection(); return; }
   if (event.code === 'Space') { event.preventDefault(); if (!event.repeat) togglePlayback(); return; }
-  if (event.key === 'Backspace' || event.key === 'Delete') { if (selectedStep >= 0) { event.preventDefault(); eraseAt(selectedStep); } return; }
+  if (event.key === 'Backspace' || event.key === 'Delete') {
+    if (!selection && !pasting && selectedStep >= 0) { event.preventDefault(); eraseAt(selectedStep); }
+    return;
+  }
   const octaveChange = octaveShiftForKey(event);
   if (octaveChange) { event.preventDefault(); if (!event.repeat) shiftPaletteOctave(octaveChange); return; }
   const keyboardNote = noteForKey(event, octaveShift);
   if (keyboardNote) { event.preventDefault(); if (!event.repeat) selectPitch(keyboardNote.pitch, keyboardNote.octave); return; }
-  const next = grid.move(selectedStep < 0 ? pageStart * stepsPerBar(project) : selectedStep, event.key);
+  const cursor = selectedStep < 0 ? pageStart * stepsPerBar(project) : selectedStep;
+  const next = grid.move(cursor, event.key);
   if (next !== undefined) {
     event.preventDefault();
+    if (event.shiftKey && !pasting) {
+      const kind = selection?.kind ?? 'cell';
+      selectRange(span(selection?.anchor ?? unitAt(cursor, kind), unitAt(next, kind)), next);
+      return;
+    }
+    selection = null;
     selectedStep = next;
     markSelection();
     revealStep(selectedStep);
+    updateTool();
+    if (pasting) paintRange(null, destination(next, clipboard.phrase));
     $(`[data-step="${selectedStep}"]`)?.focus({ preventScroll: true });
   }
 });
