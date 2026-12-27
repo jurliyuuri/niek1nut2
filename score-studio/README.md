@@ -43,7 +43,7 @@ The twelve ascending chromatic pitch classes are:
 - 古琴声直: 一 = **301.89 Hz**.
 - Twelve-tone equal temperament: `frequency = reference × 2^((pitchIndex + 12 × octaveOffset) / 12)`.
 - 下 lowers a tone one octave; 上 raises it. Repeated prefixes support offsets from −4 to +4 octaves.
-- Notes run top to bottom; successive columns run right to left.
+- Read each column from top to bottom, then continue to the left. A shared bar number groups columns belonging to the same bar.
 - A tone continues through unmarked cells until the next note or **止** on that track. Repeating a pitch attacks it again. Score and loop boundaries also end the tone.
 - Erasing a note or 止 removes that event and can extend the preceding tone. Initial blank cells are silent. Sustains have no duration lines.
 
@@ -67,6 +67,7 @@ The tuning descriptions use rounded cycles per ctu. Exact values are `243.008511
 - Fixed meters with numerator 1–16 and denominator 2, 4, 8, or 16.
 - Onsets at multiples of 1/48 of an eighth note (1/384 of a whole note), including the midpoint of the finest grid row.
 - The automatic grid shows every imported onset. Sixteenth, triplet, and thirty-second grid choices add editing positions without hiding existing events.
+- The paper adjusts row height to the screen. If a bar would make the symbols too small, it continues in adjacent columns under the same heading. Playback scrolls horizontally only. Resizing preserves note timing and keeps both halves of a split cell together.
 - Long scores show up to sixteen bars per page, fewer for dense subdivisions. Earlier/Later controls navigate pages; playback follows the score.
 - Plucked, soft-key, pure-tone, and basic percussion synthesis. Percussion is an approximation, not a General MIDI sound library.
 - Tempo, loop, pause/resume, track/master volume, mute, solo, and undo/redo.

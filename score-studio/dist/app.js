@@ -1,5 +1,5 @@
 import { GLYPHS, TUNINGS, VOICE_PRESETS, createProject, emptyProject, validateProject, formatTime, stepsPerBar, totalSteps, STEP_SUBDIVISIONS, MAX_BARS, MAX_TRACKS, MIN_OCTAVE, MAX_OCTAVE, MIN_TEMPO, MAX_TEMPO, stepSeconds, cyclesPerCtu, resolveTrackNotes, tempoToBpm } from './project.js';
-import { scoreGrid, toggleSplit } from './score-grid.js';
+import { barLayout, scoreGrid, toggleSplit } from './score-grid.js';
 import { AudioEngine, frequencyFor } from './audio.js';
 import { importABC, exportABC } from './abc.js';
 import { MicrophoneTuner, pitchForFrequency } from './tuner.js';
@@ -261,6 +261,16 @@ function renderTracks() {
   $('#add-track').disabled = project.tracks.length >= MAX_TRACKS;
 }
 
+function fitPaper() {
+  const score = $('#score');
+  const { columns, rows, cellHeight, padding } = barLayout(grid.rowsPerBar, project.meter.numerator,
+    window.innerWidth, window.innerHeight, score.classList.contains('deep-register'));
+  score.style.setProperty('--bar-columns', columns);
+  score.style.setProperty('--column-rows', rows);
+  score.style.setProperty('--cell-height', `${cellHeight}px`);
+  score.parentElement.style.paddingBlock = `${padding}px`;
+}
+
 function renderScore() {
   const score = $('#score');
   score.replaceChildren();
@@ -268,6 +278,7 @@ function renderScore() {
   const barLength = stepsPerBar(project);
   const previousSize = grid?.pageSize;
   grid = scoreGrid(project, track(), gridChoice);
+  fitPaper();
   pageStart = grid.pageFor(pageStart, previousSize, selectedStep);
   if (selectedStep >= 0) selectedStep = grid.cellAt(selectedStep);
   const pageEnd = Math.min(project.bars, pageStart + grid.pageSize);
@@ -305,7 +316,9 @@ function renderScore() {
   }
   for (let bar = pageStart; bar < pageEnd; bar += 1) {
     const column = element('div', 'bar');
-    column.append(element('div', 'bar-label glyph', formatInteger(bar + 1) + '位隊'));
+    const label = element('div', 'bar-label');
+    label.append(element('span', 'glyph', formatInteger(bar + 1) + '位隊'));
+    column.append(label);
     for (let i = 0; i < grid.rowsPerBar; i += 1) {
       const row = grid.rowAt(bar * barLength + i / grid.divisor);
       if (row.split) {
@@ -438,8 +451,21 @@ function closeCapoPopover(restoreFocus = false) {
   if (restoreFocus) $('#capo-button').focus({ preventScroll: true });
 }
 
+// The right edge starts at zero in the RTL viewport. Preserve the fraction
+// scrolled to the left as each bar gains or loses continuation columns.
+function paperPosition() {
+  const viewport = $('#paper-viewport');
+  const range = viewport.scrollWidth - viewport.clientWidth;
+  return range > 0 ? -viewport.scrollLeft / range : 0;
+}
+
+function restorePaperPosition(position) {
+  const viewport = $('#paper-viewport');
+  viewport.scrollLeft = -position * (viewport.scrollWidth - viewport.clientWidth);
+}
+
 function render({ scrollToStart = false } = {}) {
-  const scroll = $('#paper-viewport').scrollLeft;
+  const position = scrollToStart ? 0 : paperPosition();
   if (scrollToStart) pageStart = 0;
   $('#project-title').value = project.title;
   $('#score-title').textContent = project.title;
@@ -467,8 +493,8 @@ function render({ scrollToStart = false } = {}) {
   renderCapo();
   renderScore();
   renderPalette();
+  restorePaperPosition(position);
   updateTransport();
-  $('#paper-viewport').scrollLeft = scrollToStart ? $('#paper-viewport').scrollWidth : scroll;
   positionCapoPopover();
 }
 
@@ -487,11 +513,10 @@ function revealStep(step) {
 function scrollCellIntoView(cell) {
   const viewport = $('#paper-viewport');
   const bounds = viewport.getBoundingClientRect();
-  const rect = cell.getBoundingClientRect();
+  // Both halves share one column. Playback only ever moves the paper sideways.
+  const rect = (cell.closest('.split-cell') ?? cell).getBoundingClientRect();
   if (rect.left < bounds.left + 12) viewport.scrollLeft -= bounds.left + 12 - rect.left;
   else if (rect.right > bounds.right - 12) viewport.scrollLeft += rect.right - bounds.right + 12;
-  if (rect.top < bounds.top + 12) viewport.scrollTop -= bounds.top + 12 - rect.top;
-  else if (rect.bottom > bounds.bottom - 12) viewport.scrollTop += rect.bottom - bounds.bottom + 12;
 }
 
 function audition(note) {
@@ -607,7 +632,14 @@ document.addEventListener('pointerdown', event => {
 document.addEventListener('focusin', event => {
   if (!event.target.closest('#capo-button, #capo-popover')) closeCapoPopover();
 });
-window.addEventListener('resize', positionCapoPopover);
+window.addEventListener('resize', () => {
+  const position = paperPosition();
+  fitPaper();
+  restorePaperPosition(position);
+  const focus = highlightedCell ?? document.activeElement?.closest('.note-cell');
+  if (focus) scrollCellIntoView(focus);
+  positionCapoPopover();
+});
 document.addEventListener('scroll', positionCapoPopover, { capture: true, passive: true });
 $('#capo').onchange = event => commit(draft => { draft.capo = Number(event.target.value); });
 $('#auto-capo').onclick = () => {
@@ -643,8 +675,8 @@ $('#percussion').onchange = event => commit(draft => {
   }
 });
 $('#grid-resolution').onchange = event => { gridChoice = Number(event.target.value); event.target.blur(); selectedStep = -1; render(); };
-$('#previous-bars').onclick = () => { pageStart = Math.max(0, pageStart - grid.pageSize); render(); $('#paper-viewport').scrollLeft = $('#paper-viewport').scrollWidth; };
-$('#next-bars').onclick = () => { pageStart += grid.pageSize; render(); $('#paper-viewport').scrollLeft = $('#paper-viewport').scrollWidth; };
+$('#previous-bars').onclick = () => { pageStart = Math.max(0, pageStart - grid.pageSize); render(); restorePaperPosition(0); };
+$('#next-bars').onclick = () => { pageStart += grid.pageSize; render(); restorePaperPosition(0); };
 $('#voice').onchange = event => commit(draft => {
   const instrument = draft.tracks.find(t => t.id === activeTrackId);
   instrument.voice = event.target.value;

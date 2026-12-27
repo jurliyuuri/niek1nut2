@@ -1,10 +1,48 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { emptyProject, resolveTrackNotes, totalSteps } from '../dist/project.js';
-import { scoreGrid, toggleSplit } from '../dist/score-grid.js';
+import { barLayout, scoreGrid, toggleSplit } from '../dist/score-grid.js';
 
 const note = step => ({ type: 'note', step, pitch: 2, octave: 0 });
 const stop = step => ({ type: 'stop', step });
+
+test('冠光 fits all twelve rows into one column on laptops and portrait phones', () => {
+  for (const [width, height] of [[1024, 600], [1280, 720], [1536, 768], [1920, 1080], [390, 844]]) {
+    const { columns, rows, cellHeight, padding } = barLayout(12, 2, width, height);
+    assert.equal(columns, 1);
+    assert.equal(rows, 12);
+    assert.ok(cellHeight >= 28);
+    assert.ok(rows * cellHeight + 2 * padding + 30 <= height * (width <= 600 ? 0.6 : 0.65));
+  }
+});
+
+test('short displays and dense scores wrap down then left on beat boundaries', () => {
+  const landscape = barLayout(12, 2, 844, 390);
+  assert.equal(landscape.columns, 2);
+  assert.equal(landscape.rows, 6);
+  const dense = barLayout(32, 4, 1280, 720);
+  assert.equal(dense.rows, 8);
+  assert.equal(dense.columns, 4);
+  const oddMeter = barLayout(21, 7, 1280, 720);
+  assert.equal(oddMeter.rows, 12);
+  assert.equal(oddMeter.columns, 2);
+  const fine = barLayout(48, 2, 844, 390);
+  assert.equal(fine.rows, 6, 'each dense beat flows across four equal columns');
+  assert.equal(fine.columns, 8);
+});
+
+test('every row fits, even with tall octave prefixes or beats longer than one column', () => {
+  for (const [count, beats] of [[1, 1], [3, 6], [12, 2], [24, 4], [96, 1], [1536, 16]]) {
+    for (const height of [320, 600, 768, 900, 1080]) {
+      for (const deep of [true, false]) {
+        const { columns, rows, cellHeight, padding } = barLayout(count, beats, 1280, height, deep);
+        assert.equal(Math.ceil(count / rows), columns);
+        assert.ok(cellHeight >= (deep ? 84 : 28));
+        assert.ok(rows * cellHeight + 2 * padding + 30 <= height * 0.65);
+      }
+    }
+  }
+});
 
 test('splitting one row leaves the held note and neighboring rows intact', () => {
   const project = emptyProject();

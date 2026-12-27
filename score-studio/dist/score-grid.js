@@ -3,6 +3,27 @@ import { STEP_SUBDIVISIONS as TICKS, stepsPerBar, totalSteps } from './project.j
 const tick = step => Math.round(step * TICKS);
 const gcd = (a, b) => b ? gcd(b, a % b) : a;
 
+/** Fit the paper without changing musical rows. Read long bars down, then left. */
+export function barLayout(rowsPerBar, beatsPerBar, width, height, deepRegister = false) {
+  const target = Math.floor(height * (width <= 600 ? 0.60 : 0.65));
+  const room = target - 30; // 26px bar heading plus the bar and paper borders.
+  const preferred = deepRegister ? 84 : width >= 1450 ? 45 : 37;
+  const minimum = deepRegister ? 84 : 28;
+  const maxRows = Math.max(1, Math.floor((room - 16) / minimum));
+
+  // Balance columns in whole beats. If a beat won't fit, prefer equal
+  // subdivisions of it. The two halves of a split row always stay together.
+  const rowsPerBeat = rowsPerBar / beatsPerBar;
+  let group = Number.isInteger(rowsPerBeat) ? Math.min(rowsPerBeat, maxRows) : 1;
+  while (group > 1 && rowsPerBeat % group) group--;
+  const groups = rowsPerBar / group;
+  const columns = Math.ceil(groups / Math.floor(maxRows / group));
+  const rows = Math.ceil(groups / columns) * group;
+  const cellHeight = Math.max(minimum, Math.min(preferred, Math.floor((room - 16) / rows)));
+  const padding = Math.max(8, Math.min(width <= 800 ? 16 : 23, Math.floor((room - rows * cellHeight) / 2)));
+  return { columns, rows, cellHeight, padding };
+}
+
 /** Give freshly imported parts the coarsest shared rows that fit notes and stops. */
 export function addImportSplits(project) {
   // A bar must end on a row boundary. Events may also fall halfway through
