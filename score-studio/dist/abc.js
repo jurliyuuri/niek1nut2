@@ -201,7 +201,7 @@ export function importABC(text, { tuning = 'qing' } = {}) {
   // Plain ABC imports receive a readable reference without moving any notes.
   if (!restoredSettings) {
     project.capo = recommendCapo(project);
-    warnings.push('At capo 0, ABC D4 maps to 一. Playback uses the selected tuning and app voices; MIDI programs are retained for export.');
+    warnings.push('At capo 無, ABC D4 maps to 一. Playback uses the selected tuning and app voices. MIDI programs are retained for export.');
   }
   return { project, warnings: [...new Set(warnings)] };
 }

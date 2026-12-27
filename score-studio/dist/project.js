@@ -1,3 +1,5 @@
+import { formatCtu } from './numerals.js';
+
 export const GLYPHS = Object.freeze([
   '一', '犬', '二', '猫', '三', '混', '叮', '四', '男', '五', '米', '六',
 ]);
@@ -286,5 +288,5 @@ export function resolveTrackNotes(track, totalSteps) {
 
 export function formatTime(seconds) {
   const elapsed = Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
-  return (elapsed / SECONDS_PER_CTU).toFixed(2);
+  return formatCtu(elapsed / SECONDS_PER_CTU);
 }

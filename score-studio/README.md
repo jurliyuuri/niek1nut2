@@ -47,7 +47,11 @@ The twelve ascending chromatic pitch classes are:
 - A tone continues through unmarked cells until the next note or **止** on that track. Repeating a pitch attacks it again. Score and loop boundaries also end the tone.
 - Erasing a note or 止 removes that event and can extend the preceding tone. Initial blank cells are silent. Sustains have no duration lines.
 
-**1 ctu = exactly 0.8093 seconds.** The clock displays decimal ctu. The tempo, written 一ctu撃…, always counts eighth-note units per ctu, independently of the displayed grid resolution or meter:
+Displayed integers follow the [Linzklar grammar](https://github.com/sozysozbot/linzklar_and_pmcp_paper_dictionary/blob/master/vivliostyle/6_03_grammar_linzklar.html#L1167-L1195) and the [Cerke number formatter](https://github.com/jurliyuuri/cerke_online_alpha/blob/4028221235e532dbbe59812a2439237acdfdc087/src/to_digits.ts#L12). Zero is 無 and negatives start with 下. The studio writes 125 as 百二十五, 243 as 二百四三, 1,000 as 十百 and 10,000 as 万. The labels use Unicode logograms in Linzklar Rounded. Numeric control values, keyboard shortcuts and saved scores keep their original forms.
+
+**1 ctu = exactly 0.8093 seconds.** The clock rounds to hundredths and uses the short form before 片. For example, 12.57 displays as 十二 ctu 五七片, 12.05 as 十二 ctu 五片 and 12.00 as 十二 ctu.
+
+The tempo, written 一ctu撃…, always counts eighth-note units per ctu, independently of the displayed grid resolution or meter:
 
 `tempo = quarterNoteBPM × 0.8093 / 30`
 
@@ -95,7 +99,7 @@ Choosing a palette releases the dropdown's focus so note shortcuts work immediat
 
 ## Global capo
 
-Click **capo 0** (or the current number) beside the score title to open a compact balloon. Choose 0–11 semitones manually or use **Find best**; Escape, moving focus away, or clicking outside dismisses it. The control rewrites pitched notation relative to the raised reference and preserves every existing sounding pitch, rhythm, and percussion event. Written semitones equal stored sounding semitones minus the capo, including octave carry. Palette input and the tuner use the same relative notation; entering a note adds the capo back before storing or auditioning it. Notes outside the supported sounding range are disabled in the palette.
+Click **capo 無** (or the current number) beside the score title to open a compact balloon. Choose 0–11 semitones manually or use **Find best**. Escape, moving focus away, or clicking outside dismisses it. The control rewrites pitched notation relative to the raised reference and preserves every existing sounding pitch, rhythm, and percussion event. Written semitones equal stored sounding semitones minus the capo, including octave carry. Palette input and the tuner use the same relative notation. Entering a note adds the capo back before storing or auditioning it. Notes outside the supported sounding range are disabled in the palette.
 
 **Find best** scores all twelve settings across every pitched track. Each note attack earns **+2** if written as 一, 二, 三, 四 or 五; **+1** if written as 六; otherwise **0**. Note duration, rests, mute and solo do not change the result, and percussion is excluded. Ties retain the current capo when possible; otherwise the lowest setting wins. Empty scores retain their capo.
 

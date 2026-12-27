@@ -4,6 +4,7 @@ import { importABC, exportABC } from './abc.js';
 import { MicrophoneTuner, pitchForFrequency } from './tuner.js';
 import { toWritten, toSounding, recommendCapo } from './capo.js';
 import { PALETTE_LAYOUTS, paletteNotes, noteForKey, shortcutForNote, octaveShiftForKey } from './palette.js';
+import { formatInteger } from './numerals.js';
 
 const $ = selector => document.querySelector(selector);
 const STORAGE_KEY = 'niek1nut2.score.v3';
@@ -71,7 +72,17 @@ const notation = note => note.type === 'stop' || note.pitch === null ? '止' : `
 const writtenNote = (note, instrument = track()) => instrument.percussion ? note : toWritten(note, project.capo);
 const soundingNote = note => track().percussion ? note : toSounding(note, project.capo);
 const writable = note => { const sounding = soundingNote(note); return sounding.octave >= MIN_OCTAVE && sounding.octave <= MAX_OCTAVE; };
-const frequencyLabel = (note, tuning = project.tuning) => `${cyclesPerCtu(frequencyFor(note.pitch, note.octave, tuning)).toFixed(0)} / stususn`;
+const cyclesLabel = hertz => `${formatInteger(Math.round(cyclesPerCtu(hertz)))} / stususn`;
+const frequencyLabel = (note, tuning = project.tuning) => cyclesLabel(frequencyFor(note.pitch, note.octave, tuning));
+const countLabel = (count, noun) => `${formatInteger(count)} ${noun}${count === 1 ? '' : 's'}`;
+const scoreSize = (bars, parts) => `${countLabel(bars, 'bar')} · ${countLabel(parts, 'part')}`;
+const scoreSummary = score => `${score.title} · ${scoreSize(score.bars, score.tracks.length)}`;
+
+// Localize generated part numbers only in the UI. Names still round-trip verbatim.
+function trackLabel(name) {
+  return name.replace(/(^Voice |^Instrument | · )([1-9]\d?)(?= · |$)/g,
+    (_, label, number) => label + formatInteger(Number(number)));
+}
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -120,7 +131,10 @@ function updateTransport() {
   const shape = playing ? 'M6 5h4v14H6zM14 5h4v14h-4z' : 'm9 5 11 7-11 7Z';
   if (icon.getAttribute('d') !== shape) icon.setAttribute('d', shape);
   updateClock();
-  $('#position').textContent = audioLoading ? 'Loading sounds…' : `[${String(Math.floor(currentStep / stepsPerBar(project)) + 1).padStart(2, '0')}位隊] [${Math.floor(currentStep % stepsPerBar(project) / (8 / project.meter.denominator)) + 1}位囲]`;
+  const barLength = stepsPerBar(project);
+  const bar = Math.floor(currentStep / barLength) + 1;
+  const beat = Math.floor(currentStep % barLength / (8 / project.meter.denominator)) + 1;
+  $('#position').textContent = audioLoading ? 'Loading sounds…' : `[${formatInteger(bar)}位隊] [${formatInteger(beat)}位囲]`;
   const cell = playing ? cellAtStep(currentStep) : null;
   if (cell !== highlightedCell) { highlightedCell?.classList.remove('playing'); cell?.classList.add('playing'); highlightedCell = cell; if (cell) scrollCellIntoView(cell); }
 }
@@ -215,7 +229,7 @@ function confirmAction(title, text, action, buttonText = 'Continue', warnings = 
   $('#accept-confirm').textContent = buttonText;
   $('#confirm-notes').hidden = !warnings.length;
   $('#confirm-notes').open = false;
-  $('#confirm-notes-summary').textContent = `Conversion notes (${warnings.length})`;
+  $('#confirm-notes-summary').textContent = `Conversion notes (${formatInteger(warnings.length)})`;
   $('#confirm-warnings').replaceChildren(...warnings.map(warning => element('li', '', warning)));
   confirmation = action;
   $('#confirm-dialog').showModal();
@@ -225,22 +239,23 @@ function renderTracks() {
   const list = $('#track-list');
   list.replaceChildren();
   project.tracks.forEach(item => {
+    const label = trackLabel(item.name);
     const row = element('div', `track${item.id === activeTrackId ? ' selected' : ''}`);
     const main = element('button', 'track-main');
-    main.setAttribute('aria-label', `Edit ${item.name}`);
+    main.setAttribute('aria-label', `Edit ${label}`);
     main.setAttribute('aria-pressed', String(item.id === activeTrackId));
     main.append(element('span', 'track-color'));
     const names = element('span');
     const preset = VOICE_PRESETS[item.voice];
-    const voiceName = element('span', `track-voice${ ' glyph'}`, preset.name);
+    const voiceName = element('span', 'track-voice glyph', preset.name);
     voiceName.title = preset.englishName;
-    names.append(element('span', `track-name${Object.values(VOICE_PRESETS).some(voice => voice.sampled && voice.name === item.name) ? ' glyph' : ''}`, item.name), voiceName);
+    names.append(element('span', 'track-name', label), voiceName);
     main.append(names);
     main.addEventListener('click', () => { activeTrackId = item.id; selectedStep = -1; render(); });
     const controls = element('div', 'track-controls');
-    for (const [property, label, name] of [['muted', '無言', 'Mute'], ['solo', '唯言', 'Solo']]) {
-      const button = element('button', item[property] ? 'active' : '', label);
-      button.title = `${name} ${item.name}`;
+    for (const [property, symbol, name] of [['muted', '無言', 'Mute'], ['solo', '唯言', 'Solo']]) {
+      const button = element('button', item[property] ? 'active' : '', symbol);
+      button.title = `${name} ${label}`;
       button.setAttribute('aria-label', button.title);
       button.setAttribute('aria-pressed', String(item[property]));
       button.onclick = () => commit(draft => { const target = draft.tracks.find(t => t.id === item.id); target[property] = !target[property]; });
@@ -248,9 +263,9 @@ function renderTracks() {
     }
     if (project.tracks.length > 1) {
       const remove = element('button', 'delete-track', '×');
-      remove.setAttribute('aria-label', `Remove ${item.name}`);
-      remove.title = `Remove ${item.name}`;
-      remove.onclick = () => confirmAction(`Remove ${item.name}?`, 'Its notes will be removed. You can restore the instrument with Undo.', () => commit(draft => { draft.tracks = draft.tracks.filter(t => t.id !== item.id); }), 'Remove');
+      remove.title = `Remove ${label}`;
+      remove.setAttribute('aria-label', remove.title);
+      remove.onclick = () => confirmAction(`Remove ${label}?`, 'Its notes will be removed. You can restore the instrument with Undo.', () => commit(draft => { draft.tracks = draft.tracks.filter(t => t.id !== item.id); }), 'Remove');
       controls.append(remove);
     }
     row.append(main, controls);
@@ -270,7 +285,8 @@ function renderScore() {
   const events = new Map(track().events.map(event => [Math.round(event.step * 24), event]));
   for (let bar = pageStart; bar < pageEnd; bar += 1) {
     const column = element('div', 'bar');
-    column.append(element('div', 'bar-label', String(bar + 1).padStart(2, '0')));
+    const barNumber = formatInteger(bar + 1);
+    column.append(element('div', 'bar-label glyph', barNumber));
     for (let cellIndex = 0; cellIndex < Math.round(barLength * divisor); cellIndex += 1) {
       const offset = cellIndex / divisor;
       const step = tick(bar * barLength + offset);
@@ -282,7 +298,7 @@ function renderScore() {
       cell.tabIndex = step === (selectedStep >= pageStart * barLength && selectedStep < pageEnd * barLength ? selectedStep : pageStart * barLength) ? 0 : -1;
       const beat = Number((offset / (8 / project.meter.denominator) + 1).toFixed(3));
       const sound = event?.type === 'stop' ? '止, stop sound' : note ? `${event ? '' : 'continue '}${notation(note)}, ${frequencyLabel(sounding)}` : 'silent';
-      const label = `Bar ${bar + 1}, beat ${beat}: ${sound}`;
+      const label = `Bar ${barNumber}, beat ${Number.isInteger(beat) ? formatInteger(beat) : beat}: ${sound}`;
       cell.setAttribute('aria-label', label);
       cell.dataset.label = label;
       if (event?.type === 'stop') {
@@ -296,7 +312,6 @@ function renderScore() {
         cell.append(symbol);
         if (showUnicode) cell.append(element('span', 'unicode-label', notation(note)));
       }
-      // if (Number.isInteger(offset / (8 / project.meter.denominator))) cell.append(element('span', 'beat-number', String(beat)));
       cell.addEventListener('click', () => writeAt(step));
       cell.addEventListener('contextmenu', event => { event.preventDefault(); eraseAt(step); });
       cell.addEventListener('focus', () => { selectedStep = step; markSelection(); });
@@ -308,11 +323,11 @@ function renderScore() {
   highlightedCell = undefined;
   $('#previous-bars').disabled = pageStart === 0;
   $('#next-bars').disabled = pageEnd >= project.bars;
-  $('#page-label').textContent = `始${pageStart + 1}位隊 行${pageEnd}位隊`;
+  $('#page-label').textContent = `始${formatInteger(pageStart + 1)}位隊 行${formatInteger(pageEnd)}位隊`;
   $('.page-controls').hidden = project.bars <= pageSize();
-  $('#grid-resolution').title = `${divisor * 2} cells per quarter note; imported rhythms remain visible.`;
-  $('#note-count').textContent = `${track().events.filter(event => event.type === 'note').length} notes`;
-  $('#bar-count').textContent = `${project.bars} 隊`;
+  $('#grid-resolution').title = `${formatInteger(divisor * 2)} cells per quarter note; imported rhythms remain visible.`;
+  $('#note-count').textContent = countLabel(track().events.filter(event => event.type === 'note').length, 'note');
+  $('#bar-count').textContent = $('#score-bars').textContent = `${formatInteger(project.bars)} 隊`;
   $('#add-bar').disabled = project.bars >= MAX_BARS;
   $('#remove-bar').disabled = project.bars <= 1;
   updateTool();
@@ -387,16 +402,15 @@ function renderPalette({ revealSelection = false } = {}) {
     }
   }
   $('#selected-frequency').textContent = pitch === null ? '止' : writable({ pitch, octave }) ? frequencyLabel(soundingNote({ pitch, octave })) : 'Outside the supported register';
-  $('#selected-frequency').classList.toggle('glyph', pitch === null);
   $('#stop-note').classList.toggle('selected', pitch === null);
   $('#stop-note').setAttribute('aria-pressed', String(pitch === null));
-  $('#palette-octave').textContent = `Octave ${octaveShift > 0 ? '+' : ''}${octaveShift}`;
+  $('#palette-octave').textContent = `Octave ${octaveShift > 0 ? '+' : ''}${formatInteger(octaveShift)}`;
   $('#raise-octave').disabled = octaveShift >= MAX_OCTAVE;
   $('#lower-octave').disabled = octaveShift <= MIN_OCTAVE;
 }
 
 function renderCapo() {
-  $('#capo-button').textContent = `capo ${project.capo}`;
+  $('#capo-button').textContent = `capo ${formatInteger(project.capo)}`;
   $('#capo').value = project.capo;
   const hasNotes = project.tracks.some(instrument => !instrument.percussion && instrument.events.some(event => event.type === 'note'));
   $('#auto-capo').disabled = !hasNotes;
@@ -430,15 +444,14 @@ function render({ scrollToStart = false } = {}) {
   if (scrollToStart) pageStart = 0;
   $('#project-title').value = project.title;
   $('#score-title').textContent = project.title;
-  $('#active-track-name').textContent = track().name;
-  $('#score-bars').textContent = `${project.bars} 隊`;
+  $('#active-track-name').textContent = trackLabel(track().name);
   if (document.activeElement !== $('#tempo')) $('#tempo').value = project.tempo.toFixed(2);
   $('#tempo').title = `${tempoToBpm(project.tempo).toFixed(2)} quarter notes per minute`;
-  $('#meter').textContent = `${project.meter.numerator} / ${project.meter.denominator}`;
+  $('#meter').textContent = `${formatInteger(project.meter.numerator)} / ${formatInteger(project.meter.denominator)}`;
   $('#voice').value = track().voice;
   $('#percussion').checked = Boolean(track().percussion);
   $('#track-volume').value = Math.round(track().volume * 100);
-  $('#track-volume-label').textContent = `${Math.round(track().volume * 100)}%`;
+  $('#track-volume-label').textContent = `${formatInteger(Math.round(track().volume * 100))}%`;
   $('#master-volume').value = Math.round(project.masterVolume * 100);
   $('#loop').classList.toggle('active', project.loop);
   $('#loop').setAttribute('aria-pressed', String(project.loop));
@@ -555,7 +568,7 @@ function download(blob, extension, title = project.title) {
 }
 
 $('#capo').replaceChildren(...Array.from({ length: 12 }, (_, capo) => {
-  const option = element('option', '', String(capo));
+  const option = element('option', 'glyph', formatInteger(capo));
   option.value = capo;
   return option;
 }));
@@ -580,7 +593,7 @@ $('#auto-capo').onclick = () => {
   const best = recommendCapo(project);
   const unchanged = best === project.capo;
   commit(draft => { draft.capo = best; });
-  toast(unchanged ? `Capo ${best} is already a best fit.` : `Capo ${best} selected.`);
+  toast(`Capo ${formatInteger(best)} ${unchanged ? 'is already a best fit.' : 'selected.'}`);
 };
 $('#play').onclick = togglePlayback;
 $('#stop').onclick = () => stop(true);
@@ -620,7 +633,7 @@ $('#voice').onchange = event => commit(draft => {
     instrument.percussion = instrument.voice === 'conga';
   }
 });
-$('#track-volume').oninput = event => { $('#track-volume-label').textContent = `${event.target.value}%`; };
+$('#track-volume').oninput = event => { $('#track-volume-label').textContent = `${formatInteger(event.target.valueAsNumber)}%`; };
 $('#track-volume').onchange = event => commit(draft => { draft.tracks.find(t => t.id === activeTrackId).volume = Number(event.target.value) / 100; });
 $('#master-volume').oninput = event => {
   engine.setVolume(Number(event.target.value) / 100);
@@ -732,7 +745,7 @@ $('#import-file').onchange = async event => {
     if (file.size > 1024 * 1024) throw new Error('Project files must be smaller than 1 MB.');
     const imported = validateProject(JSON.parse(await file.text()));
     if (request !== jsonLoadRequest || !$('#load-dialog').open) return;
-    $('#json-feedback').textContent = `${imported.title} · ${imported.bars} bars · ${imported.tracks.length} parts`;
+    $('#json-feedback').textContent = scoreSummary(imported);
     confirmAction('Open this project?', `“${imported.title}” will replace the current session. You can restore this session with Undo.`, () => {
       if (request === jsonLoadRequest && $('#load-dialog').open) openProject(imported, $('#load-dialog'), 'Project opened.');
     }, 'Open project');
@@ -783,7 +796,7 @@ $('#abc-file').onchange = async event => {
 $('#abc-import').onclick = () => {
   try {
     const { project: imported, warnings } = importABC($('#abc-source').value, { tuning: project.tuning });
-    abcFeedback(`${imported.title} · ${imported.bars} bars · ${imported.tracks.length} parts · capo ${imported.capo}`, warnings);
+    abcFeedback(`${scoreSummary(imported)} · capo ${formatInteger(imported.capo)}`, warnings);
     confirmAction('Import this ABC score?', `“${imported.title}” will replace the current session. Undo can restore it.`, () => {
       if ($('#load-dialog').open) openProject(imported, $('#load-dialog'), 'ABC score imported.');
     }, 'Import score', warnings);
@@ -797,6 +810,9 @@ $('#abc-export').onclick = () => {
 };
 
 let presetRequest = 0;
+for (const summary of document.querySelectorAll('.sample-choice [data-bars]')) {
+  summary.textContent = scoreSize(Number(summary.dataset.bars), Number(summary.dataset.parts));
+}
 const presetSamples = {
   abc: { url: './examples/jamata.abc' },
   json: { url: './examples/pai2hia1ket0aim2mua2.json' },
@@ -829,7 +845,7 @@ async function openPreset(kind) {
     if (request !== presetRequest || !$('#presets-dialog').open) return;
     const { project: imported, warnings } = result;
     imported.capo = recommendCapo(imported);
-    presetFeedback(`${imported.title} · ${imported.bars} bars · ${imported.tracks.length} parts`, warnings);
+    presetFeedback(scoreSummary(imported), warnings);
     confirmAction(`Open ${imported.title}?`, 'This sample will replace the current session. Undo can restore it.', () => {
       if (request === presetRequest && $('#presets-dialog').open) openProject(imported, $('#presets-dialog'), 'Sample opened.');
     }, 'Open sample', warnings);
@@ -855,7 +871,7 @@ $('#tuner-button').onclick = () => {
   stop();
   clearTunerReading();
   $('#tuner-tuning').textContent = TUNINGS[project.tuning].name;
-  $('#tuner-capo').textContent = `Capo ${project.capo} · matches the score`;
+  $('#tuner-capo').textContent = `Capo ${formatInteger(project.capo)} · matches the score`;
   $('#tuner-dialog').showModal();
 };
 $('#close-tuner').onclick = () => $('#tuner-dialog').close();
@@ -873,7 +889,8 @@ $('#tuner-start').onclick = () => {
       $('#tuner-prefix').textContent = prefix(tone.octave);
       $('#tuner-note').textContent = GLYPHS[tone.pitch];
       $('#tuner-unicode').textContent = text;
-      $('#tuner-detail').textContent = `${Math.abs(tone.cents) < 5 ? 'In tune' : `${Math.abs(tone.cents).toFixed(0)} cents ${tone.cents > 0 ? 'high' : 'low'}`} · ${cyclesPerCtu(tone.frequency).toFixed(0)} / stususn (${tone.frequency.toFixed(2)} Hz)`;
+      const offset = Math.abs(tone.cents) < 5 ? 'In tune' : `${formatInteger(Math.round(Math.abs(tone.cents)))} cents ${tone.cents > 0 ? 'high' : 'low'}`;
+      $('#tuner-detail').textContent = `${offset} · ${cyclesLabel(tone.frequency)} (${tone.frequency.toFixed(2)} Hz)`;
       $('#tuner-needle').style.left = `${50 + Math.max(-50, Math.min(50, tone.cents))}%`;
       $('#tuner-needle').style.opacity = '1';
       $('.tuner-meter').setAttribute('aria-valuenow', String(Math.round(tone.cents)));

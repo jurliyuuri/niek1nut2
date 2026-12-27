@@ -368,10 +368,19 @@ test('V1 data is strictly validated before migration', () => {
   assert.throws(() => validateProject(missing), /notes must be an array/);
 });
 
-test('transport time counts decimal ctu and handles invalid positions', () => {
-  assert.equal(formatTime(0), '0.00');
-  assert.equal(formatTime(SECONDS_PER_CTU), '1.00');
-  assert.equal(formatTime(SECONDS_PER_CTU * 2.5), '2.50');
-  assert.equal(formatTime(SECONDS_PER_CTU * 123.456), '123.46');
-  for (const value of [-1, NaN, Infinity, undefined, '0.8093', null]) assert.equal(formatTime(value), '0.00');
+test('the clock shows whole ctu and short hundredths only when present', () => {
+  for (const [ctu, expected] of [
+    [0, '無 ctu'], [1, '一 ctu'], [0.01, '無 ctu 一片'],
+    [12, '十二 ctu'], [12.05, '十二 ctu 五片'], [12.12, '十二 ctu 十二片'],
+    [12.50, '十二 ctu 五十片'], [12.57, '十二 ctu 五七片'],
+    [123.456, '百二十三 ctu 四六片'], [65_536, '六万五五百三六 ctu'],
+  ]) assert.equal(formatTime(SECONDS_PER_CTU * ctu), expected);
+  for (const value of [-1, NaN, Infinity, undefined, '0.8093', null]) assert.equal(formatTime(value), '無 ctu');
+});
+
+test('clock rounding handles half a hundredth and carries through a whole ctu', () => {
+  assert.equal(formatTime(0.005 * SECONDS_PER_CTU), '無 ctu 一片');
+  assert.equal(formatTime(1.005 * SECONDS_PER_CTU), '一 ctu 一片');
+  assert.equal(formatTime(99.9949 * SECONDS_PER_CTU), '九十九 ctu 九九片');
+  assert.equal(formatTime(99.995 * SECONDS_PER_CTU), '百 ctu');
 });

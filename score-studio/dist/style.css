@@ -4,8 +4,18 @@
   font-display: swap
 }
 
+/* Linzklar also assigns glyphs to Latin letters. Keep English labels readable
+   when they share a line with Linzklar numbers or part names. */
+@font-face {
+  font-family: LinzklarHan;
+  src: url('./assets/linzklar_rounded.woff') format('woff');
+  unicode-range: U+4E00-9FFF;
+  font-display: swap
+}
+
 :root {
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ui: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--ui);
   color: #263b32;
   background: #f5f6f3;
   font-synthesis: none;
@@ -122,6 +132,13 @@ h2 {
   font-family: var(--glyph);
   font-weight: normal;
   font-style: normal
+}
+
+#position, #meter, #track-volume-label, .track-name, #active-track-name,
+#capo-button, #note-count, #selected-frequency, #palette-octave,
+#tuner-capo, #tuner-detail, .sample-choice span, .dialog-feedback,
+#confirm-title, #confirm-notes-summary, .conversion-notes, .toast {
+  font-family: LinzklarHan, var(--ui)
 }
 
 .muted {
@@ -557,7 +574,7 @@ main {
   border-bottom: 1px solid var(--line);
   display: flex;
   align-items: center;
-  gap: 19px;
+  gap: 16px;
   padding: 0 36px;
   background: #fbfcf8
 }
@@ -609,23 +626,20 @@ main {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  width: 108px;
+  flex: 0 0 12.5rem;
   margin-left: 2px
 }
 
 .transport-clock strong {
-  font-size: 1.375rem;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: .05em;
+  font-size: 1.125rem;
+  white-space: nowrap;
   line-height: 1.1
 }
 
 .transport-clock span {
   font-size: .75rem;
   color: var(--muted);
-  letter-spacing: .09em;
-  font-variant-numeric: tabular-nums
+  white-space: nowrap
 }
 
 .transport-divider {
@@ -659,6 +673,7 @@ main {
 
 .time-signature {
   font-size: .875rem;
+  white-space: nowrap;
   color: #7a8476;
   margin-left: 6px
 }
@@ -1439,6 +1454,14 @@ dialog a {
     gap: 13px
   }
 
+  .transport-clock {
+    flex-basis: 11.25rem
+  }
+
+  .transport-clock strong {
+    font-size: 1rem
+  }
+
   .score-section {
     padding: 27px 24px 0
   }
@@ -1492,6 +1515,21 @@ dialog a {
 
   .palette-foot {
     font-size: .75rem
+  }
+}
+
+@media(max-width:900px) {
+  .transport {
+    padding: 0 18px;
+    gap: 10px
+  }
+
+  .transport-divider, .loop-button span {
+    display: none
+  }
+
+  .loop-button {
+    margin-left: auto
   }
 }
 
@@ -1561,34 +1599,8 @@ dialog a {
     display: none
   }
 
-  .transport {
-    padding: 0 18px;
-    gap: 10px;
-    height: 76px
-  }
-
   .transport-buttons {
     gap: 6px
-  }
-
-  .transport-clock {
-    width: 96px
-  }
-
-  .transport-divider {
-    display: none
-  }
-
-  .time-signature {
-    display: none
-  }
-
-  .loop-button span {
-    display: none
-  }
-
-  .loop-button {
-    margin-left: auto
   }
 
   .score-section {
@@ -1746,27 +1758,6 @@ dialog a {
     padding: 11px 7px
   }
 
-  .transport {
-    padding: 0 18px;
-    gap: 17px
-  }
-
-  .transport-clock {
-    width: 97px
-  }
-
-  .transport-buttons {
-    gap: 8px
-  }
-
-  .transport-clock strong {
-    font-size: 1.25rem
-  }
-
-  .loop-button {
-    margin-left: auto
-  }
-
   .score-heading {
     gap: 9px
   }
@@ -1861,14 +1852,6 @@ dialog a {
   font-size: .625rem
 }
 
-.transport-clock {
-  width: 127px
-}
-
-.transport-clock span {
-  letter-spacing: 0
-}
-
 .score-instructions {
   flex-wrap: wrap
 }
@@ -1897,10 +1880,6 @@ dialog a {
 
   .app-header {
     gap: 12px
-  }
-
-  .transport {
-    gap: 10px
   }
 
   .sidebar-foot {
@@ -1944,10 +1923,6 @@ dialog a {
     display: none
   }
 
-  .transport-clock {
-    width: 115px
-  }
-
   .note-options {
     gap: 10px
   }
@@ -1973,18 +1948,6 @@ dialog a {
   #guide-button {
     font-size: .75rem
   }
-}
-
-.clock-value {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  white-space: nowrap
-}
-
-.clock-value small {
-  font-size: .75rem;
-  color: var(--muted)
 }
 
 .tempo-control input {
@@ -2021,10 +1984,6 @@ dialog a {
   margin: 0
 }
 
-.transport-clock {
-  flex-shrink: 0
-}
-
 .tempo-control {
   flex-shrink: 0
 }
@@ -2037,10 +1996,6 @@ dialog a {
 
   .transport-buttons {
     gap: 5px
-  }
-
-  .transport-clock {
-    width: 108px
   }
 
   .tempo-control input {
@@ -2357,6 +2312,17 @@ dialog {
 
   .time-signature {
     display: none
+  }
+}
+
+/* Keep tempo, meter and loop together when the clock needs the first row. */
+@media (min-width:601px) and (max-width:745px), (max-width:450px) {
+  .transport-clock {
+    flex: 1 0 calc(100% - 140px)
+  }
+
+  .time-signature, .loop-button span {
+    display: inline
   }
 }
 
