@@ -18,8 +18,8 @@ Run `node scripts/extract-crown-drum.mjs` from `score-studio` with the supplied 
 
 ## Arrangement approximation
 
-The recording's first quiet roll strike, at 19.2 seconds (bar 13), has approximately 0.49 times the opening strike's amplitude. Isolated forte strikes at 28.8 and 30.4 seconds have approximately 2.44 times its amplitude. Their first 30 ms correlate with the opening strike at 0.998 after correcting the source player's sub-2 ms onset offsets.
+The recording's first quiet roll strike, at 19.2 seconds (source bar 13, preset bar 7), has approximately 0.49 times the opening strike's amplitude. Isolated forte strikes at 28.8 and 30.4 seconds have approximately 2.44 times its amplitude. Their first 30 ms correlate with the opening strike at 0.998 after correcting the source player's sub-2 ms onset offsets.
 
-The preset approximates those changes using two drum players initially, one at bar 13, then two, three, four, and five at bars 14–17. Each player has volume 0.24. With sample gain 3 and master volume 0.7, two players produce approximately the original opening amplitude, and five produce 2.5 times that amplitude. This represents the crescendo using ordinary score parts without adding per-note dynamics to the editor.
+The preset starts with two drum players. One plays at the start of bar 7, then another joins every half-bar until all five play at bar 9. Each player has volume 0.24. With sample gain 3 and master volume 0.7, two players produce approximately the original opening amplitude, and five produce 2.5 times that amplitude. This represents the crescendo using ordinary score parts without adding per-note dynamics to the editor.
 
 The sixteenth-note tremolos are individual strikes every 0.2 seconds. The editor's existing note boundaries cut off each strike at the next one: the first 0.2 seconds retain 80.6% of the isolated strike's energy, so rolls sound somewhat drier than the reference recording's overlapping room tails. Quarter-note gates of 0.8 seconds retain 99.6%. This is an approximation of the supplied performance, rather than its full audio track playing behind the score.

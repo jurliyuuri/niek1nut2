@@ -61,7 +61,7 @@ function readMeter(tune) {
   const fraction = tune.getMeterFraction();
   const meter = { numerator: Number(fraction.num), denominator: Number(fraction.den) };
   if (!Number.isInteger(meter.numerator) || !Number.isInteger(meter.denominator))
-    fail('Use a fixed, numeric time signature such as 4/4 or 6/8.');
+    fail('Use one fixed numeric time signature in the ABC file.');
   return meter;
 }
 function inspectFeatures(tune, warnings) {

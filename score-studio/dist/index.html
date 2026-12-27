@@ -40,7 +40,7 @@
       <div class="transport" aria-label="Playback controls">
         <div class="transport-buttons"><button id="rewind" class="icon-button" title="Return to start" aria-label="Return to start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M19 5 8 12l11 7Z"/></svg></button><button id="play" class="play-button" aria-label="Play" title="Play · Space"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 11 7-11 7Z"/></svg></button><button id="stop" class="icon-button" aria-label="Stop" title="Stop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button></div>
         <div class="transport-clock"><strong id="elapsed" class="glyph" role="timer" aria-label="Elapsed time in ctu">無 ctu</strong><span id="position">[一位隊] [一位囲]</span></div>
-        <span class="transport-divider"></span><label class="tempo-control"><span class="glyph">一ctu撃</span><input id="tempo" type="number" min="0.25" max="32" step="0.01" value="2.59" aria-label="Tempo in steps per ctu"></label><span id="meter" class="time-signature" title="Meter">四 / 四</span><button id="loop" aria-label="Loop" class="loop-button active" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l4 4-4 4M3 11V9a2 2 0 0 1 2-2h16M7 21l-4-4 4-4m14 0v2a2 2 0 0 1-2 2H3"/></svg><span class="glyph">再々行</span></button>
+        <span class="transport-divider"></span><label class="tempo-control"><span class="glyph">一ctu撃</span><input id="tempo" type="number" min="0.25" max="32" step="0.01" value="2.59" aria-label="Tempo in steps per ctu"></label><button id="loop" aria-label="Loop" class="loop-button active" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l4 4-4 4M3 11V9a2 2 0 0 1 2-2h16M7 21l-4-4 4-4m14 0v2a2 2 0 0 1-2 2H3"/></svg><span class="glyph">再々行</span></button>
         <div class="master-control"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m11 4-5 4H3v8h3l5 4Zm4 4a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg><input id="master-volume" type="range" min="0" max="100" value="70" aria-label="Master volume"></div>
       </div>
       <section class="score-section" aria-label="Vertical score editor">
@@ -82,7 +82,7 @@
     <div class="sample-options">
       <button id="abc-example" class="sample-choice"><strong>jamata</strong><span data-bars="16" data-parts="3"></span></button>
       <button id="reference-example" class="sample-choice"><strong>我心常在汝</strong><span data-bars="54" data-parts="4"></span></button>
-      <button id="crown-example" class="sample-choice"><strong>冠光</strong><span data-bars="27" data-parts="9"></span></button>
+      <button id="crown-example" class="sample-choice"><strong>冠光</strong><span data-bars="14" data-parts="9"></span></button>
     </div>
     <p id="preset-feedback" class="dialog-feedback" role="status"></p><ul id="preset-warnings" class="conversion-notes"></ul>
     <p class="dialog-note">Loading a sample replaces the current score. Undo brings it back.</p>
@@ -102,7 +102,7 @@
     <section id="load-abc-panel" class="load-panel" role="tabpanel" aria-labelledby="load-abc-tab" hidden>
       <div class="abc-input-heading"><label for="abc-source">Paste ABC notation</label><button id="abc-open-file" class="quiet">Choose ABC file</button></div>
       <input id="abc-file" type="file" accept=".abc,.txt,text/plain,text/vnd.abc" hidden>
-      <textarea id="abc-source" rows="7" spellcheck="false" placeholder="X:1&#10;T:My score&#10;M:4/4&#10;L:1/8&#10;Q:1/4=120&#10;K:C&#10;D8 |"></textarea>
+      <textarea id="abc-source" rows="7" spellcheck="false" placeholder="X:1&#10;T:My score&#10;L:1/8&#10;Q:1/4=120&#10;K:C&#10;D8 |"></textarea>
       <p class="dialog-note">Notes and timing are imported. A readable capo is chosen automatically.</p>
       <p id="abc-feedback" class="dialog-feedback" role="status"></p><ul id="abc-warnings" class="conversion-notes"></ul>
       <div class="confirm-actions"><button id="abc-import" class="primary">Import ABC</button></div>

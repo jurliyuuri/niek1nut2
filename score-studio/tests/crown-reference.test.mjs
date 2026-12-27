@@ -17,13 +17,13 @@ const canonical = source => source.map(([start, end, pitch]) => [ticks(start), t
 const resolved = indices => canonical(indices.flatMap(index => notes[index]
   .map(note => [note.step, note.step + note.duration, midi(note)])));
 
-test('冠光 preserves the complete 27-bar, 2/4 score within the monophonic project model', () => {
+test('冠光 pairs 27 source bars and a silent half-bar into 14 bars of 4/4', () => {
   assert.deepEqual(project, fixture);
   assert.equal(project.title, '冠光');
-  assert.equal(project.bars, 27);
-  assert.deepEqual(project.meter, { numerator: 2, denominator: 4 });
-  assert.equal(totalSteps(project), 108);
+  assert.equal(project.bars, 14);
+  assert.deepEqual(project.meter, { numerator: 4, denominator: 4 });
   assert.equal(project.tempo, 2);
+  assert.equal(totalSteps(project) / project.tempo, 56);
   assert.equal(project.tracks.length, 9);
   assert.deepEqual(project.tracks.map(track => track.name),
     ['声筒 · 1', '声筒 · 2', '琴 · 1', '琴 · 2', '鼓 · 1', '鼓 · 2', '鼓 · 3', '鼓 · 4', '鼓 · 5']);
@@ -33,14 +33,15 @@ test('冠光 preserves the complete 27-bar, 2/4 score within the monophonic proj
   assert.deepEqual(notes.map(track => track.length), [31, 1, 32, 3, 80, 72, 54, 46, 38]);
   assert.deepEqual(notes.slice(0, 4).map(track => [Math.min(...track.map(midi)), Math.max(...track.map(midi))]),
     [[60, 74], [72, 72], [72, 86], [79, 84]]);
+  const finalBar = totalSteps(project) - 8;
   for (const track of notes) {
-    assert.ok(track.every((note, index) => note.duration > 0 && note.step + note.duration <= (track[index + 1]?.step ?? 108)));
+    assert.ok(track.every((note, index) => note.duration > 0 && note.step + note.duration <= (track[index + 1]?.step ?? finalBar)));
   }
 });
 
-test('only the 琴 part containing the triplet needs twelve rows per bar in 冠光', () => {
+test('冠光 keeps split drum rolls and only the 琴 triplet needs a finer grid', () => {
   assert.deepEqual(project.tracks.map(track => scoreGrid(project, track).rowsPerBar),
-    [4, 4, 12, 4, 4, 4, 4, 4, 4]);
+    [8, 8, 24, 8, 8, 8, 8, 8, 8]);
   assert.deepEqual(project.tracks.map(track => track.splits?.length ?? 0), [0, 0, 7, 0, 28, 24, 20, 16, 12]);
   for (const track of project.tracks) {
     const grid = scoreGrid(project, track);
@@ -81,11 +82,11 @@ test('tied double notes sustain across bar lines and the koto triplet keeps exac
   assert.deepEqual(notes[2].filter(note => note.step >= 54 && note.step < 56)
     .map(note => [ticks(note.step), ticks(note.duration), midi(note)]),
   [[1296, 16, 81], [1312, 16, 81], [1328, 16, 81]]);
-  assert.equal(notes[2][0].step, 46, 'koto enters after eleven bars and a quarter rest');
+  assert.equal(notes[2][0].step, 46, 'koto enters on the last beat of bar six');
   assert.equal(notes[2].at(-1).step + notes[2].at(-1).duration, 104, 'the final bar remains silent');
 });
 
-test('the drum rolls rearticulate every sixteenth and the crescendo adds players at each bar', () => {
+test('the drum rolls rearticulate every sixteenth and the crescendo adds players every half-bar', () => {
   const players = notes.slice(4);
   for (const [start, end] of [[48, 68], [92, 100]]) {
     const roll = players[0].filter(note => note.step >= start && note.step < end);
@@ -107,6 +108,7 @@ test('the drum rolls rearticulate every sixteenth and the crescendo adds players
 
 test('冠光 survives ABC exchange with split chords, triplets, rolls, and all player entrances', () => {
   const exported = exportABC(project);
+  assert.match(exported, /^M:4\/4$/m);
   const imported = importABC(exported);
   assert.deepEqual(imported.project, project);
   assert.deepEqual(imported.warnings, []);
@@ -114,6 +116,8 @@ test('冠光 survives ABC exchange with split chords, triplets, rolls, and all p
   // A plain ABC player may discard the studio comment. Each part's notes
   // still determine its own compact grid.
   const plain = importABC(exported.split('\n').slice(1).join('\n')).project;
+  assert.deepEqual(plain.meter, project.meter);
+  assert.equal(plain.bars, project.bars);
   assert.deepEqual(plain.tracks.map(track => track.splits), project.tracks.map(track => track.splits));
   assert.deepEqual(plain.tracks.map(track => track.events), project.tracks.map(track => track.events));
 });

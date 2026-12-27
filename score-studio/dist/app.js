@@ -688,7 +688,6 @@ function render({ scrollToStart = false } = {}) {
   $('#active-track-name').textContent = trackLabel(track().name);
   if (document.activeElement !== $('#tempo')) $('#tempo').value = project.tempo.toFixed(2);
   $('#tempo').title = `${tempoToBpm(project.tempo).toFixed(2)} quarter notes per minute`;
-  $('#meter').textContent = `${formatInteger(project.meter.numerator)} / ${formatInteger(project.meter.denominator)}`;
   $('#voice').value = track().voice;
   $('#percussion').checked = Boolean(track().percussion);
   $('#track-volume').value = Math.round(track().volume * 100);

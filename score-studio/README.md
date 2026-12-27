@@ -64,7 +64,7 @@ The tuning descriptions use rounded cycles per ctu. Exact values are `243.008511
 ## Scores and editing
 
 - Up to **256 bars and 32 monophonic tracks**, playing together.
-- Fixed meters with numerator 1–16 and denominator 2, 4, 8, or 16.
+- The playback controls omit the time signature. Saved projects and ABC files retain their meter, with numerator 1–16 and denominator 2, 4, 8, or 16.
 - Onsets at multiples of 1/48 of an eighth note (1/384 of a whole note), including the midpoint of the finest grid row.
 - **Automatic** chooses the number of rows per bar separately for each 連川, using that part's notes, stops and dividers. All parts share the meter and playback clock. Sixteenth, triplet, and thirty-second grid choices add editing positions without hiding existing events.
 - The paper adjusts row height to the screen. If a bar would make the symbols too small, it continues in adjacent columns under the same heading. Playback scrolls horizontally only. Resizing preserves note timing and keeps both halves of a split cell together.
@@ -155,7 +155,7 @@ Limitations are reported rather than silently quantized: multiple tunes per file
 
 - **jamata:** available in Load preset samples. Sixteen 4/4 bars, three parts, 158 notes, quarter note = 240 BPM.
 - **我心常在汝:** available in Load preset samples. Fifty-four 4/4 bars, four parts, 542 notes and 136 rest/stop events, quarter note = 148.2798 BPM. Uses the four sampled instruments. Its notes, rests and rhythms are preserved, including dotted durations and the later whistle entrance.
-- The **冠光** preset has twenty-seven 2/4 bars. Its tempo is rounded from the source's 75 BPM to **一ctu撃2**, giving a duration of 54 ctu (43.7022 seconds). Only 琴 · 一 uses twelve rows per bar for its triplet. The other eight parts use four rows per bar, with split cells for the sixteenth-note drum rolls. The flute and koto each use two monophonic tracks, preserving 67 melodic attacks, tied chords and rests. The drums have 80 distinct strikes. Two players start the piece, one plays at bar 13, and one more joins each bar through bar 17. Each has volume 0.24. All nine tracks are editable, with automatic capo selection on loading.
+- The **冠光** preset groups the original 27 bars of 2/4 and one silent bar into 14 bars of 4/4. At **一ctu撃2**, the extra silence adds 2 ctu for a total of 56 ctu (45.3208 seconds). All notes and stops keep their original positions. Only 琴 · 一 uses 24 rows per bar for its triplet, typically arranged in two columns of 12. The other eight parts use eight rows per bar, with split cells for the sixteenth-note drum rolls. The flute and koto each use two monophonic tracks, preserving 67 melodic attacks, tied chords and rests. The drums have 80 distinct strikes. Two players start the piece, one plays at bar 7, and one more joins each half-bar through bar 9. Each has volume 0.24. All nine tracks are editable, with automatic capo selection on loading.
 
 冠光 uses the existing piccolo sound for traverso/flute and synthesized plucked strings for koto. Their melodic dynamics and one marcato marking are approximated by fixed levels and full written note lengths. The drum buildup is stepped rather than continuous, and repeated hits cut off the room tail at the next strike, making the rolls somewhat drier than the supplied WAV. The preset's import confirmation explains the main sound approximations; the editor's monophonic model is unchanged.
 

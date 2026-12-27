@@ -6,9 +6,9 @@
   "tempo": 2,
   "loop": false,
   "masterVolume": 0.7,
-  "bars": 27,
+  "bars": 14,
   "meter": {
-    "numerator": 2,
+    "numerator": 4,
     "denominator": 4
   },
   "tracks": [

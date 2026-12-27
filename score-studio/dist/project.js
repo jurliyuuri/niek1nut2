@@ -29,7 +29,7 @@ export const MAX_OCTAVE = 4;
 export const MIN_TEMPO = 0.25;
 export const MAX_TEMPO = 32;
 
-/** A step is always an eighth note, regardless of the displayed meter. */
+/** A step is always an eighth note, regardless of the score's meter. */
 export function stepsPerBar(project) {
   const meter = project.meter ?? { numerator: 4, denominator: 4 };
   return meter.numerator * 8 / meter.denominator;

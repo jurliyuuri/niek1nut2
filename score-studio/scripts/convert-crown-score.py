@@ -25,9 +25,12 @@ import zipfile
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SOURCE = PROJECT_ROOT.parent / "冠光.mscz"
 DESTINATION = PROJECT_ROOT / "dist" / "examples" / "crown-light.json"
-BARS = 27
+# The source has 27 bars of 2/4. Complete the last pair with silence
+# and write 14 bars of 4/4 without moving any notes or changing tempo.
+SOURCE_BARS = 27
 STEPS_PER_BAR = 4
-LENGTH = BARS * STEPS_PER_BAR
+PRESET_BARS = (SOURCE_BARS + 1) // 2
+LENGTH = PRESET_BARS * 8
 DURATIONS = {"half": Fraction(1, 2), "quarter": Fraction(1, 4),
              "eighth": Fraction(1, 8), "16th": Fraction(1, 16)}
 INSTRUMENTS = [("声筒", "piccolo", 73, 0.6), ("琴", "plucked", 107, 0.7)]
@@ -35,9 +38,9 @@ INSTRUMENTS = [("声筒", "piccolo", 73, 0.6), ("琴", "plucked", 107, 0.7)]
 # Each player is an ordinary monophonic track. Ranges are eighth-note steps,
 # including their start and excluding their end. The supplied recording's first
 # roll is 0.492 times the opening strike's amplitude; forte is 2.441 times the
-# opening. Two players initially, one at bar 13, and then one more per bar until
-# five at bar 17 approximate those ratios as 0.5 and 2.5. Every player uses the
-# same recording at the same gain: this is player count, not volume automation.
+# opening. Two players start, one plays at preset bar 7, then one joins each
+# half-bar through bar 9 to approximate those ratios as 0.5 and 2.5.
+# Every player uses the same recording at the same gain.
 DRUM_PLAYERS = [(0.24, [(0, LENGTH)]), (0.24, [(0, 48), (52, LENGTH)]),
                 (0.24, [(56, LENGTH)]), (0.24, [(60, LENGTH)]),
                 (0.24, [(64, LENGTH)])]
@@ -68,7 +71,7 @@ def read_staff(staff):
     rests = []
     tuplets = 0
     measures = staff.findall("Measure")
-    assert len(measures) == BARS
+    assert len(measures) == SOURCE_BARS
     for bar, measure in enumerate(measures):
         assert not measure.attrib, "Irregular bars or repeats require explicit handling."
         assert all(child.tag in ("eid", "voice") for child in measure)
@@ -234,7 +237,7 @@ def convert():
     # The source is 75 BPM (2.02325 eighths per ctu). The sample uses 一ctu撃2.
     project = {"version": 3, "title": "冠光", "tuning": "qing", "capo": 0,
                "tempo": 2, "loop": False, "masterVolume": 0.7,
-               "bars": BARS, "meter": {"numerator": 2, "denominator": 4}, "tracks": []}
+               "bars": PRESET_BARS, "meter": {"numerator": 4, "denominator": 4}, "tracks": []}
     audit = []
     for index, (part, staff) in enumerate(zip(parts, staves)):
         raw_notes, summary = read_staff(staff)

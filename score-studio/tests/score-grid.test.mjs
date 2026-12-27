@@ -6,10 +6,10 @@ import { barLayout, scoreGrid, toggleSplit } from '../dist/score-grid.js';
 const note = step => ({ type: 'note', step, pitch: 2, octave: 0 });
 const stop = step => ({ type: 'stop', step });
 
-test('the triplet part in 冠光 fits twelve rows in one column on laptops and portrait phones', () => {
+test('each 4/4 bar of the 冠光 triplet part fits two columns on laptops and portrait phones', () => {
   for (const [width, height] of [[1024, 600], [1280, 720], [1536, 768], [1920, 1080], [390, 844]]) {
-    const { columns, rows, cellHeight, padding } = barLayout(12, 2, width, height);
-    assert.equal(columns, 1);
+    const { columns, rows, cellHeight, padding } = barLayout(24, 4, width, height);
+    assert.equal(columns, 2);
     assert.equal(rows, 12);
     assert.ok(cellHeight >= 28);
     assert.ok(rows * cellHeight + 2 * padding + 30 <= height * (width <= 600 ? 0.6 : 0.65));
