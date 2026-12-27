@@ -57,7 +57,7 @@ The tempo, written 一ctu撃…, always counts eighth-note units per ctu, indepe
 
 A tempo of 5 gives an eighth note `0.16186 seconds` and corresponds to `185.345360…` quarter notes per minute. Finer grid cells divide this unit; they do not change the tempo's meaning.
 
-The tempo field and its BPM tooltip display two decimal places. Manual tempo edits use 0.01 increments; imported and saved scores retain their exact timing until the tempo is edited.
+New blank scores start at **一ctu撃2.50**. The tempo field and its BPM tooltip display two decimal places. Manual tempo edits use 0.01 increments. Imported and saved scores retain their exact timing until the tempo is edited.
 
 The tuning descriptions use rounded cycles per ctu. Exact values are `243.008511` for 清値声直 and `244.319577` for 古琴声直. They do not replace the supplied Hz references.
 
@@ -81,6 +81,12 @@ Choose **Split**, then click one cell in the active part. The divider slopes dow
 Choose **Split** again and click either half to join them. If the left half contains a symbol, the preview stays visible while you confirm or cancel. Undo restores both halves. A finer grid can show the midpoint as an ordinary row boundary. Autosave, JSON and unchanged studio ABC exports remember the divider even when both halves are blank.
 
 Editing notes pauses playback. Splitting an empty or occupied cell and switching the viewed track keep playback running. Hiding the page pauses playback and stops microphone access. Browser saves are local to the browser and origin. Download JSON for a complete editable backup.
+
+### Comparing parts
+
+Select one bar heading, such as **三位隊**, and choose **All parts** beside **Copy**. Each column shows one part, starting on the right in sidebar order. The dark header marks the active part. Each row represents the same instant across all parts. Split halves appear on successive rows, with extra rows only where needed. The numbers at the right mark the beats.
+
+Hover over a row to see held pitches in lighter ink, including notes carried over from the previous bar. Use the left arrow for the next bar and the right arrow for the previous one. Close with **×** or **Esc** to return to your original selection. This view is read-only.
 
 ### Repeating music
 

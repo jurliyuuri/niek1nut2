@@ -98,6 +98,47 @@ export function scoreGrid(project, active, choice = 1) {
   return { divisor, rowsPerBar, pageSize, pageFor, rowAt, cellAt, move };
 }
 
+// Align a single bar by musical time, independent of each part's editing grid.
+// Give a split its own instant across all parts without subdividing every row.
+export function barOverview(project, bar) {
+  const length = tick(stepsPerBar(project));
+  const start = bar * length;
+  const end = start + length;
+  const beat = length / project.meter.numerator;
+  const times = new Set();
+  for (let at = start; at < end; at += Math.min(beat, TICKS)) times.add(at);
+
+  const positions = project.tracks.map(part => {
+    const previous = part.events.findLastIndex(event => tick(event.step) < start);
+    for (let i = previous + 1; i < part.events.length; i++) {
+      const at = tick(part.events[i].step);
+      if (at >= end) break;
+      times.add(at);
+    }
+    for (const split of part.splits ?? []) {
+      const at = tick(split.step);
+      if (at >= end) break;
+      if (at >= start) times.add(at);
+    }
+    return previous;
+  });
+
+  return [...times].sort((a, b) => a - b).map(at => {
+    const cells = project.tracks.map(({ events }, index) => {
+      const next = events[positions[index] + 1];
+      if (next && tick(next.step) === at) {
+        positions[index]++;
+        return { event: next, held: false };
+      }
+      const previous = events[positions[index]];
+      return previous?.type === 'note'
+        ? { event: previous, held: true }
+        : { event: null, held: false };
+    });
+    return { step: at / TICKS, beat: (at - start) / beat + 1, cells };
+  });
+}
+
 // Project a planned edit onto the current page. Keep the existing hit areas
 // fixed even when the receiving part will need more rows after the paste.
 export function previewRows(project, part, grid, pageStart, plan) {

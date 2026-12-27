@@ -1,10 +1,51 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { emptyProject, resolveTrackNotes, totalSteps } from '../dist/project.js';
-import { barLayout, previewCellEdit, scoreGrid, toggleSplit } from '../dist/score-grid.js';
+import { barLayout, barOverview, previewCellEdit, scoreGrid, toggleSplit } from '../dist/score-grid.js';
 
 const note = step => ({ type: 'note', step, pitch: 2, octave: 0 });
 const stop = step => ({ type: 'stop', step });
+
+test('the bar view aligns exact instants, includes empty splits and leaves other bars alone', () => {
+  const project = emptyProject();
+  const [a, b] = project.tracks;
+  a.events = [note(1 / 48), note(8 + 1 / 3), note(8.5), stop(16)];
+  b.events = [note(8.5), stop(8.5 + 1 / 48)];
+  b.splits = [{ step: 8.5, divisor: 1 }, { step: 10.5, divisor: 1 }];
+  b.muted = true;
+  const before = structuredClone(project);
+  const rows = barOverview(project, 1);
+  assert.deepEqual(rows.map(row => row.step),
+    [8, 8 + 1 / 3, 8.5, 8.5 + 1 / 48, 9, 10, 10.5, 11, 12, 13, 14, 15]);
+  assert.deepEqual(rows[2].cells.map(cell => cell.event), [note(8.5), note(8.5)]);
+  assert.deepEqual(rows[3].cells[1], { event: stop(8.5 + 1 / 48), held: false });
+  assert.equal(rows[4].cells[1].event, null);
+  assert.deepEqual(project, before);
+});
+
+test('the bar view distinguishes carry-in, reattack, stop and silence', () => {
+  const project = emptyProject();
+  const [a, b] = project.tracks;
+  a.events = [note(7), note(9), stop(10)];
+  b.events = [note(6), stop(7), note(16)];
+  const rows = barOverview(project, 1);
+  assert.deepEqual(rows[0].cells[0], { event: note(7), held: true });
+  assert.deepEqual(rows[1].cells[0], { event: note(9), held: false });
+  assert.deepEqual(rows[2].cells[0], { event: stop(10), held: false });
+  assert.equal(rows[3].cells[0].event, null);
+  assert.ok(rows.every(row => row.cells[1].event === null));
+  assert.deepEqual(rows.filter(row => Number.isInteger(row.beat)).map(row => row.step), [8, 10, 12, 14]);
+});
+
+test('the last bar includes every beat in meters with fractional eighth-note lengths', () => {
+  const project = emptyProject();
+  project.meter = { numerator: 3, denominator: 16 };
+  project.tracks[0].events = [note(6 - 1 / 48)];
+  const rows = barOverview(project, 3);
+  assert.deepEqual(rows.map(row => row.step), [4.5, 5, 5.5, 6 - 1 / 48]);
+  assert.deepEqual(rows.slice(0, 3).map(row => row.beat), [1, 2, 3]);
+  assert.equal(rows.at(-1).cells[0].held, false);
+});
 
 test('each 4/4 bar of the 冠光 triplet part fits two columns on laptops and portrait phones', () => {
   for (const [width, height] of [[1024, 600], [1280, 720], [1536, 768], [1920, 1080], [390, 844]]) {

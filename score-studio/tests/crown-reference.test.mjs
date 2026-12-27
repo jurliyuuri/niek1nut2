@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { exportABC, importABC } from '../dist/abc.js';
 import { validateProject, resolveTrackNotes, totalSteps } from '../dist/project.js';
-import { scoreGrid } from '../dist/score-grid.js';
+import { barOverview, scoreGrid } from '../dist/score-grid.js';
 
 const fixture = JSON.parse(await readFile(new URL('../dist/examples/crown-light.json', import.meta.url), 'utf8'));
 const project = validateProject(fixture);
@@ -51,6 +51,16 @@ test('冠光 keeps split drum rolls and only the 琴 triplet needs a finer grid'
     for (const { step } of track.events) {
       assert.equal(grid.cellAt(step), step, `${track.name} at ${step}`);
     }
+  }
+});
+
+test('the 冠光 overview preserves every attack and stop across all nine parts', () => {
+  const rows = Array.from({ length: project.bars }, (_, bar) => barOverview(project, bar)).flat();
+  assert.ok(rows.every(row => row.cells.length === 9));
+  for (const [index, part] of project.tracks.entries()) {
+    const attacks = rows.filter(row => row.cells[index].event && !row.cells[index].held);
+    assert.deepEqual(attacks.map(row => row.step), part.events.map(event => event.step));
+    assert.deepEqual(attacks.map(row => row.cells[index].event), part.events);
   }
 });
 

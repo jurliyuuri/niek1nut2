@@ -1,5 +1,5 @@
 import { GLYPHS, TUNINGS, VOICE_PRESETS, createProject, emptyProject, validateProject, formatTime, stepsPerBar, totalSteps, STEP_SUBDIVISIONS, MAX_BARS, MAX_TRACKS, MIN_OCTAVE, MAX_OCTAVE, MIN_TEMPO, MAX_TEMPO, stepSeconds, cyclesPerCtu, resolveTrackNotes, tempoToBpm } from './project.js';
-import { barLayout, scoreGrid, toggleSplit, previewCellEdit, previewRows } from './score-grid.js';
+import { barLayout, barOverview, scoreGrid, toggleSplit, previewCellEdit, previewRows } from './score-grid.js';
 import { bindScoreGestures, gestureFor, scoreUnit, span, destination } from './score-selection.js';
 import { copyPhrase, planPaste, applyPaste } from './phrases.js';
 import { AudioEngine, frequencyFor } from './audio.js';
@@ -312,19 +312,21 @@ function fitPaper() {
   score.parentElement.style.paddingBlock = `${padding}px`;
 }
 
-function appendSymbol(cell, event) {
+function appendSymbol(cell, event, part = track()) {
   if (event?.type === 'stop') {
     cell.classList.add('stop-cell');
     cell.append(element('span', 'glyph', '止'));
     if (showUnicode) cell.append(element('span', 'unicode-label', '止'));
   } else if (event?.type === 'note') {
-    const note = writtenNote(event);
+    const note = writtenNote(event, part);
     const symbol = element('span', `note-symbol${note.octave ? ' with-prefix' : ''}${Math.abs(note.octave) >= 2 ? ' double-prefix' : ''}`);
     if (note.octave) symbol.append(element('span', 'glyph octave-prefix', prefix(note.octave)));
     symbol.append(element('span', 'glyph', GLYPHS[note.pitch]));
     cell.append(symbol);
     if (showUnicode) cell.append(element('span', 'unicode-label', notation(note)));
+    return note;
   }
+  return event;
 }
 
 function renderScore() {
@@ -391,6 +393,64 @@ function renderScore() {
   $('#add-bar').disabled = project.bars >= MAX_BARS;
   $('#remove-bar').disabled = project.bars <= 1;
   updateTool();
+}
+
+// This view has its own bar position. Browsing never moves the editor's
+// selection, changes the active part or touches the clipboard.
+function showParts(bar) {
+  const dialog = $('#parts-dialog');
+  const viewport = $('#parts-viewport');
+  const table = $('#parts-table');
+  const rows = barOverview(project, bar);
+  $('#parts-bar').textContent = formatInteger(bar + 1) + '位隊';
+  $('#previous-part-bar').disabled = bar === 0;
+  $('#next-part-bar').disabled = bar === project.bars - 1;
+  $('#previous-part-bar').onclick = () => showParts(bar - 1);
+  $('#next-part-bar').onclick = () => showParts(bar + 1);
+  dialog.style.setProperty('--parts', project.tracks.length);
+  dialog.style.setProperty('--rows', rows.length);
+
+  const head = element('thead');
+  const labels = head.insertRow();
+  const corner = element('th', 'glyph', '囲');
+  corner.scope = 'col';
+  labels.append(corner);
+  for (const part of project.tracks) {
+    const label = element('th', part.id === activeTrackId ? 'current-part' : '');
+    label.scope = 'col';
+    label.title = trackLabel(part.name);
+    label.append(element('span', 'track-name', label.title));
+    labels.append(label);
+  }
+
+  const body = element('tbody');
+  let deep = false;
+  for (const { beat, cells } of rows) {
+    const row = body.insertRow();
+    const whole = Number.isInteger(beat);
+    const label = element('th', 'glyph', whole ? formatInteger(beat) : '');
+    label.scope = 'row';
+    label.setAttribute('aria-label', `Beat ${whole ? label.textContent : Number(beat.toFixed(3))}`);
+    row.append(label);
+    row.classList.toggle('beat-start', whole);
+    cells.forEach(({ event, held }, index) => {
+      const cell = row.insertCell();
+      if (!event) return;
+      const symbol = element('span', held ? 'part-symbol held' : 'part-symbol');
+      const note = appendSymbol(symbol, event, project.tracks[index]);
+      if (note.type === 'note' && Math.abs(note.octave) > 2) deep = true;
+      cell.setAttribute('aria-label', (held ? 'Continue ' : '') + notation(note));
+      cell.append(symbol);
+    });
+  }
+  table.classList.toggle('deep-register', deep);
+  table.replaceChildren(head, body);
+  viewport.scrollTop = 0;
+  if (!dialog.open) {
+    dialog.showModal();
+    viewport.scrollLeft = 0;
+    table.querySelector('.current-part')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
 }
 
 function markSelection() {
@@ -840,6 +900,7 @@ function updateTool() {
   $('#score').classList.toggle('selecting', tool === 'select');
   $('#score').classList.toggle('pasting', pasting);
   $('#selection-actions').hidden = !selection || pasting;
+  $('#all-parts').hidden = selection?.kind !== 'bar' || selection.end - selection.start !== stepsPerBar(project);
   $('#finish-paste').hidden = !pasting;
   let hint = '';
   if (selection) {
@@ -979,6 +1040,9 @@ $('#split-tool').onclick = () => chooseTool(tool === 'split' ? 'draw' : 'split')
 $('#erase-tool').onclick = () => chooseTool('erase');
 $('#select-tool').onclick = () => chooseTool(tool === 'select' ? 'draw' : 'select');
 $('#copy').onclick = copySelection;
+$('#all-parts').onclick = () => showParts(selection.start / stepsPerBar(project));
+$('#close-parts').onclick = () => $('#parts-dialog').close();
+$('#parts-dialog').onclose = () => $('#parts-table').replaceChildren();
 $('#clear-selection').onclick = clearSelection;
 $('#finish-paste').onclick = () => { pasting = false; updateTool(); };
 $('#undo').onclick = () => history(true);

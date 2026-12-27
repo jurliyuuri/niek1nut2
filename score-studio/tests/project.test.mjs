@@ -61,8 +61,9 @@ test('the V3 demo round-trips through JSON and each new project is independent',
   assert.deepEqual(second.tracks[0].events.at(-1), stop(31));
 });
 
-test('an empty score retains playable track settings and no demo notes or stops', () => {
+test('an empty score starts at 2.5 steps per ctu with no demo notes or stops', () => {
   const project = emptyProject();
+  assert.equal(project.tempo, 2.5);
   assert.deepEqual(project.tracks.map(track => track.events), [[], []]);
   assert.deepEqual(validateProject(project), project);
   assert.ok(createProject().tracks[0].events.length > 0);

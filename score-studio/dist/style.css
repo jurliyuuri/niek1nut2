@@ -965,7 +965,7 @@ h1 {
   box-shadow: inset 3px 0 #66884d
 }
 
-:is(.note-cell, .preview-cell) .glyph {
+:is(.note-cell, .preview-cell, .part-symbol) .glyph {
   font-size: min(1.75rem, calc(var(--cell-height) * .76));
   line-height: 1;
   position: relative;
@@ -989,7 +989,7 @@ h1 {
   color: #7a8c6e
 }
 
-:is(.note-cell, .preview-cell) .unicode-label {
+:is(.note-cell, .preview-cell, .part-symbol) .unicode-label {
   position: absolute;
   left: 10px;
   font-size: .75rem;
@@ -2916,6 +2916,147 @@ textarea:focus-visible {
   width: 30px;
   padding: 0;
   font-size: 1.2rem
+}
+
+/* One bar across all parts. Keep the heading and beat numbers in view
+   while the paper scrolls in either direction. */
+#parts-dialog {
+  /* Anchor the arrows even when adjacent bars have different row counts. */
+  --panel-height: min(92dvh, 660px);
+  width: max(390px, calc(84px + var(--parts) * 136px));
+  max-width: calc(100% - 24px);
+  max-height: var(--panel-height);
+  margin-top: calc((100dvh - var(--panel-height)) / 2);
+  padding: clamp(12px, 2vw, 24px);
+  padding-top: 14px;
+  overflow: hidden
+}
+
+#parts-dialog[open] {
+  display: flex;
+  flex-direction: column
+}
+
+.parts-heading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  margin-bottom: 12px
+}
+
+#parts-bar {
+  text-align: center;
+  width: min(7em, 36vw);
+  font-size: min(1.25rem, 5.5vw);
+  letter-spacing: .08em
+}
+
+#close-parts {
+  position: absolute;
+  right: 0
+}
+
+#parts-viewport {
+  overflow: auto;
+  overscroll-behavior: contain;
+  direction: rtl;
+  border: 1px solid #a9b99a;
+  border-radius: 5px
+}
+
+#parts-table {
+  --cell-height: clamp(28px, calc((var(--panel-height) - 132px) / var(--rows)), 66px);
+  width: 100%;
+  min-width: calc(38px + var(--parts) * 80px);
+  table-layout: fixed;
+  border-spacing: 0;
+  background: var(--paper);
+  color: #345a39;
+  text-align: center
+}
+
+#parts-table.deep-register {
+  --cell-height: 84px
+}
+
+#parts-table :is(th, td) {
+  direction: ltr;
+  padding: 0
+}
+
+#parts-table tr > * + * {
+  border-right: 1px solid #c9d5bf
+}
+
+#parts-table th {
+  position: sticky;
+  z-index: 2;
+  background: #f2f5eb;
+  color: #607354;
+  font-size: .875rem
+}
+
+#parts-table thead th {
+  top: 0;
+  padding: 10px 5px;
+  border-bottom: 1px solid #a9b99a;
+  overflow-wrap: anywhere
+}
+
+#parts-table .current-part {
+  background: var(--forest);
+  color: #fff
+}
+
+#parts-table th:first-child {
+  right: 0;
+  width: 38px;
+  box-shadow: -1px 0 #c9d5bf
+}
+
+#parts-table thead th:first-child {
+  z-index: 3
+}
+
+#parts-table tbody tr + tr > * {
+  border-top: 1px dashed #d8e0cf
+}
+
+#parts-table tbody tr + tr.beat-start > * {
+  border-top: 1px solid #a9b99a
+}
+
+#parts-table td {
+  height: var(--cell-height)
+}
+
+.part-symbol {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center
+}
+
+.part-symbol .unicode-label {
+  left: 4px;
+  writing-mode: vertical-rl;
+  font-size: min(.7rem, calc(var(--cell-height) * .28))
+}
+
+/* Held notes stay unmarked until the reader points at a moment in the bar. */
+.part-symbol.held {
+  visibility: hidden;
+  opacity: .55
+}
+
+#parts-table tbody tr:hover > * {
+  background: #e7efde
+}
+
+#parts-table tr:hover .held {
+  visibility: visible
 }
 
 .score-grid {

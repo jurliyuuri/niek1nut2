@@ -40,7 +40,7 @@
       <div class="transport" aria-label="Playback controls">
         <div class="transport-buttons"><button id="rewind" class="icon-button" title="Return to start" aria-label="Return to start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M19 5 8 12l11 7Z"/></svg></button><button id="play" class="play-button" aria-label="Play" title="Play · Space"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 11 7-11 7Z"/></svg></button><button id="stop" class="icon-button" aria-label="Stop" title="Stop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button></div>
         <div class="transport-clock"><strong id="elapsed" class="glyph" role="timer" aria-label="Elapsed time in ctu">無 ctu</strong><span id="position">[一位隊] [一位囲]</span></div>
-        <span class="transport-divider"></span><label class="tempo-control"><span class="glyph">一ctu撃</span><input id="tempo" type="number" min="0.25" max="32" step="0.01" value="2.59" aria-label="Tempo in steps per ctu"></label><button id="loop" aria-label="Loop" class="loop-button active" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l4 4-4 4M3 11V9a2 2 0 0 1 2-2h16M7 21l-4-4 4-4m14 0v2a2 2 0 0 1-2 2H3"/></svg><span class="glyph">再々行</span></button>
+        <span class="transport-divider"></span><label class="tempo-control"><span class="glyph">一ctu撃</span><input id="tempo" type="number" min="0.25" max="32" step="0.01" aria-label="Tempo in steps per ctu"></label><button id="loop" aria-label="Loop" class="loop-button active" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l4 4-4 4M3 11V9a2 2 0 0 1 2-2h16M7 21l-4-4 4-4m14 0v2a2 2 0 0 1-2 2H3"/></svg><span class="glyph">再々行</span></button>
         <div class="master-control"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m11 4-5 4H3v8h3l5 4Zm4 4a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg><input id="master-volume" type="range" min="0" max="100" value="70" aria-label="Master volume"></div>
       </div>
       <section class="score-section" aria-label="Vertical score editor">
@@ -60,6 +60,7 @@
             <span id="split-hint" role="status"></span>
             <div id="selection-actions" role="group" aria-label="Selection" hidden>
               <button id="copy" aria-keyshortcuts="Meta+c Control+c" title="Copy and choose where to paste · ⌘/Ctrl+C"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></svg>Copy</button>
+              <button id="all-parts" aria-haspopup="dialog" aria-controls="parts-dialog" title="View this bar across all parts" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16M3 9h18"/></svg>All parts</button>
               <button id="clear-selection" aria-label="Clear selection" title="Clear selection · Esc">×</button>
             </div>
             <button id="finish-paste" title="Finish pasting · Esc" hidden>Done</button>
@@ -77,6 +78,17 @@
     </main>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <dialog id="parts-dialog" aria-labelledby="all-parts parts-bar">
+    <div class="parts-heading">
+      <button id="next-part-bar" class="icon-button" aria-label="Next bar" title="Next bar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+      <h2 class="glyph" id="parts-bar" aria-live="polite"></h2>
+      <button id="previous-part-bar" class="icon-button" aria-label="Previous bar" title="Previous bar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+      <button id="close-parts" class="icon-button" aria-label="Close all parts" autofocus>×</button>
+    </div>
+    <div id="parts-viewport" tabindex="0" role="region" aria-labelledby="parts-bar">
+      <table id="parts-table" aria-labelledby="parts-bar" dir="rtl"></table>
+    </div>
+  </dialog>
   <dialog id="presets-dialog" aria-labelledby="presets-title">
     <div class="dialog-heading"><h2 id="presets-title">Load preset samples</h2><button id="close-presets" class="icon-button" aria-label="Close preset samples">×</button></div>
     <div class="sample-options">

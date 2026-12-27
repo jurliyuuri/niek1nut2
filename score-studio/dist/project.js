@@ -112,6 +112,7 @@ export function createProject() {
 export function emptyProject() {
   const project = createProject();
   project.title = '名無';
+  project.tempo = 2.5;
   for (const track of project.tracks) track.events = [];
   return project;
 }
