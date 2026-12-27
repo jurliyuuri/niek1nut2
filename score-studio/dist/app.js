@@ -68,7 +68,7 @@ const notation = note => note.type === 'stop' || note.pitch === null ? '止' : `
 const writtenNote = (note, instrument = track()) => instrument.percussion ? note : toWritten(note, project.capo);
 const soundingNote = note => track().percussion ? note : toSounding(note, project.capo);
 const writable = note => { const sounding = soundingNote(note); return sounding.octave >= MIN_OCTAVE && sounding.octave <= MAX_OCTAVE; };
-const cyclesLabel = hertz => `${formatInteger(Math.round(cyclesPerCtu(hertz)))} / stususn`;
+const cyclesLabel = hertz => `${formatInteger(Math.round(cyclesPerCtu(hertz)))} dds`;
 const frequencyLabel = (note, tuning = project.tuning) => cyclesLabel(frequencyFor(note.pitch, note.octave, tuning));
 const countLabel = (count, noun) => `${formatInteger(count)} ${noun}${count === 1 ? '' : 's'}`;
 const scoreSize = (bars, parts) => `${countLabel(bars, 'bar')} · ${countLabel(parts, 'part')}`;

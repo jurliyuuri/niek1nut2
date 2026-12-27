@@ -47,9 +47,9 @@
         <div class="score-heading"><div><h1 id="score-title" class="glyph"></h1><p class="score-subtitle"><span id="active-track-name">Melody</span><span class="middle-dot">·</span><span id="score-meta"><span id="score-bars" class="glyph">四 隊</span><span class="middle-dot">·</span><button id="capo-button" aria-haspopup="dialog" aria-expanded="false" aria-controls="capo-popover">capo 無</button></span></p></div>
           <div class="score-tools"><div class="segmented" role="group" aria-label="Editing tool">
             <button id="draw-tool" class="active" aria-pressed="true" title="Write notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 3 5 5-12 12-6 1 1-6Zm-1 1 5 5"/></svg><span class="glyph">筆</span></button>
-            <button id="split-tool" aria-label="Split or join a cell" aria-pressed="false" title="Split a cell or join its halves"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M9.09 4 14.91 20"/></svg><span>Split</span></button>
+            <button id="split-tool" aria-label="Split or join a cell" aria-pressed="false" title="Split a cell or join its halves"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M9.09 4 14.91 20"/></svg><span class="glyph">半</span></button>
             <button id="erase-tool" aria-pressed="false" title="Erase notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 3 7 7-11 11H6l-4-4ZM7 12l7 7M10 21h12"/></svg><span class="glyph">入</span></button>
-            <button id="select-tool" aria-label="Select a phrase" aria-pressed="false" title="Select a phrase · Drag across cells or Shift-click"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3m0 4v1M3 12v1m0 3v3a2 2 0 0 0 2 2h3m4 0h1M12 3h1M12 12l4 10 1.5-4.5L22 16Z"/></svg><span>Select</span></button>
+            <button id="select-tool" aria-label="Select a phrase" aria-pressed="false" title="Select a phrase · Drag across cells or Shift-click"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3m0 4v1M3 12v1m0 3v3a2 2 0 0 0 2 2h3m4 0h1M12 3h1M12 12l4 10 1.5-4.5L22 16Z"/></svg><span class="glyph">手</span></button>
           </div><button id="undo" class="icon-button" aria-label="Undo" title="Undo · ⌘Z">↶</button><button id="redo" class="icon-button" aria-label="Redo" title="Redo · ⇧⌘Z">↷</button></div></div>
         <div id="capo-popover" role="dialog" aria-labelledby="capo-heading" hidden>
           <div class="capo-popover-heading"><h2 id="capo-heading">Capo</h2><button id="close-capo" class="icon-button" aria-label="Close capo settings">×</button></div>
@@ -64,13 +64,13 @@
             </div>
             <button id="finish-paste" title="Finish pasting · Esc" hidden>Done</button>
           </div>
-          <label>Grid <select id="grid-resolution" aria-label="Score grid"><option value="1">Automatic</option><option value="2">Sixteenths</option><option value="3">Triplets</option><option value="4">Thirty-seconds</option></select></label>
+          <label class="glyph">裁隊同 <select id="grid-resolution" aria-label="Score grid"><option value="1">(機定)</option><option value="2">十六囲</option><option value="3">二十四囲</option><option value="4">三十二囲</option></select></label>
         </div>
         <div class="paper-viewport" id="paper-viewport"><div class="score-paper"><div id="score" class="score-grid" role="group" aria-label="Score cells"></div><div class="paper-title"><span class="glyph" aria-hidden="true">連川</span><small style="font-family:var(--glyph);">生行琴笛</small></div></div></div>
         <div class="score-footer"><span id="note-count">無 notes</span><div class="page-controls"><button id="previous-bars" class="quiet">Earlier</button><span id="page-label" class="glyph"></span><button id="next-bars" class="quiet">Later</button></div><div class="bar-controls"><button id="remove-bar" aria-label="Remove last bar">−</button><span id="bar-count" class="glyph">四 隊</span><button id="add-bar" aria-label="Add bar">+</button></div></div>
       </section>
       <section class="composer" aria-label="Note palette">
-        <div class="composer-top"><div><select id="palette-layout" class="glyph" aria-label="Tone palette layout"><option value="chromatic">傾道</option><option value="split">左豊右貧</option><option value="lattice">声網</option></select><span id="selected-frequency">二百四三 / stususn</span></div><div class="note-options"><div class="octave-controls" role="group" aria-label="Palette octave shift"><button id="raise-octave" type="button" aria-label="Raise octave" aria-keyshortcuts="1" title="Raise octave · 1"><span aria-hidden="true">↑</span><kbd>1</kbd></button><span id="palette-octave" role="status">Octave 無</span><button id="lower-octave" type="button" aria-label="Lower octave" aria-keyshortcuts="5" title="Lower octave · 5"><span aria-hidden="true">↓</span><kbd>5</kbd></button></div><button id="stop-note" class="stop-note glyph" aria-label="Write 止 (stop sound)" aria-pressed="false" title="Write 止 to end a tone">止</button></div></div>
+        <div class="composer-top"><div><select id="palette-layout" class="glyph" aria-label="Tone palette layout"><option value="chromatic">傾道</option><option value="split">左豊右貧</option><option value="lattice">声網</option></select><span id="selected-frequency">二百四三 dds</span></div><div class="note-options"><div class="octave-controls" role="group" aria-label="Palette octave shift"><button id="raise-octave" type="button" aria-label="Raise octave" aria-keyshortcuts="1" title="Raise octave · 1"><span aria-hidden="true">↑</span><kbd>1</kbd></button><span id="palette-octave" role="status">Octave 無</span><button id="lower-octave" type="button" aria-label="Lower octave" aria-keyshortcuts="5" title="Lower octave · 5"><span aria-hidden="true">↓</span><kbd>5</kbd></button></div><button id="stop-note" class="stop-note glyph" aria-label="Write 止 (stop sound)" aria-pressed="false" title="Write 止 to end a tone">止</button></div></div>
         <div id="palette" class="palette" data-layout="chromatic"></div>
         <div class="palette-foot"><label class="palette-shortcuts-toggle"><input id="show-key-shortcuts" type="checkbox" checked> Show key labels</label><span><kbd>Space</kbd> play / pause <span class="middle-dot">·</span><kbd>⌫</kbd> erase selected</span></div>
       </section>
@@ -125,8 +125,8 @@
     </div>
   </dialog>
   <dialog id="tuner-dialog" aria-labelledby="tuner-title">
-    <div class="dialog-heading"><h2 id="tuner-title">Find a tone</h2><button id="close-tuner" class="icon-button" aria-label="Close tuner">×</button></div>
-    <p>Sing or play one steady note. The microphone is used only while listening; audio stays in this browser.</p>
+    <div class="dialog-heading"><h2 id="tuner-title" class="glyph">耳声与字</h2><button id="close-tuner" class="icon-button" aria-label="Close tuner">×</button></div>
+    <p class="glyph">我耳汝声而我与字。</p>
     <p class="tuner-tuning glyph" id="tuner-tuning">清値声直</p>
     <p id="tuner-capo" class="tuner-capo">Capo 無</p>
     <div class="tuner-reading"><span id="tuner-prefix" class="glyph"></span><strong id="tuner-note" class="glyph">·</strong><span id="tuner-unicode"></span></div>
