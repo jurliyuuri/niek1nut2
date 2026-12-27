@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { importABC, exportABC } from '../dist/abc.js';
 import { createProject, validateProject, resolveTrackNotes, totalSteps, bpmToTempo, tempoToBpm } from '../dist/project.js';
+import { scoreGrid } from '../dist/score-grid.js';
 
 function abc(body, fields = '') {
   return `X:1\nT:Test song\nM:4/4\nL:1/8\nQ:1/4=120\n${fields}K:C\n${body}\n`;
@@ -60,8 +61,47 @@ test('overlapping chord tones become parallel tracks without losing onset or len
   ]);
 });
 
+test('a lone sixteenth splits just its own cell and keeps the other part on eighths', () => {
+  const { project } = importABC(abc('V:1\nz/2 D/2 z7 |\nV:2\nD8 |'));
+  const [melody, held] = project.tracks;
+  assert.deepEqual(melody.splits, [{ step: 0.5, divisor: 1 }]);
+  assert.equal(held.splits, undefined);
+  for (const part of project.tracks) assert.equal(scoreGrid(project, part).rowsPerBar, 8);
+  assert.equal(scoreGrid(project, melody).cellAt(0.5), 0.5);
+  assert.equal(scoreGrid(project, held).cellAt(0.5), 0);
+  assert.equal(scoreGrid(project, melody, 2).rowsPerBar, 16);
+  assert.deepEqual(notes(project)[0].map(n => [n.step, n.duration]), [[0.5, 0.5]]);
+  assert.deepEqual(importABC(exportABC(project)).project, project);
+});
+
+test('a sixteenth ending in silence gets a local stop, including after an ABC edit', () => {
+  const { project } = importABC(abc('D/2 z/2 D7 |'));
+  const [part] = project.tracks;
+  assert.deepEqual(part.events[1], { type: 'stop', step: 0.5 });
+  assert.deepEqual(part.splits, [{ step: 0.5, divisor: 1 }]);
+  // An intentional full-row layout survives an untouched studio export.
+  delete part.splits;
+  const exported = exportABC(project);
+  assert.deepEqual(importABC(exported).project, project);
+  const edited = importABC(exported.replace('T:Test song', 'T:Changed title')).project;
+  assert.deepEqual(edited.tracks[0].splits, [{ step: 0.5, divisor: 1 }]);
+  assert.deepEqual(midiNotes(edited), midiNotes(project));
+});
+
+test('bar lines remain whole rows when a 3/16 bar contains a thirty-second', () => {
+  const { project } = importABC(abc('D/2 D/4 z/4 D/2 | D/2 D/2 D/2 |').replace('M:4/4', 'M:3/16'));
+  const [part] = project.tracks;
+  const grid = scoreGrid(project, part);
+  assert.equal(grid.rowsPerBar, 3);
+  assert.deepEqual(part.splits, [{ step: 0.75, divisor: 2 }]);
+  assert.equal(grid.move(1, 'ArrowDown'), 1.5);
+  assert.deepEqual(validateProject(project), project);
+});
+
 test('triplets and dotted or broken rhythms keep precise timing through ABC round trips', () => {
   const { project } = importABC(abc('(3DEF G>A B/2c/2 d2 |'));
+  assert.equal(scoreGrid(project, project.tracks[0]).rowsPerBar, 24);
+  assert.deepEqual(project.tracks[0].splits, [{ step: 3.5, divisor: 3 }, { step: 4.5, divisor: 3 }]);
   assert.deepEqual(midiNotes(project).slice(0, 5).map(({ step, duration }) => [Math.round(step * 24), Math.round(duration * 24)]), [[0, 16], [16, 16], [32, 16], [48, 36], [84, 12]]);
   assert.deepEqual(midiNotes(importABC(exportABC(project)).project), midiNotes(project));
 });
@@ -122,7 +162,10 @@ test('ABC encodes split timing in the music and preserves empty dividers in app 
   assert.deepEqual(importABC(exported).project, project);
   const plain = importABC(exported.split('\n').slice(1).join('\n')).project;
   assert.deepEqual(midiNotes(plain), midiNotes(project));
-  assert.ok(plain.tracks.every(track => !Object.hasOwn(track, 'splits')));
+  // The fine second part puts both first-part notes on ordinary boundaries.
+  // Only the onset at 1/48 still needs a local divider in the plain ABC.
+  assert.equal(plain.tracks[0].splits, undefined);
+  assert.deepEqual(plain.tracks[1].splits, [{ step: 1 / 48, divisor: 24 }]);
   const invalid = updateMetadata(exported, metadata => { metadata.tracks[0].splits[0].step = 0; });
   const recovered = importABC(invalid);
   assert.deepEqual(recovered.project, plain);

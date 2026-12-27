@@ -28,6 +28,9 @@ DESTINATION = PROJECT_ROOT / "dist" / "examples" / "crown-light.json"
 BARS = 27
 STEPS_PER_BAR = 4
 LENGTH = BARS * STEPS_PER_BAR
+# The koto triplet needs thirds of an eighth. Sixteenths land halfway
+# through the middle row and only split the part that plays them.
+ROWS_PER_STEP = 3
 DURATIONS = {"half": Fraction(1, 2), "quarter": Fraction(1, 4),
              "eighth": Fraction(1, 8), "16th": Fraction(1, 16)}
 INSTRUMENTS = [("声筒", "piccolo", 73, 0.6), ("琴", "plucked", 107, 0.7)]
@@ -44,8 +47,8 @@ DRUM_PLAYERS = [(0.24, [(0, LENGTH)]), (0.24, [(0, 48), (52, LENGTH)]),
 
 
 def step_number(value):
-    """The existing model supports 24 divisions per eighth note."""
-    assert (value * 24).denominator == 1, f"Unsupported rhythmic position: {value}"
+    """Every position in this score must fit a row or its midpoint."""
+    assert (value * ROWS_PER_STEP * 2).denominator == 1, f"Unsupported rhythmic position: {value}"
     return int(value) if value.denominator == 1 else float(value)
 
 
@@ -182,24 +185,30 @@ def split_lanes(notes):
     return lanes
 
 
-def events_for(notes):
+def make_track(identifier, name, voice, program, volume, notes, percussion=False):
     events = []
+    splits = []
+
+    def append(step, kind, **fields):
+        position = step_number(step)
+        events.append({"step": position, "type": kind, **fields})
+        if (step * ROWS_PER_STEP).denominator == 2:
+            splits.append({"step": position, "divisor": ROWS_PER_STEP})
+
     notes = sorted(notes, key=lambda note: note["step"])
     for index, note in enumerate(notes):
         octave, pitch = divmod(note["midi"] - 62, 12)
-        events.append({"step": step_number(note["step"]), "type": "note",
-                       "pitch": pitch, "octave": octave})
+        append(note["step"], "note", pitch=pitch, octave=octave)
         following = notes[index + 1]["step"] if index + 1 < len(notes) else LENGTH
         assert note["end"] <= following
         if note["end"] < following:
-            events.append({"step": step_number(note["end"]), "type": "stop"})
-    return events
-
-
-def make_track(identifier, name, voice, program, volume, notes, percussion=False):
-    return {"id": identifier, "name": name, "voice": voice, "volume": volume,
-            "muted": False, "solo": False, "midiProgram": program,
-            "percussion": percussion, "events": events_for(notes)}
+            append(note["end"], "stop")
+    track = {"id": identifier, "name": name, "voice": voice, "volume": volume,
+             "muted": False, "solo": False, "midiProgram": program,
+             "percussion": percussion, "events": events}
+    if splits:
+        track["splits"] = splits
+    return track
 
 
 def convert():
@@ -220,8 +229,9 @@ def convert():
     assert len(parts) == len(staves) == 3
     assert [part.find("Instrument").get("id") for part in parts] == ["traverso", "koto", "drumset"]
     assert [staff.get("id") for staff in staves] == ["1", "2", "3"]
+    # The source is 75 BPM (2.02325 eighths per ctu). The sample uses 一ctu撃2.
     project = {"version": 3, "title": "冠光", "tuning": "qing", "capo": 0,
-               "tempo": 75 * 0.8093 / 30, "loop": False, "masterVolume": 0.7,
+               "tempo": 2, "loop": False, "masterVolume": 0.7,
                "bars": BARS, "meter": {"numerator": 2, "denominator": 4}, "tracks": []}
     audit = []
     for index, (part, staff) in enumerate(zip(parts, staves)):

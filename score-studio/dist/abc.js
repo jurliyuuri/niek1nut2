@@ -1,6 +1,7 @@
 import ABCJS from './vendor/abcjs-6.7.3.js';
 import { bpmToTempo, tempoToBpm, validateProject, resolveTrackNotes, stepsPerBar, totalSteps, VOICE_PRESETS, STEP_SUBDIVISIONS as TICKS_PER_STEP } from './project.js';
 import { recommendCapo } from './capo.js';
+import { addImportSplits } from './score-grid.js';
 
 const METADATA_PREFIX = '% niek1nut2: ';
 const MIDI_REFERENCE = 62; // D4 is 一 in the supplied source score.
@@ -196,9 +197,10 @@ export function importABC(text, { tuning = 'qing' } = {}) {
     }
   }
   project = validateProject(project);
-  // Saved app settings retain the author's choice, including an explicit zero.
-  // Plain ABC imports receive a readable reference without moving any notes.
+  // An unchanged studio export retains the author's dividers and capo,
+  // including deliberately empty halves and an explicit zero capo.
   if (!restoredSettings) {
+    addImportSplits(project);
     project.capo = recommendCapo(project);
     warnings.push('At capo 無, ABC D4 maps to 一. Playback uses the selected tuning and app voices. MIDI programs are retained for export.');
   }

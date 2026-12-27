@@ -4,7 +4,8 @@ import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { exportABC, importABC } from '../dist/abc.js';
-import { validateProject, resolveTrackNotes, totalSteps, tempoToBpm } from '../dist/project.js';
+import { validateProject, resolveTrackNotes, totalSteps } from '../dist/project.js';
+import { scoreGrid } from '../dist/score-grid.js';
 
 const fixture = JSON.parse(await readFile(new URL('../dist/examples/crown-light.json', import.meta.url), 'utf8'));
 const project = validateProject(fixture);
@@ -22,7 +23,7 @@ test('冠光 preserves the complete 27-bar, 2/4 score within the monophonic proj
   assert.equal(project.bars, 27);
   assert.deepEqual(project.meter, { numerator: 2, denominator: 4 });
   assert.equal(totalSteps(project), 108);
-  assert.equal(tempoToBpm(project.tempo), 75);
+  assert.equal(project.tempo, 2);
   assert.equal(project.tracks.length, 9);
   assert.deepEqual(project.tracks.map(track => track.name),
     ['声筒 · 1', '声筒 · 2', '琴 · 1', '琴 · 2', '鼓 · 1', '鼓 · 2', '鼓 · 3', '鼓 · 4', '鼓 · 5']);
@@ -34,6 +35,20 @@ test('冠光 preserves the complete 27-bar, 2/4 score within the monophonic proj
     [[60, 74], [72, 72], [72, 86], [79, 84]]);
   for (const track of notes) {
     assert.ok(track.every((note, index) => note.duration > 0 && note.step + note.duration <= (track[index + 1]?.step ?? 108)));
+  }
+});
+
+test('冠光 uses twelve rows per bar with local splits for every sixteenth-note midpoint', () => {
+  assert.deepEqual(project.tracks.map(track => track.splits?.length ?? 0), [0, 0, 7, 0, 28, 24, 20, 16, 12]);
+  for (const track of project.tracks) {
+    const grid = scoreGrid(project, track);
+    assert.equal(grid.rowsPerBar, 12);
+    const splits = track.events.filter(event => event.step % 1 === 0.5)
+      .map(({ step }) => ({ step, divisor: 3 }));
+    assert.deepEqual(track.splits ?? [], splits);
+    for (const { step } of track.events) {
+      assert.equal(grid.cellAt(step), step, `${track.name} at ${step}`);
+    }
   }
 });
 
@@ -90,7 +105,14 @@ test('the drum rolls rearticulate every sixteenth and the crescendo adds players
 });
 
 test('冠光 survives ABC exchange with split chords, triplets, rolls, and all player entrances', () => {
-  const imported = importABC(exportABC(project));
+  const exported = exportABC(project);
+  const imported = importABC(exported);
   assert.deepEqual(imported.project, project);
   assert.deepEqual(imported.warnings, []);
+
+  // A plain ABC player may discard the studio comment. Its notes still
+  // determine the same compact grid across the koto and drum parts.
+  const plain = importABC(exported.split('\n').slice(1).join('\n')).project;
+  assert.deepEqual(plain.tracks.map(track => track.splits), project.tracks.map(track => track.splits));
+  assert.deepEqual(plain.tracks.map(track => track.events), project.tracks.map(track => track.events));
 });

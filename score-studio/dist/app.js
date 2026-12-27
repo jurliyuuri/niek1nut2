@@ -712,6 +712,11 @@ $('#new-button').onclick = () => confirmAction('為生新歌?', 'The current ses
   render({ scrollToStart: true });
 }, 'New score');
 function openProject(imported, dialog, message) {
+  // A finer view left over from the previous score can hide the new dividers.
+  if (imported.tracks.some(part => part.splits?.length)) {
+    gridChoice = 1;
+    $('#grid-resolution').value = String(gridChoice);
+  }
   commit(draft => Object.assign(draft, imported), { scrollToStart: true });
   currentStep = 0;
   elapsedSeconds = 0;

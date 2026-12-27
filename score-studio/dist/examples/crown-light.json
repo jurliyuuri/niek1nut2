@@ -3,7 +3,7 @@
   "title": "冠光",
   "tuning": "qing",
   "capo": 0,
-  "tempo": 2.02325,
+  "tempo": 2,
   "loop": false,
   "masterVolume": 0.7,
   "bars": 27,
@@ -461,6 +461,36 @@
         {
           "step": 104,
           "type": "stop"
+        }
+      ],
+      "splits": [
+        {
+          "step": 46.5,
+          "divisor": 3
+        },
+        {
+          "step": 47.5,
+          "divisor": 3
+        },
+        {
+          "step": 51.5,
+          "divisor": 3
+        },
+        {
+          "step": 96.5,
+          "divisor": 3
+        },
+        {
+          "step": 97.5,
+          "divisor": 3
+        },
+        {
+          "step": 98.5,
+          "divisor": 3
+        },
+        {
+          "step": 99.5,
+          "divisor": 3
         }
       ]
     },
@@ -1044,6 +1074,120 @@
           "step": 102,
           "type": "stop"
         }
+      ],
+      "splits": [
+        {
+          "step": 48.5,
+          "divisor": 3
+        },
+        {
+          "step": 49.5,
+          "divisor": 3
+        },
+        {
+          "step": 50.5,
+          "divisor": 3
+        },
+        {
+          "step": 51.5,
+          "divisor": 3
+        },
+        {
+          "step": 52.5,
+          "divisor": 3
+        },
+        {
+          "step": 53.5,
+          "divisor": 3
+        },
+        {
+          "step": 54.5,
+          "divisor": 3
+        },
+        {
+          "step": 55.5,
+          "divisor": 3
+        },
+        {
+          "step": 56.5,
+          "divisor": 3
+        },
+        {
+          "step": 57.5,
+          "divisor": 3
+        },
+        {
+          "step": 58.5,
+          "divisor": 3
+        },
+        {
+          "step": 59.5,
+          "divisor": 3
+        },
+        {
+          "step": 60.5,
+          "divisor": 3
+        },
+        {
+          "step": 61.5,
+          "divisor": 3
+        },
+        {
+          "step": 62.5,
+          "divisor": 3
+        },
+        {
+          "step": 63.5,
+          "divisor": 3
+        },
+        {
+          "step": 64.5,
+          "divisor": 3
+        },
+        {
+          "step": 65.5,
+          "divisor": 3
+        },
+        {
+          "step": 66.5,
+          "divisor": 3
+        },
+        {
+          "step": 67.5,
+          "divisor": 3
+        },
+        {
+          "step": 92.5,
+          "divisor": 3
+        },
+        {
+          "step": 93.5,
+          "divisor": 3
+        },
+        {
+          "step": 94.5,
+          "divisor": 3
+        },
+        {
+          "step": 95.5,
+          "divisor": 3
+        },
+        {
+          "step": 96.5,
+          "divisor": 3
+        },
+        {
+          "step": 97.5,
+          "divisor": 3
+        },
+        {
+          "step": 98.5,
+          "divisor": 3
+        },
+        {
+          "step": 99.5,
+          "divisor": 3
+        }
       ]
     },
     {
@@ -1540,6 +1684,104 @@
           "step": 102,
           "type": "stop"
         }
+      ],
+      "splits": [
+        {
+          "step": 52.5,
+          "divisor": 3
+        },
+        {
+          "step": 53.5,
+          "divisor": 3
+        },
+        {
+          "step": 54.5,
+          "divisor": 3
+        },
+        {
+          "step": 55.5,
+          "divisor": 3
+        },
+        {
+          "step": 56.5,
+          "divisor": 3
+        },
+        {
+          "step": 57.5,
+          "divisor": 3
+        },
+        {
+          "step": 58.5,
+          "divisor": 3
+        },
+        {
+          "step": 59.5,
+          "divisor": 3
+        },
+        {
+          "step": 60.5,
+          "divisor": 3
+        },
+        {
+          "step": 61.5,
+          "divisor": 3
+        },
+        {
+          "step": 62.5,
+          "divisor": 3
+        },
+        {
+          "step": 63.5,
+          "divisor": 3
+        },
+        {
+          "step": 64.5,
+          "divisor": 3
+        },
+        {
+          "step": 65.5,
+          "divisor": 3
+        },
+        {
+          "step": 66.5,
+          "divisor": 3
+        },
+        {
+          "step": 67.5,
+          "divisor": 3
+        },
+        {
+          "step": 92.5,
+          "divisor": 3
+        },
+        {
+          "step": 93.5,
+          "divisor": 3
+        },
+        {
+          "step": 94.5,
+          "divisor": 3
+        },
+        {
+          "step": 95.5,
+          "divisor": 3
+        },
+        {
+          "step": 96.5,
+          "divisor": 3
+        },
+        {
+          "step": 97.5,
+          "divisor": 3
+        },
+        {
+          "step": 98.5,
+          "divisor": 3
+        },
+        {
+          "step": 99.5,
+          "divisor": 3
+        }
       ]
     },
     {
@@ -1888,6 +2130,88 @@
           "step": 102,
           "type": "stop"
         }
+      ],
+      "splits": [
+        {
+          "step": 56.5,
+          "divisor": 3
+        },
+        {
+          "step": 57.5,
+          "divisor": 3
+        },
+        {
+          "step": 58.5,
+          "divisor": 3
+        },
+        {
+          "step": 59.5,
+          "divisor": 3
+        },
+        {
+          "step": 60.5,
+          "divisor": 3
+        },
+        {
+          "step": 61.5,
+          "divisor": 3
+        },
+        {
+          "step": 62.5,
+          "divisor": 3
+        },
+        {
+          "step": 63.5,
+          "divisor": 3
+        },
+        {
+          "step": 64.5,
+          "divisor": 3
+        },
+        {
+          "step": 65.5,
+          "divisor": 3
+        },
+        {
+          "step": 66.5,
+          "divisor": 3
+        },
+        {
+          "step": 67.5,
+          "divisor": 3
+        },
+        {
+          "step": 92.5,
+          "divisor": 3
+        },
+        {
+          "step": 93.5,
+          "divisor": 3
+        },
+        {
+          "step": 94.5,
+          "divisor": 3
+        },
+        {
+          "step": 95.5,
+          "divisor": 3
+        },
+        {
+          "step": 96.5,
+          "divisor": 3
+        },
+        {
+          "step": 97.5,
+          "divisor": 3
+        },
+        {
+          "step": 98.5,
+          "divisor": 3
+        },
+        {
+          "step": 99.5,
+          "divisor": 3
+        }
       ]
     },
     {
@@ -2188,6 +2512,72 @@
           "step": 102,
           "type": "stop"
         }
+      ],
+      "splits": [
+        {
+          "step": 60.5,
+          "divisor": 3
+        },
+        {
+          "step": 61.5,
+          "divisor": 3
+        },
+        {
+          "step": 62.5,
+          "divisor": 3
+        },
+        {
+          "step": 63.5,
+          "divisor": 3
+        },
+        {
+          "step": 64.5,
+          "divisor": 3
+        },
+        {
+          "step": 65.5,
+          "divisor": 3
+        },
+        {
+          "step": 66.5,
+          "divisor": 3
+        },
+        {
+          "step": 67.5,
+          "divisor": 3
+        },
+        {
+          "step": 92.5,
+          "divisor": 3
+        },
+        {
+          "step": 93.5,
+          "divisor": 3
+        },
+        {
+          "step": 94.5,
+          "divisor": 3
+        },
+        {
+          "step": 95.5,
+          "divisor": 3
+        },
+        {
+          "step": 96.5,
+          "divisor": 3
+        },
+        {
+          "step": 97.5,
+          "divisor": 3
+        },
+        {
+          "step": 98.5,
+          "divisor": 3
+        },
+        {
+          "step": 99.5,
+          "divisor": 3
+        }
       ]
     },
     {
@@ -2439,6 +2829,56 @@
         {
           "step": 102,
           "type": "stop"
+        }
+      ],
+      "splits": [
+        {
+          "step": 64.5,
+          "divisor": 3
+        },
+        {
+          "step": 65.5,
+          "divisor": 3
+        },
+        {
+          "step": 66.5,
+          "divisor": 3
+        },
+        {
+          "step": 67.5,
+          "divisor": 3
+        },
+        {
+          "step": 92.5,
+          "divisor": 3
+        },
+        {
+          "step": 93.5,
+          "divisor": 3
+        },
+        {
+          "step": 94.5,
+          "divisor": 3
+        },
+        {
+          "step": 95.5,
+          "divisor": 3
+        },
+        {
+          "step": 96.5,
+          "divisor": 3
+        },
+        {
+          "step": 97.5,
+          "divisor": 3
+        },
+        {
+          "step": 98.5,
+          "divisor": 3
+        },
+        {
+          "step": 99.5,
+          "divisor": 3
         }
       ]
     }

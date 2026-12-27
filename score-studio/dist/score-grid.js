@@ -3,6 +3,22 @@ import { STEP_SUBDIVISIONS as TICKS, stepsPerBar, totalSteps } from './project.j
 const tick = step => Math.round(step * TICKS);
 const gcd = (a, b) => b ? gcd(b, a % b) : a;
 
+/** Give freshly imported parts the coarsest shared rows that fit notes and stops. */
+export function addImportSplits(project) {
+  // A bar must end on a row boundary. Events may also fall halfway through
+  // a row, so its length must divide twice each event's position in ticks.
+  let rowTicks = gcd(TICKS, tick(stepsPerBar(project)));
+  for (const part of project.tracks) {
+    for (const event of part.events) rowTicks = gcd(rowTicks, 2 * tick(event.step));
+  }
+  const divisor = TICKS / rowTicks;
+  for (const part of project.tracks) {
+    const splits = part.events.filter(event => tick(event.step) % rowTicks !== 0)
+      .map(({ step }) => ({ step, divisor }));
+    if (splits.length) part.splits = splits;
+  }
+}
+
 /** The columns share row boundaries. Only the active part supplies local dividers. */
 export function scoreGrid(project, active, choice = 1) {
   const barLength = stepsPerBar(project);
