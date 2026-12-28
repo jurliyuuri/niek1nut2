@@ -23,8 +23,8 @@ SCORES = {
     "机戦之歌加冠光": ("cerke-song-crown", 16, ["keyboard.piano", "pluck.koto"]),
 }
 INSTRUMENTS = {
-    "pluck.koto": ("琴", "plucked", 107),
-    "pluck.shamisen": ("三味線", "plucked", 106),
+    "pluck.koto": ("琴", "cavaquinho", 107),
+    "pluck.shamisen": ("衣糸之琴", "plucked", 106),
     "keyboard.piano": ("軟平琴", "soft", 0),
 }
 

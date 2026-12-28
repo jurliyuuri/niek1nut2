@@ -40,7 +40,7 @@ test('both 机戦之歌 presets reproduce the pitches, attacks and releases in t
 
 test('机戦之歌 ends after the last musical measure and keeps the original accompaniment rests', () => {
   assert.equal(tempoToBpm(song.tempo), 120);
-  assert.deepEqual(song.tracks.map(track => track.name), ['琴', '三味線']);
+  assert.deepEqual(song.tracks.map(track => track.name), ['琴', '衣糸之琴']);
   assert.deepEqual(song.tracks.map(track => track.midiProgram), [107, 106]);
   assert.deepEqual(song.tracks.map(track => track.events.at(-1)), [
     { step: 126, type: 'stop' }, { step: 94, type: 'stop' },

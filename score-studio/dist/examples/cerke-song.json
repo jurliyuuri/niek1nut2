@@ -3,7 +3,7 @@
   "title": "机戦之歌",
   "tuning": "qing",
   "capo": 0,
-  "tempo": 3.2372,
+  "tempo": 3.25,
   "loop": false,
   "masterVolume": 0.7,
   "bars": 16,
@@ -15,7 +15,7 @@
     {
       "id": "cerke-song-1-1",
       "name": "琴",
-      "voice": "plucked",
+      "voice": "cavaquinho",
       "volume": 0.7,
       "muted": false,
       "solo": false,
@@ -310,7 +310,7 @@
     },
     {
       "id": "cerke-song-2-1",
-      "name": "三味線",
+      "name": "衣糸之琴",
       "voice": "plucked",
       "volume": 0.7,
       "muted": false,

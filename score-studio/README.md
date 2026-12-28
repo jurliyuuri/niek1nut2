@@ -179,7 +179,7 @@ Limitations are reported rather than silently quantized: multiple tunes per file
 
 冠光 uses the existing piccolo sound for traverso/flute and synthesized plucked strings for koto. Their melodic dynamics and one marcato marking are approximated by fixed levels and full written note lengths. The drum buildup is stepped rather than continuous, and repeated hits cut off the room tail at the next strike, making the rolls somewhat drier than the supplied WAV. The preset's import confirmation explains the main sound approximations; the editor's monophonic model is unchanged.
 
-**机戦之歌** uses two plucked parts for 琴 and 三味線. Its 16 musical bars contain 93 attacks. The original has no tempo marking, so playback defaults to 120 BPM. The preset omits 16 empty trailing bars and keeps the final written rests.
+**机戦之歌** uses two plucked parts for 琴 and 衣糸之琴. Its 16 musical bars contain 93 attacks. The original has no tempo marking, so playback defaults to 120 BPM. The preset omits 16 empty trailing bars and keeps the final written rests.
 
 **机戦之歌加冠光** keeps the marked 123.57 BPM, 16 bars and 86 attacks. The piano uses 軟平琴. Three 琴 parts preserve the staggered final chord, and six ties continue without a new attack. Both arrangements play instrumentally and open at capo 一 with the current recommendation rules.
 

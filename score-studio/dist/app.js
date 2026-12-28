@@ -1366,7 +1366,7 @@ const presetSamples = {
   ] },
   cerke: { url: './examples/cerke-song.json', warnings: [
     'The score has no tempo marking. Playback uses 120 BPM and omits 16 empty bars at the end.',
-    '琴 and 三味線 use the plucked string sound.',
+    '琴 and 衣糸之琴 use the plucked string sound.',
   ] },
   cerkeCrown: { url: './examples/cerke-song-crown.json', warnings: [
     'The final chord is shared across three 琴 parts. The piano uses 軟平琴.',
