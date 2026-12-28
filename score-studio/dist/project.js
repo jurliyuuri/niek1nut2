@@ -13,12 +13,29 @@ export const VOICE_PRESETS = Object.freeze({
   cavaquinho: Object.freeze({ name: '金糸琴', englishName: 'Cavaquinho', midiProgram: 25, sampled: true }),
   piccolo: Object.freeze({ name: '小横笛', englishName: 'Piccolo', midiProgram: 72, sampled: true }),
   'tin-whistle': Object.freeze({ name: '金縦笛', englishName: 'Tin whistle', midiProgram: 78, sampled: true }),
-  conga: Object.freeze({ name: '高鼓', englishName: 'Conga', midiProgram: 0, sampled: true }),
+  conga: Object.freeze({ name: '高鼓', englishName: 'Conga', midiProgram: 0, sampled: true, percussion: true }),
   plucked: Object.freeze({ name: '機値琴', englishName: 'Plucked string', midiProgram: 25 }),
   soft: Object.freeze({ name: '軟平琴', englishName: 'Soft keys', midiProgram: 0 }),
   sine: Object.freeze({ name: '正清', englishName: 'Pure tone', midiProgram: 80 }),
 });
 const VOICES = new Set(Object.keys(VOICE_PRESETS));
+
+// V3 stores a voice and a percussion flag separately. All non-conga drum
+// tracks share one synthesizer, including older plucked/soft/sine projects.
+export const INSTRUMENTS = Object.freeze({
+  ...VOICE_PRESETS,
+  drums: Object.freeze({ name: '機鼓', englishName: 'Synthesized drums', voice: 'soft', midiProgram: 0, percussion: true }),
+});
+
+export function instrumentForTrack(track) {
+  return track.percussion && track.voice !== 'conga' ? 'drums' : track.voice;
+}
+
+export function instrumentSettings(id) {
+  const { voice = id, midiProgram, percussion = false } = INSTRUMENTS[id];
+  return { voice, midiProgram, percussion };
+}
+
 export const SECONDS_PER_CTU = 0.8093;
 export const STEPS_PER_BAR = 8;
 export const STEP_SUBDIVISIONS = 48;

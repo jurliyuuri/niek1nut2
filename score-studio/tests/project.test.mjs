@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   GLYPHS, TUNINGS, SECONDS_PER_CTU, STEPS_PER_BAR, STEP_SUBDIVISIONS, MIN_TEMPO, MAX_TEMPO,
   createProject, emptyProject, validateProject, formatTime,
+  INSTRUMENTS, instrumentForTrack, instrumentSettings,
   bpmToTempo, tempoToBpm, stepSeconds, cyclesPerCtu, resolveTrackNotes, stepsPerBar, totalSteps,
 } from '../dist/project.js';
 
@@ -205,6 +206,36 @@ test('sampled voices round trip without upgrading an existing generic voice over
   const serialized = JSON.stringify(source);
   assert.deepEqual(validateProject(JSON.parse(serialized)), source);
   assert.equal(JSON.stringify(source), serialized);
+});
+
+test('each menu choice fully determines the sound, MIDI program and percussion mode', () => {
+  const project = emptyProject();
+  const track = project.tracks[0];
+  const choices = [
+    ['conga', '高鼓', 0, true], ['plucked', '機値琴', 25, false],
+    ['drums', '機鼓', 0, true], ['soft', '軟平琴', 0, false],
+    ['sine', '正清', 80, false], ['cavaquinho', '金糸琴', 25, false],
+    ['piccolo', '小横笛', 72, false], ['tin-whistle', '金縦笛', 78, false],
+  ];
+  for (const [id, name, midiProgram, percussion] of choices) {
+    Object.assign(track, instrumentSettings(id));
+    const saved = validateProject(project).tracks[0];
+    assert.equal(instrumentForTrack(saved), id);
+    assert.equal(INSTRUMENTS[id].name, name);
+    assert.equal(saved.voice, id === 'drums' ? 'soft' : id);
+    assert.equal(saved.percussion, percussion);
+    assert.equal(saved.midiProgram, midiProgram);
+  }
+});
+
+test('existing synthesized drum parts share one menu entry without changing saved overrides', () => {
+  for (const voice of ['plucked', 'soft', 'sine']) {
+    const project = createProject();
+    Object.assign(project.tracks[0], { voice, percussion: true, midiProgram: 74 });
+    const saved = validateProject(project);
+    assert.equal(instrumentForTrack(saved.tracks[0]), 'drums');
+    assert.deepEqual(saved, project);
+  }
 });
 
 test('an imported conga voice remains percussion for notation, playback and ABC export', () => {

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { importABC, exportABC } from '../dist/abc.js';
-import { createProject, validateProject, resolveTrackNotes, totalSteps, bpmToTempo, tempoToBpm } from '../dist/project.js';
+import { createProject, validateProject, resolveTrackNotes, totalSteps, bpmToTempo, tempoToBpm, instrumentForTrack, instrumentSettings } from '../dist/project.js';
 import { scoreGrid } from '../dist/score-grid.js';
 
 function abc(body, fields = '') {
@@ -333,8 +333,20 @@ test('other and mixed drum kits keep their percussion identity and all notes', (
   for (const body of ['C,,8 |', 'D2 E2 C,,4 |']) {
     const { project } = importABC(abc(`%%MIDI channel 10\n${body}`));
     assert.equal(project.tracks[0].voice, 'soft');
+    assert.equal(instrumentForTrack(project.tracks[0]), 'drums');
     assert.equal(project.tracks[0].percussion, true);
     assert.deepEqual(importABC(exportABC(project)).project, project);
+  }
+});
+
+test('switching from a drum instrument to a melodic one clears ABC channel 10', () => {
+  const project = createProject();
+  project.tracks.length = 1;
+  for (const id of ['drums', 'conga', 'sine']) {
+    Object.assign(project.tracks[0], instrumentSettings(id));
+    const text = exportABC(project);
+    assert.equal(text.includes('%%MIDI channel 10'), id !== 'sine');
+    assert.equal(instrumentForTrack(importABC(text).project.tracks[0]), id);
   }
 });
 

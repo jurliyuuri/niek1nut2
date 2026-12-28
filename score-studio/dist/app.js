@@ -1,4 +1,4 @@
-import { GLYPHS, TUNINGS, VOICE_PRESETS, createProject, emptyProject, validateProject, formatTime, stepsPerBar, totalSteps, STEP_SUBDIVISIONS, MAX_BARS, MAX_TRACKS, MIN_OCTAVE, MAX_OCTAVE, MIN_TEMPO, MAX_TEMPO, stepSeconds, cyclesPerCtu, resolveTrackNotes, tempoToBpm } from './project.js';
+import { GLYPHS, TUNINGS, INSTRUMENTS, instrumentForTrack, instrumentSettings, createProject, emptyProject, validateProject, formatTime, stepsPerBar, totalSteps, STEP_SUBDIVISIONS, MAX_BARS, MAX_TRACKS, MIN_OCTAVE, MAX_OCTAVE, MIN_TEMPO, MAX_TEMPO, stepSeconds, cyclesPerCtu, resolveTrackNotes, tempoToBpm } from './project.js';
 import { barLayout, barOverview, scoreGrid, toggleSplit, previewCellEdit, previewRows } from './score-grid.js';
 import { bindScoreGestures, gestureFor, scoreUnit, span, destination } from './score-selection.js';
 import { copyPhrase, planPaste, applyPaste } from './phrases.js';
@@ -279,7 +279,7 @@ function renderTracks() {
     main.setAttribute('aria-pressed', String(item.id === activeTrackId));
     main.append(element('span', 'track-color'));
     const names = element('span');
-    const preset = VOICE_PRESETS[item.voice];
+    const preset = INSTRUMENTS[instrumentForTrack(item)];
     const voiceName = element('span', 'track-voice glyph', preset.name);
     voiceName.title = preset.englishName;
     names.append(element('span', 'track-name', label), voiceName);
@@ -715,12 +715,18 @@ const gestures = bindScoreGestures($('#score'), {
 
 // Keep the buttons in place across pen changes so keyboard focus stays put.
 const miniPalette = $('#mini-palette');
+const octaveButtons = document.querySelectorAll('[data-octave-shift]');
 const miniKeys = [...GLYPHS, '止'].map((glyph, index) => {
   const keyPitch = index === GLYPHS.length ? null : index;
   const button = element('button', 'glyph', glyph);
   button.type = 'button';
   button.onclick = () => selectPitch(keyPitch);
-  miniPalette.append(button);
+  if (keyPitch === null) {
+    button.id = 'mini-stop-note';
+    miniPalette.append(button);
+  } else {
+    miniPalette.insertBefore(button, $('#mini-raise-octave'));
+  }
   return { button, keyPitch };
 });
 
@@ -805,8 +811,10 @@ function renderPalette({ revealSelection = false } = {}) {
   $('#stop-note').classList.toggle('selected', pitch === null);
   $('#stop-note').setAttribute('aria-pressed', String(pitch === null));
   $('#palette-octave').textContent = `Octave ${octaveShift > 0 ? '+' : ''}${formatInteger(octaveShift)}`;
-  $('#raise-octave').disabled = octaveShift >= MAX_OCTAVE;
-  $('#lower-octave').disabled = octaveShift <= MIN_OCTAVE;
+  for (const button of octaveButtons) {
+    const next = octaveShift + Number(button.dataset.octaveShift);
+    button.disabled = next < MIN_OCTAVE || next > MAX_OCTAVE;
+  }
 }
 
 function renderCapo() {
@@ -860,8 +868,7 @@ function render({ scrollToStart = false } = {}) {
   $('#active-track-name').textContent = trackLabel(track().name);
   if (document.activeElement !== $('#tempo')) $('#tempo').value = project.tempo.toFixed(2);
   $('#tempo').title = `${tempoToBpm(project.tempo).toFixed(2)} quarter notes per minute`;
-  $('#voice').value = track().voice;
-  $('#percussion').checked = Boolean(track().percussion);
+  $('#voice').value = instrumentForTrack(track());
   $('#track-volume').value = Math.round(track().volume * 100);
   $('#track-volume-label').textContent = `${formatInteger(Math.round(track().volume * 100))}%`;
   $('#master-volume').value = Math.round(project.masterVolume * 100);
@@ -1125,14 +1132,12 @@ $('#tempo').onchange = event => {
   event.target.value = project.tempo.toFixed(2);
 };
 $('#project-title').onchange = event => commit(draft => { draft.title = event.target.value.trim() || '名無'; });
-$('#percussion').onchange = event => commit(draft => {
-  const instrument = draft.tracks.find(t => t.id === activeTrackId);
-  instrument.percussion = event.target.checked;
-  if ((!instrument.percussion && instrument.voice === 'conga') || (instrument.percussion && VOICE_PRESETS[instrument.voice].sampled && instrument.voice !== 'conga')) {
-    instrument.voice = 'soft';
-    instrument.midiProgram = 0;
-  }
-});
+for (const [id, preset] of Object.entries(INSTRUMENTS)) {
+  const option = element('option', 'glyph', preset.name);
+  option.value = id;
+  option.title = preset.englishName;
+  $('#voice').append(option);
+}
 // Customizable pickers return focus from the option to the field, even
 // when reselecting the same value. Release it for the note shortcuts.
 for (const select of document.querySelectorAll('#grid-resolution, #palette-layout, #voice')) {
@@ -1143,15 +1148,11 @@ for (const select of document.querySelectorAll('#grid-resolution, #palette-layou
 $('#grid-resolution').onchange = event => { gridChoice = Number(event.target.value); event.target.blur(); selectedStep = -1; selection = null; render(); };
 $('#previous-bars').onclick = () => { pageStart = Math.max(0, pageStart - grid.pageSize); render(); restorePaperPosition(0); };
 $('#next-bars').onclick = () => { pageStart += grid.pageSize; render(); restorePaperPosition(0); };
-$('#voice').onchange = event => commit(draft => {
-  const instrument = draft.tracks.find(t => t.id === activeTrackId);
-  instrument.voice = event.target.value;
-  const preset = VOICE_PRESETS[instrument.voice];
-  if (preset.sampled) {
-    instrument.midiProgram = preset.midiProgram;
-    instrument.percussion = instrument.voice === 'conga';
-  }
-});
+$('#voice').onchange = event => {
+  const settings = instrumentSettings(event.target.value);
+  event.target.blur();
+  commit(draft => Object.assign(draft.tracks.find(t => t.id === activeTrackId), settings));
+};
 $('#track-volume').oninput = event => { $('#track-volume-label').textContent = `${formatInteger(event.target.valueAsNumber)}%`; };
 $('#track-volume').onchange = event => commit(draft => { draft.tracks.find(t => t.id === activeTrackId).volume = Number(event.target.value) / 100; });
 $('#master-volume').oninput = event => {
@@ -1161,8 +1162,9 @@ $('#master-volume').onchange = event => commit(draft => { draft.masterVolume = N
 $('#master-tuning-button').onclick = () => $('#master-tuning-dialog').showModal();
 $('#close-master-tuning').onclick = () => $('#master-tuning-dialog').close();
 document.querySelectorAll('[data-tuning]').forEach(button => { button.onclick = () => commit(draft => { draft.tuning = button.dataset.tuning; }); });
-$('#raise-octave').onclick = () => shiftPaletteOctave(1);
-$('#lower-octave').onclick = () => shiftPaletteOctave(-1);
+for (const button of octaveButtons) {
+  button.onclick = () => shiftPaletteOctave(Number(button.dataset.octaveShift));
+}
 $('#palette-layout').onchange = event => {
   paletteLayout = event.target.value;
   event.target.blur();

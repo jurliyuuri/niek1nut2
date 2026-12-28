@@ -33,7 +33,13 @@
       <label class="field-label glyph" for="project-title">歌名</label><input id="project-title" class="title-input" maxlength="80" value="一位之光">
       <p class="saved-status" id="save-status" role="status">筆終於此機</p>
       <section class="tracks-section"><div class="section-title"><h2 class="glyph">声連</h2><button id="add-track" class="icon-button" aria-label="Add instrument">+</button></div><div id="track-list"></div></section>
-      <section class="sound-section"><h2 class="glyph">声質</h2><label class="sr-only" for="voice">声質</label><select id="voice" class="glyph"><option class="glyph" value="cavaquinho" title="Cavaquinho">金糸琴</option><option class="glyph" value="piccolo" title="Piccolo">小横笛</option><option class="glyph" value="tin-whistle" title="Tin whistle">金縦笛</option><option class="glyph" value="conga" title="Conga">高鼓</option><option class="glyph" value="plucked" title="Plucked">機値琴</option><option class="glyph" value="soft">軟平琴</option><option class="glyph" value="sine">正清</option></select><label class="percussion-control"><input id="percussion" type="checkbox"> Percussion</label><label class="range-label" for="track-volume">Level <output id="track-volume-label">七十%</output></label><input id="track-volume" type="range" min="0" max="100" value="70"></section>
+      <section class="sound-section">
+        <h2 class="glyph">声質</h2>
+        <label class="sr-only" for="voice">声質</label>
+        <select id="voice" class="glyph"></select>
+        <label class="range-label" for="track-volume">Level <output id="track-volume-label">七十%</output></label>
+        <input id="track-volume" type="range" min="0" max="100" value="70">
+      </section>
       <div class="sidebar-foot"><span class="font-status" id="font-status">Loading notation font…</span><button class="text-button glyph" id="show-unicode" aria-pressed="false">目中国字</button><a class="text-button" href="./assets/soundfonts/credits.html" target="_blank" rel="noreferrer">Sound credits</a></div>
     </aside>
     <main>
@@ -46,7 +52,10 @@
       <section class="score-section" aria-label="Vertical score editor">
         <div class="score-heading"><div><h1 id="score-title" class="glyph"></h1><p class="score-subtitle"><span id="active-track-name">軸歌</span><span class="middle-dot">·</span><span id="score-meta"><span id="score-bars" class="glyph">四 隊</span><span class="middle-dot">·</span><button id="capo-button" aria-haspopup="dialog" aria-expanded="false" aria-controls="capo-popover">capo 無</button></span></p></div>
           <div class="score-tools">
-          <div id="mini-palette" role="group" aria-label="Pen palette"></div>
+          <div id="mini-palette" role="group" aria-label="Pen palette">
+            <button id="mini-raise-octave" class="glyph" type="button" data-octave-shift="1" aria-keyshortcuts="1" title="Raise octave · 1">上</button>
+            <button id="mini-lower-octave" class="glyph" type="button" data-octave-shift="-1" aria-keyshortcuts="5" title="Lower octave · 5">下</button>
+          </div>
           <div class="segmented" role="group" aria-label="Editing tool">
             <button id="draw-tool" class="active" aria-pressed="true" title="Write notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 3 5 5-12 12-6 1 1-6Zm-1 1 5 5"/></svg><span class="glyph">筆</span></button>
             <button id="split-tool" aria-label="Split or join a cell" aria-pressed="false" title="Split a cell or join its halves"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M9.09 4 14.91 20"/></svg><span class="glyph">半</span></button>
@@ -73,7 +82,7 @@
         <div class="score-footer"><span id="note-count">無 notes</span><div class="page-controls"><button id="previous-bars" class="quiet">Earlier</button><span id="page-label" class="glyph"></span><button id="next-bars" class="quiet">Later</button></div><div class="bar-controls"><button id="remove-bar" aria-label="Remove last bar">−</button><span id="bar-count" class="glyph">四 隊</span><button id="add-bar" aria-label="Add bar">+</button></div></div>
       </section>
       <section class="composer" aria-label="Note palette">
-        <div class="composer-top"><div><select id="palette-layout" class="glyph" aria-label="Tone palette layout"><option value="chromatic">傾道</option><option value="split">左豊右貧</option><option value="lattice">声網</option></select><span id="selected-frequency">二百四三 dds</span></div><div class="note-options"><div class="octave-controls" role="group" aria-label="Palette octave shift"><button id="raise-octave" type="button" aria-label="Raise octave" aria-keyshortcuts="1" title="Raise octave · 1"><span aria-hidden="true">↑</span><kbd>1</kbd></button><span id="palette-octave" role="status">Octave 無</span><button id="lower-octave" type="button" aria-label="Lower octave" aria-keyshortcuts="5" title="Lower octave · 5"><span aria-hidden="true">↓</span><kbd>5</kbd></button></div><button id="stop-note" class="stop-note glyph" aria-label="Write 止 (stop sound)" aria-pressed="false" title="Write 止 to end a tone">止</button></div></div>
+        <div class="composer-top"><div><select id="palette-layout" class="glyph" aria-label="Tone palette layout"><option value="chromatic">傾道</option><option value="split">左豊右貧</option><option value="lattice">声網</option></select><span id="selected-frequency">二百四三 dds</span></div><div class="note-options"><div class="octave-controls" role="group" aria-label="Palette octave shift"><button id="raise-octave" data-octave-shift="1" type="button" aria-label="Raise octave" aria-keyshortcuts="1" title="Raise octave · 1"><span aria-hidden="true">↑</span><kbd>1</kbd></button><span id="palette-octave" role="status">Octave 無</span><button id="lower-octave" data-octave-shift="-1" type="button" aria-label="Lower octave" aria-keyshortcuts="5" title="Lower octave · 5"><span aria-hidden="true">↓</span><kbd>5</kbd></button></div><button id="stop-note" class="stop-note glyph" aria-label="Write 止 (stop sound)" aria-pressed="false" title="Write 止 to end a tone">止</button></div></div>
         <div id="palette" class="palette" data-layout="chromatic"></div>
         <div class="palette-foot">
           <div class="palette-inputs">

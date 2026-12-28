@@ -103,7 +103,7 @@ The clipboard stays in the editor. Copying keeps the sounding pitches, stops, re
 
 ### Keyboard and tone palette
 
-With **筆** active, the mini palette beside it offers all twelve pitches from 一 through 六 and a separate 止. Choose a pitch to hear it in the pen's current octave, then click a score cell to write it. Choosing 止 keeps the octave for the next pitch.
+With **筆** active, the mini palette beside it offers all twelve pitches from 一 through 六 and a separate 止. Choose a pitch to hear it in the pen's current octave, then click a score cell to write it. **上** and **下** shift the pen, full palette and keyboard together, just like **1** and **5**. You can shift octaves while 止 is selected and the next pitch will use the new octave.
 
 Keyboard: the nine QWERTY columns from **Q–A–Z** through **O–L–.** select/audition the corresponding 左豊右貧 tones, including their written octaves. Press **1** or click **Raise octave** to shift the whole palette and its keyboard bindings up one octave; **5** or **Lower octave** shifts them down. For example, F plays 二 at Octave 0, 上二 at Octave +1, and 下二 at Octave −1. The shift carries across all palette views; choosing a note does not change it. Arrows navigate cells, Enter writes, Delete/Backspace erases, Space plays/pauses, and Ctrl/⌘ Z undoes (Shift redoes).
 
@@ -145,7 +145,9 @@ New ABC imports automatically select the highest-scoring capo. Saved JSON and un
 
 ## Instrument sounds
 
-The sound selector offers **金糸琴** (cavaquinho), **小横笛** (piccolo), **金縦笛** (tin whistle), and **高鼓** (conga), alongside the original synthesized voices. The `我心常在汝` preset uses all four. New ABC imports recognize MIDI programs 25, 72 and 78, plus percussion parts containing only low floor tom and/or conga notes (MIDI 41, 62–64); existing saved projects retain their selected voices, so choose the new sounds or reload the preset to hear them.
+Choose an instrument under **声質**. **高鼓** plays the sampled conga and low floor tom. **機鼓** plays synthesized drums. Both use MIDI channel 10 in ABC and ignore the capo. The other six instruments play pitched notes. Older projects that used the Percussion checkbox with 機値琴, 軟平琴 or 正清 now show 機鼓 and keep their original sound and saved MIDI settings.
+
+The `我心常在汝` preset uses all four sampled instruments. New ABC imports recognize MIDI programs 25, 72 and 78 as **金糸琴** (cavaquinho), **小横笛** (piccolo) and **金縦笛** (tin whistle). Drum parts using only the low floor tom and conga hits (MIDI 41, 62–64) use 高鼓. Other drum parts use 機鼓.
 
 The reference player at [abc.rectanglered.com](https://abc.rectanglered.com/) uses ABCJS 6.2.0's default FluidR3_GM soundfont: individual MP3 recordings decoded into PCM buffers by Web Audio. This studio bundles the same sample bank for these instruments and fetches only the notes used by the score. The 267 recordings total about 5.49 MB, require no external sound server, and have [source, license, checksums and reproduction instructions](dist/assets/soundfonts/README.md). `npm run vendor:sounds` verifies or restores the pinned recordings. **Sound credits** in the sidebar opens the attribution page.
 
