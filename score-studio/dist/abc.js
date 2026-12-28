@@ -1,10 +1,17 @@
 import ABCJS from './vendor/abcjs-6.7.3.js';
 import { bpmToTempo, tempoToBpm, validateProject, resolveTrackNotes, stepsPerBar, totalSteps, VOICE_PRESETS, MIDI_REFERENCE, pitchFromMidi, STEP_SUBDIVISIONS as TICKS_PER_STEP } from './project.js';
 import { recommendCapo } from './capo.js';
+import { formatInteger } from './numerals.js';
 import { addImportSplits } from './score-grid.js';
 
 const METADATA_PREFIX = '% niek1nut2: ';
 const MAX_TEXT_LENGTH = 1_000_000;
+
+export function defaultVoiceName(position) {
+  if (position === 1) return '軸歌';
+  if (position === 2) return '付歌';
+  return `${formatInteger(position)}位歌`;
+}
 
 function fail(message) { throw new Error(`ABC: ${message}`); }
 function cleanText(value, length = 80) {
@@ -152,7 +159,8 @@ export function importABC(text, { tuning = 'qing' } = {}) {
   const tracks = [];
   for (let voiceIndex = 0; voiceIndex < audio.tracks.length; voiceIndex++) {
     const sourceTrack = audio.tracks[voiceIndex];
-    const name = cleanText(sourceTrack.find(event => event.cmd === 'text' && event.type === 'name')?.text || `Voice ${voiceIndex + 1}`, 32);
+    const name = cleanText(sourceTrack.find(event => event.cmd === 'text' && event.type === 'name')?.text, 32)
+      || defaultVoiceName(voiceIndex + 1);
     const notes = sourceTrack.filter(event => event.cmd === 'note').map(event => {
       if (!Number.isInteger(event.pitch) || event.cents) fail('Microtonal pitches cannot be represented in this 12-TET score.');
       const { pitch, octave } = pitchFromMidi(event.pitch);

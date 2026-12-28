@@ -3,7 +3,7 @@ import { barLayout, barOverview, scoreGrid, toggleSplit, previewCellEdit, previe
 import { bindScoreGestures, gestureFor, scoreUnit, span, destination } from './score-selection.js';
 import { copyPhrase, planPaste, applyPaste } from './phrases.js';
 import { AudioEngine, frequencyFor } from './audio.js';
-import { importABC, exportABC } from './abc.js';
+import { importABC, exportABC, defaultVoiceName } from './abc.js';
 import { MicrophoneTuner, pitchForFrequency } from './tuner.js';
 import { MidiInput } from './midi.js';
 import { toWritten, toSounding, recommendCapo } from './capo.js';
@@ -76,10 +76,10 @@ const countLabel = (count, noun) => `${formatInteger(count)} ${noun}${count === 
 const scoreSize = (bars, parts) => `${countLabel(bars, 'bar')} · ${countLabel(parts, 'part')}`;
 const scoreSummary = score => `${score.title} · ${scoreSize(score.bars, score.tracks.length)}`;
 
-// Localize generated part numbers only in the UI. Names still round-trip verbatim.
+// Older ABC imports stored "Voice N". Localize those labels without rewriting saved names.
 function trackLabel(name) {
   return name.replace(/(^Voice |^Instrument | · )([1-9]\d?)(?= · |$)/g,
-    (_, label, number) => label + formatInteger(Number(number)));
+    (_, label, number) => label === 'Voice ' ? defaultVoiceName(Number(number)) : label + formatInteger(Number(number)));
 }
 
 function element(tag, className, text) {

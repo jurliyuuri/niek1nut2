@@ -161,6 +161,8 @@ For 冠光, the same 高鼓 voice also plays MIDI 41 (low floor tom) using a 1.6
 
 ## ABC exchange
 
+Unnamed ABC voices take their names from their position in the score, starting with 軸歌, 付歌, 三位歌 and 四位歌. Explicit voice names are preserved. When a chord splits into several parts, they share the voice name and receive separate suffixes, such as 軸歌 · 一 and 軸歌 · 二.
+
 Use **Load data → ABC notation** to choose a `.abc` file or paste notation. **Export → Export ABC** downloads the current score. Import is undoable and reports conversion limitations before replacement. Parsing and conversion run locally using pinned [abcjs 6.7.3](https://github.com/paulrosen/abcjs); [its sequencing API](https://docs.abcjs.net/visual/render-abc-result#setupaudio) supplies performed notes.
 
 For **2/4** ABC files, the editor pairs consecutive bars into **4/4** after resolving repeats, ties and accidentals. Note timing and tempo stay the same. If the last bar has no partner, the editor adds 止 where needed and fills the remaining half with silence. This also applies to 2/4 ABC files exported by the studio. Other meters keep their original bar lengths.

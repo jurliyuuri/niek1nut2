@@ -21,20 +21,36 @@ function updateMetadata(text, change) {
   return '% niek1nut2: ' + JSON.stringify(metadata) + '\n' + body.join('\n');
 }
 
-test('the supplied jamata imports all three separated voices, 158 notes, sixteen bars and 240 BPM', async () => {
+test('jamata imports three named voices, 158 notes, sixteen bars and its marked tempo', async () => {
   const text = await readFile(new URL('../dist/examples/jamata.abc', import.meta.url), 'utf8');
   const { project, warnings } = importABC(text);
   assert.equal(project.title, 'jamata');
   assert.equal(project.tracks.length, 3);
   assert.equal(project.bars, 16);
   assert.equal(project.capo, 10);
-  assert.equal(tempoToBpm(project.tempo), 240);
+  assert.equal(tempoToBpm(project.tempo), Number(text.match(/^Q:(\d+)$/m)[1]));
+  assert.deepEqual(project.tracks.map(track => track.name), ['軸歌', '付歌', '三位歌']);
   assert.deepEqual(notes(project).map(track => track.length), [45, 96, 17]);
   assert.deepEqual(project.tracks.map(track => track.midiProgram), [25, 12, 74]);
   assert.deepEqual(project.tracks.map(track => track.voice), ['cavaquinho', 'soft', 'soft']);
   assert.deepEqual(midiNotes(project)[0], { voice: 0, step: 2, duration: 4, midi: 60 });
   assert.ok(warnings.some(warning => warning.includes('Accents')));
   assert.deepEqual(midiNotes(importABC(exportABC(project)).project), midiNotes(project));
+});
+
+test('unnamed voices follow source order and use Linzklar numerals, including after named parts', () => {
+  const body = Array.from({ length: 11 }, (_, i) =>
+    `V:${i + 1}${i === 1 ? ' name="琴"' : ''}\nz8 |`).join('\n');
+  const { project } = importABC(abc(body));
+  const names = ['軸歌', '琴', '三位歌', '四位歌', '五位歌', '六位歌', '七位歌', '八位歌', '九位歌', '十位歌', '十一位歌'];
+  assert.deepEqual(project.tracks.map(track => track.name), names);
+  const plain = exportABC(project).split('\n').slice(1).join('\n');
+  assert.deepEqual(importABC(plain).project.tracks.map(track => track.name), names);
+});
+
+test('chord parts share the ABC voice name without changing the next voice number', () => {
+  const { project } = importABC(abc('V:1\n[DE]8 |\nV:2\nz8 |'));
+  assert.deepEqual(project.tracks.map(track => track.name), ['軸歌 · 1', '軸歌 · 2', '付歌']);
 });
 
 test('D4 maps to 一, with chromatic accidentals, octaves, key signatures and rests', () => {
