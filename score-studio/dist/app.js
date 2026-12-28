@@ -1469,6 +1469,20 @@ $('#show-unicode').onclick = () => {
   renderScore();
   updateTransport();
 };
+$('#shortcuts-button').onclick = () => {
+  // 左豊右貧 follows the physical keyboard columns in every palette mode.
+  const notes = paletteNotes('split', octaveShift).sort((a, b) => a.row - b.row);
+  $('#shortcut-pitches').replaceChildren(...notes.map(note => {
+    const key = element('kbd', '', shortcutForNote(note, octaveShift));
+    const mark = element('span', 'glyph', prefix(note.octave));
+    mark.style.setProperty('--prefix-length', Math.max(1, Math.abs(note.octave)));
+    key.append(mark, element('span', 'glyph', GLYPHS[note.pitch]));
+    if (!writable(note)) key.classList.add('out-of-range');
+    return key;
+  }));
+  $('#shortcuts-dialog').showModal();
+};
+$('#close-shortcuts').onclick = () => $('#shortcuts-dialog').close();
 $('#guide-button').onclick = () => $('#guide').showModal();
 $('#close-guide').onclick = () => $('#guide').close();
 $('#cancel-confirm').onclick = () => { confirmation = undefined; $('#confirm-dialog').close(); };

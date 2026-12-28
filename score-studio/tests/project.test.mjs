@@ -214,7 +214,7 @@ test('each menu choice fully determines the sound, MIDI program and percussion m
   const choices = [
     ['conga', '高鼓', 0, true], ['plucked', '機値琴', 25, false],
     ['drums', '機鼓', 0, true], ['soft', '軟平琴', 0, false],
-    ['sine', '正清', 80, false], ['cavaquinho', '金糸琴', 25, false],
+    ['sine', '正清笛', 80, false], ['cavaquinho', '金糸琴', 25, false],
     ['piccolo', '小横笛', 72, false], ['tin-whistle', '金縦笛', 78, false],
   ];
   for (const [id, name, midiProgram, percussion] of choices) {

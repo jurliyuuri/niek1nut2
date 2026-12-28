@@ -103,6 +103,8 @@ The clipboard stays in the editor. Copying keeps the sounding pitches, stops, re
 
 ### Keyboard and tone palette
 
+Open the keyboard icon beneath the palette to see the editing shortcuts and the pitches assigned to the physical keys at the current octave. The map stays available when **Show key labels** is off. Press **Esc** to close the dialog.
+
 With **筆** active, the mini palette beside it offers all twelve pitches from 一 through 六 and a separate 止. Choose a pitch to hear it in the pen's current octave, then click a score cell to write it. **上** and **下** shift the pen, full palette and keyboard together, just like **1** and **5**. You can shift octaves while 止 is selected and the next pitch will use the new octave.
 
 Keyboard: the nine QWERTY columns from **Q–A–Z** through **O–L–.** select/audition the corresponding 左豊右貧 tones, including their written octaves. Press **1** or click **Raise octave** to shift the whole palette and its keyboard bindings up one octave; **5** or **Lower octave** shifts them down. For example, F plays 二 at Octave 0, 上二 at Octave +1, and 下二 at Octave −1. The shift carries across all palette views; choosing a note does not change it. Arrows navigate cells, Enter writes, Delete/Backspace erases, Space plays/pauses, and Ctrl/⌘ Z undoes (Shift redoes).
@@ -125,7 +127,7 @@ Bindings follow physical QWERTY key positions. The Shift modifier keeps the same
 
 The tone palette offers three views: **傾道**, a horizontally scrollable chromatic row spanning five consecutive octaves (下下一 through 上上六 at Octave 0); **左豊右貧**, five three-note columns on the left and four on the right; and **声網**, an 8×8 square grid. In 声網, moving down raises the pitch by a whole tone and moving left raises it by a perfect fourth, from 下下混 at the upper right to 上上叮 at the lower left at Octave 0. The octave buttons shift all three views and the selected note together, up to four octaves in either direction. This changes palette input only, leaving the score and capo untouched. Notes outside the supported sounding range are disabled. The octave shift starts at zero when the page opens; layout choice is remembered in this browser separately from the score.
 
-Browsers supporting [customizable selects](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Customizable_select) use the field's font in the open menu, including Linzklar for 軟平琴 and 正清. Closing the palette, grid or instrument menu returns keyboard control to the score. Other browsers retain the system picker, which may use the system font.
+Browsers supporting [customizable selects](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Customizable_select) use the field's font in the open menu, including Linzklar for 軟平琴 and 正清笛. Closing the palette, grid or instrument menu returns keyboard control to the score. Other browsers retain the system picker, which may use the system font.
 
 ### MIDI keyboard
 
@@ -145,7 +147,7 @@ New ABC imports automatically select the highest-scoring capo. Saved JSON and un
 
 ## Instrument sounds
 
-Choose an instrument under **声質**. **高鼓** plays the sampled conga and low floor tom. **機鼓** plays synthesized drums. Both use MIDI channel 10 in ABC and ignore the capo. The other six instruments play pitched notes. Older projects that used the Percussion checkbox with 機値琴, 軟平琴 or 正清 now show 機鼓 and keep their original sound and saved MIDI settings.
+Choose an instrument under **声質**. **高鼓** plays the sampled conga and low floor tom. **機鼓** plays synthesized drums. Both use MIDI channel 10 in ABC and ignore the capo. The other six instruments play pitched notes. Older projects that used the Percussion checkbox with 機値琴, 軟平琴 or 正清笛 now show 機鼓 and keep their original sound and saved MIDI settings.
 
 The `我心常在汝` preset uses all four sampled instruments. New ABC imports recognize MIDI programs 25, 72 and 78 as **金糸琴** (cavaquinho), **小横笛** (piccolo) and **金縦笛** (tin whistle). Drum parts using only the low floor tom and conga hits (MIDI 41, 62–64) use 高鼓. Other drum parts use 機鼓.
 
