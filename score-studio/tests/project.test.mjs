@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  GLYPHS, TUNINGS, SECONDS_PER_CTU, STEPS_PER_BAR, STEP_SUBDIVISIONS, MIN_TEMPO, MAX_TEMPO,
+  GLYPHS, TUNINGS, SECONDS_PER_CTU, STEPS_PER_BAR, STEP_SUBDIVISIONS, MIN_TEMPO, MAX_TEMPO, TEMPO_OPTIONS,
   createProject, emptyProject, validateProject, formatTime,
   INSTRUMENTS, instrumentForTrack, instrumentSettings,
   bpmToTempo, tempoToBpm, stepSeconds, cyclesPerCtu, resolveTrackNotes, stepsPerBar, totalSteps,
@@ -45,11 +45,37 @@ test('the ctu reference and strike tempo reproduce the historical example', () =
   closeTo(cyclesPerCtu(TUNINGS.guqin.frequency), 244.319577);
 });
 
+test('saved scores retain all 17 tempos and round up at each geometric mean', () => {
+  assert.deepEqual(TEMPO_OPTIONS, [
+    2, 2.25, 2.5, 2.75, 3, 3.25, 3.5, 3.75, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8,
+  ]);
+  const source = emptyProject();
+  const savedTempo = tempo => validateProject({ ...source, tempo }).tempo;
+  for (const tempo of TEMPO_OPTIONS) assert.equal(savedTempo(tempo), tempo);
+  assert.equal(savedTempo(2.124), 2.25, 'between the geometric and arithmetic means');
+  for (const [i, lower] of TEMPO_OPTIONS.slice(0, -1).entries()) {
+    const higher = TEMPO_OPTIONS[i + 1];
+    const threshold = Math.sqrt(lower * higher);
+    assert.equal(savedTempo(threshold - 1e-8), lower);
+    assert.equal(savedTempo(threshold), higher);
+    assert.equal(savedTempo(threshold + 1e-8), higher);
+  }
+});
+
+test('saved scores double or halve out-of-range tempos until in range before snapping', () => {
+  const source = emptyProject();
+  for (const [tempo, expected] of [
+    [0.1, 3.25], [0.25, 2], [1.6, 3.25], [1.99, 4], [8.01, 4], [9, 4.5], [26, 6.5], [32, 8], [76, 5],
+  ]) {
+    assert.equal(validateProject({ ...source, tempo }).tempo, expected);
+  }
+});
+
 test('the V3 demo round-trips through JSON and each new project is independent', () => {
   const first = createProject();
   const second = createProject();
   assert.equal(first.version, 3);
-  closeTo(first.tempo, bpmToTempo(96));
+  assert.equal(first.tempo, 2.5);
   assert.deepEqual(validateProject(JSON.parse(JSON.stringify(first))), first);
   assert.equal(first.tracks.length, 2);
   assert.ok(first.tracks.every(track => !track.muted && track.events.length > 0));
@@ -101,15 +127,16 @@ test('older saved scores retain capo zero and malformed capo values are rejected
   }
 });
 
-test('V2 migration retains every event and tempo and supplies the original meter', () => {
+test('V2 migration retains every event, snaps the tempo and supplies the original meter', () => {
   const source = emptyProject();
   source.version = 2;
+  source.tempo = 4.3;
   delete source.meter;
   source.tracks[0].events = [note(0), note(11, 7, 2), stop(31)];
   const migrated = validateProject(source);
   assert.equal(migrated.version, 3);
   assert.deepEqual(migrated.meter, { numerator: 4, denominator: 4 });
-  assert.equal(migrated.tempo, source.tempo);
+  assert.equal(migrated.tempo, 4.5);
   assert.deepEqual(migrated.tracks, source.tracks);
   assert.equal(Object.hasOwn(source, 'meter'), false);
 });
@@ -274,7 +301,7 @@ test('import normalizes ordering, copies nested data, and discards unknown prope
 
 test('malformed numeric values, field types and project bounds are rejected', () => {
   const cases = [
-    ['tempo', MIN_TEMPO - 0.001], ['tempo', MAX_TEMPO + 0.001], ['tempo', NaN], ['tempo', Infinity], ['tempo', '5'],
+    ['tempo', 0], ['tempo', -1], ['tempo', NaN], ['tempo', Infinity], ['tempo', '5'],
     ['bars', 0], ['bars', 257], ['bars', 2.5],
     ['masterVolume', -0.1], ['masterVolume', 1.01], ['masterVolume', null],
     ['loop', 'true'], ['title', ''], ['title', 'x'.repeat(81)], ['title', 'title\nline'],
@@ -385,7 +412,7 @@ test('the maximum score length, tempo range and boundary pitches can be imported
   }
 });
 
-test('V1 migration preserves onsets, gaps, durations, final silence and seconds per step', () => {
+test('V1 migration snaps the converted BPM while preserving onsets, gaps, durations and final silence', () => {
   const notes = [
     { step: 2, pitch: 0, octave: -1, duration: 2 },
     { step: 7, pitch: 5, octave: 0, duration: 3 },
@@ -396,7 +423,7 @@ test('V1 migration preserves onsets, gaps, durations, final silence and seconds 
   source.tempo = 185.35;
   const migrated = validateProject(source);
   assert.equal(migrated.version, 3);
-  closeTo(stepSeconds(migrated.tempo), 30 / source.tempo);
+  assert.equal(migrated.tempo, 5);
   assert.deepEqual(migrated.tracks[0].events, [
     note(2, 0, -1), stop(4), note(7, 5), note(10, 7, 1), stop(18), note(24, 11), stop(25),
   ]);

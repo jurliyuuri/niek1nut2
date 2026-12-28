@@ -57,7 +57,9 @@ The tempo, written 一ctu撃…, always counts eighth-note units per ctu, indepe
 
 A tempo of 5 gives an eighth note `0.16186 seconds` and corresponds to `185.345360…` quarter notes per minute. Finer grid cells divide this unit; they do not change the tempo's meaning.
 
-New blank scores start at **一ctu撃2.50**. The tempo field and its BPM tooltip display two decimal places. Manual tempo edits use 0.01 increments. Imported and saved scores retain their exact timing until the tempo is edited.
+Click **一ctu撃** to choose one of 17 tempos. The first page runs from 2 to 4 in quarter steps. Each whole unit below 4 is a filled circle, with a partial circle for the remaining fraction. New scores start at 2.5 (two circles and a semicircle). The second page runs from 四 to 八 in half steps, written 四, 四加半, 五 and so on. 四 appears on both pages. Hover over a tempo for its BPM.
+
+When opening a saved score, preset or ABC file, the studio first doubles tempos below 2 or halves tempos above 8 until they are in range. It then chooses the closest tempo by ratio. The boundary between consecutive choices is their geometric mean `√(a × b)`, with exact ties going to the faster choice. This changes playback speed and exported tempo while keeping note positions and lengths in the score.
 
 The tuning descriptions use rounded cycles per ctu. Exact values are `243.008511` for 清値声直 and `244.319577` for 古琴声直. They do not replace the supplied Hz references.
 
@@ -161,11 +163,11 @@ For 冠光, the same 高鼓 voice also plays MIDI 41 (low floor tom) using a 1.6
 
 ## ABC exchange
 
-Unnamed ABC voices take their names from their position in the score, starting with 軸歌, 付歌, 三位歌 and 四位歌. Explicit voice names are preserved. When a chord splits into several parts, they share the voice name and receive separate suffixes, such as 軸歌 · 一 and 軸歌 · 二.
+Unnamed ABC voices and parts added with **＋** beside **声連** take their names from their position in the score, starting with 軸歌, 付歌, 三位歌 and 四位歌. Explicit voice names are preserved. When a chord splits into several parts, they share the voice name and receive separate suffixes, such as 軸歌 · 一 and 軸歌 · 二.
 
 Use **Load data → ABC notation** to choose a `.abc` file or paste notation. **Export → Export ABC** downloads the current score. Import is undoable and reports conversion limitations before replacement. Parsing and conversion run locally using pinned [abcjs 6.7.3](https://github.com/paulrosen/abcjs); [its sequencing API](https://docs.abcjs.net/visual/render-abc-result#setupaudio) supplies performed notes.
 
-For **2/4** ABC files, the editor pairs consecutive bars into **4/4** after resolving repeats, ties and accidentals. Note timing and tempo stay the same. If the last bar has no partner, the editor adds 止 where needed and fills the remaining half with silence. This also applies to 2/4 ABC files exported by the studio. Other meters keep their original bar lengths.
+For **2/4** ABC files, the editor pairs consecutive bars into **4/4** after resolving repeats, ties and accidentals. Pairing preserves the rhythm and uses the same tempo conversion as other imports. If the last bar has no partner, the editor adds 止 where needed and fills the remaining half with silence. This also applies to 2/4 ABC files exported by the studio. Other meters keep their original bar lengths.
 
 Plain ABC imports choose the fewest rows per bar for each part that place every note and 止 on a row boundary or midpoint. In 4/4 a part with a single sixteenth note can keep eight rows and use one split cell, even when another part contains triplets. Scores with splits open in **Automatic** view. You can still choose a finer grid. An unchanged studio export restores saved dividers, including empty ones.
 
@@ -179,8 +181,8 @@ Limitations are reported rather than silently quantized: multiple tunes per file
 
 ## Supplied reference arrangements
 
-- **jamata:** available in Load preset samples. Sixteen 4/4 bars, three parts, 158 notes, quarter note = 240 BPM.
-- **我心常在汝:** available in Load preset samples. Fifty-four 4/4 bars, four parts, 542 notes and 136 rest/stop events, quarter note = 148.2798 BPM. Uses the four sampled instruments. Its notes, rests and rhythms are preserved, including dotted durations and the later whistle entrance.
+- **jamata:** available in Load preset samples. Sixteen 4/4 bars, three parts, 158 notes, 一ctu撃六加半.
+- **我心常在汝:** available in Load preset samples. Fifty-four 4/4 bars, four parts, 542 notes and 136 rest/stop events, 一ctu撃四. Uses the four sampled instruments. Its notes, rests and rhythms are preserved, including dotted durations and the later whistle entrance.
 - The **冠光** preset groups the original 27 bars of 2/4 and one silent bar into 14 bars of 4/4. At **一ctu撃2**, the extra silence adds 2 ctu for a total of 56 ctu (45.3208 seconds). All notes and stops keep their original positions. Only 琴 · 一 uses 24 rows per bar for its triplet, typically arranged in two columns of 12. The other eight parts use eight rows per bar, with split cells for the sixteenth-note drum rolls. The flute and koto each use two monophonic tracks, preserving 67 melodic attacks, tied chords and rests. The drums have 80 distinct strikes. Two players start the piece, one plays at bar 7, and one more joins each half-bar through bar 9. Each has volume 0.24. All nine tracks are editable, with automatic capo selection on loading.
 
 冠光 uses the existing piccolo sound for traverso/flute and synthesized plucked strings for koto. Their melodic dynamics and one marcato marking are approximated by fixed levels and full written note lengths. The drum buildup is stepped rather than continuous, and repeated hits cut off the room tail at the next strike, making the rolls somewhat drier than the supplied WAV. The preset's import confirmation explains the main sound approximations; the editor's monophonic model is unchanged.

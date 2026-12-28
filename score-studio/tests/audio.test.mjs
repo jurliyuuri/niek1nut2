@@ -195,6 +195,9 @@ function browserAudio(t, { suspended = false, deferSamples = false, deferFetch =
   };
 }
 
+// Legacy 120 BPM converts to 3.2372 steps per ctu, which snaps to 3.25.
+const legacyStepSeconds = 0.8093 / 3.25;
+
 function score(overrides = {}) {
   const project = {
     version: 1,
@@ -285,14 +288,14 @@ test('blank cells sustain a note across bars and soft and sine voices hold a lev
   }
 });
 
-test('the fastest allowed tempo still stops every voice within its grid interval', async t => {
+test('the old tempo limit folds to the fastest allowed tempo and stops every voice within its grid interval', async t => {
   const browser = browserAudio(t);
   const engine = browser.engine();
   await engine.start(ctuScore({ tempo: 32, tracks: ['sine', 'soft', 'plucked'].map(voice => ({ voice, events: [
     { step: 0, type: 'note', pitch: 0, octave: 0 }, { step: 1, type: 'stop' },
   ] })) }));
   for (const oscillator of browser.contexts[0].oscillators) {
-    closeTo(oscillator.stops[0] - oscillator.startedAt, 0.8093 / 32, 'short gate is not lengthened');
+    closeTo(oscillator.stops[0] - oscillator.startedAt, 0.8093 / 8, 'short gate is not lengthened');
     const events = envelopeOf(oscillator).gain.events;
     assert.equal(events.at(-1).value, 0);
     for (let index = 1; index < events.length; index += 1) {
@@ -492,7 +495,7 @@ test('playback schedules the selected tuning and reports steps when audio time r
   browser.advanceTo(2.06);
   assert.equal(ended, 1);
   assert.equal(browser.timers.size, 0);
-  assert.equal(context.oscillators[0].stops[0], context.oscillators[0].startedAt + 0.25,
+  closeTo(context.oscillators[0].stops[0], context.oscillators[0].startedAt + legacyStepSeconds,
     'legacy note duration is migrated to a stop boundary');
 });
 
@@ -512,7 +515,7 @@ test('resume retriggers a held note for only its remaining duration', async t =>
   const resumed = context.oscillators.slice(previousCount);
   assert.equal(resumed.length, 1);
   assert.equal(resumed[0].frequency.value, 300.27);
-  closeTo(resumed[0].stops[0] - resumed[0].startedAt, 0.5, 'two remaining eighth notes end at the following note');
+  closeTo(resumed[0].stops[0] - resumed[0].startedAt, 2 * legacyStepSeconds, 'two remaining eighth notes end at the following note');
 });
 
 test('resume does not replay expired notes or duplicate a note that starts at the resume step', async t => {
@@ -592,9 +595,9 @@ test('legacy WAV export renders one score pass and writes interleaved stereo PCM
   const context = browser.offlineContexts[0];
   assert.equal(context.oscillators.length, 1);
   assert.equal(context.oscillators[0].frequency.value, frequencyFor(11, 1, 'guqin'));
-  assert.equal(context.oscillators[0].startedAt, 7 * 0.25);
-  assert.equal(context.length / context.sampleRate, 2);
-  assert.equal(context.oscillators[0].stops[0], 2, 'the last note ends at the score boundary');
+  assert.equal(context.oscillators[0].startedAt, 7 * legacyStepSeconds);
+  assert.equal(context.length, Math.ceil(8 * legacyStepSeconds * context.sampleRate));
+  closeTo(context.oscillators[0].stops[0], 8 * legacyStepSeconds, 'the last note ends at the score boundary');
   assert.equal(browser.timers.size, 0, 'offline export does not start live transport');
   const bytes = await blob.arrayBuffer();
   const view = new DataView(bytes);
@@ -814,11 +817,11 @@ test('sample previews use the selected voice and tuning and clean up when their 
 test('short sampled notes keep their attack and fade inside the written gate', async t => {
   const browser = browserAudio(t);
   const engine = browser.engine();
-  await engine.start(ctuScore({ version: 3, tempo: 32, tracks: [{ voice: 'piccolo', events: [
+  await engine.start(ctuScore({ version: 3, tempo: 8, tracks: [{ voice: 'piccolo', events: [
     { step: 0, type: 'note', pitch: 0, octave: 0 }, { step: 1 / 24, type: 'stop' },
   ] }] }));
   const source = browser.contexts[0].sources[0];
-  closeTo(source.stops[0] - source.startedAt, 0.8093 / 32 / 24, 'shortest grid gate');
+  closeTo(source.stops[0] - source.startedAt, 0.8093 / 8 / 24, 'shortest grid gate');
   const events = source.connections[0].gain.events;
   for (let i = 1; i < events.length; i++) assert.ok(events[i].time >= events[i - 1].time);
   assert.equal(events.at(-1).value, 0);

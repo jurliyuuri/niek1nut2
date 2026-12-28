@@ -49,7 +49,12 @@
       <div class="transport" aria-label="Playback controls">
         <div class="transport-buttons"><button id="rewind" class="icon-button" title="Return to start" aria-label="Return to start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M19 5 8 12l11 7Z"/></svg></button><button id="play" class="play-button" aria-label="Play" title="Play · Space"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 11 7-11 7Z"/></svg></button><button id="stop" class="icon-button" aria-label="Stop" title="Stop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button></div>
         <div class="transport-clock"><strong id="elapsed" class="glyph" role="timer" aria-label="Elapsed time in ctu">無 ctu</strong><span id="position">[一位隊] [一位囲]</span></div>
-        <span class="transport-divider"></span><label class="tempo-control"><span class="glyph">一ctu撃</span><input id="tempo" type="number" min="0.25" max="32" step="0.01" aria-label="Tempo in steps per ctu"></label><button id="loop" aria-label="Loop" class="loop-button active" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l4 4-4 4M3 11V9a2 2 0 0 1 2-2h16M7 21l-4-4 4-4m14 0v2a2 2 0 0 1-2 2H3"/></svg><span class="glyph">再々行</span></button>
+        <span class="transport-divider"></span>
+        <button id="tempo" class="tempo-control" type="button" aria-haspopup="dialog" aria-controls="tempo-dialog">
+          <span class="glyph">一ctu撃</span>
+          <span class="tempo-reading"><span id="tempo-value"></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></span>
+        </button>
+        <button id="loop" aria-label="Loop" class="loop-button active" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l4 4-4 4M3 11V9a2 2 0 0 1 2-2h16M7 21l-4-4 4-4m14 0v2a2 2 0 0 1-2 2H3"/></svg><span class="glyph">再々行</span></button>
         <div class="master-control"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m11 4-5 4H3v8h3l5 4Zm4 4a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg><input id="master-volume" type="range" min="0" max="100" value="70" aria-label="Master volume"></div>
       </div>
       <section class="score-section" aria-label="Vertical score editor">
@@ -103,6 +108,14 @@
     </main>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <dialog id="tempo-dialog" aria-labelledby="tempo-title">
+    <div class="dialog-heading">
+      <h2 id="tempo-title" class="glyph">一ctu撃</h2>
+      <button id="close-tempo" class="icon-button" type="button" aria-label="Close tempo picker">×</button>
+    </div>
+    <div id="tempo-pages" class="segmented" role="group" aria-label="Tempo range"></div>
+    <div id="tempo-options" role="group" aria-label="Steps per ctu"></div>
+  </dialog>
   <dialog id="shortcuts-dialog" aria-labelledby="shortcuts-title">
     <div class="dialog-heading">
       <h2 id="shortcuts-title">Keyboard shortcuts</h2>
@@ -206,9 +219,9 @@
       <li><strong>Listen.</strong> Press Play or Space. All instruments play together; M mutes a part and S solos it.</li>
       <li><strong>Keep.</strong> Changes save in this browser. Use Export → Project JSON for a backup, and Load data to reopen it.</li>
     </ol>
-    <details class="guide-detail"><summary>Time and octaves</summary><p>1 ctu is exactly 0.8093 seconds. 一ctu撃 counts eighth-note units per ctu; 5 corresponds to about 185.35 quarter notes per minute. Each column is a bar. Finer grid cells do not change the tempo.</p><p>上 raises a tone by one octave; 下 lowers it. Prefixes can repeat. A tone also ends at the score or loop boundary.</p></details>
+    <details class="guide-detail"><summary>Time and octaves</summary><p>1 ctu is exactly 0.8093 seconds. Click 一ctu撃 to choose a tempo in eighth notes per ctu. Below 四, circles show whole units and partial circles show fractions. From 四 to 八, 加半 adds half a unit. Each column is a bar. Finer grid cells do not change the tempo.</p><p>上 raises a tone by one octave; 下 lowers it. Prefixes can repeat. A tone also ends at the score or loop boundary.</p></details>
     <details class="guide-detail"><summary>Global capo</summary><p>Capo changes the written notes while preserving their sound. The palette and tuner use the same relative notation.</p><p>Find best gives +2 for each 一, 二, 三, 四 or 五 and +1 for 六. Every pitched attack counts once; duration, mute and solo do not affect scoring. Percussion and 止 are excluded. Ties keep the current capo when possible, otherwise the lowest wins.</p><p>New ABC imports choose automatically; saved projects keep their setting.</p></details>
-    <details class="guide-detail"><summary>Files and ABC notation</summary><p>Load preset samples opens jamata, 我心常在汝, 冠光, 机戦之歌 or 机戦之歌加冠光. Load data accepts saved JSON projects or pasted/uploaded ABC. Export offers ABC, WAV audio and complete JSON backups.</p><p>ABC D4 corresponds to 一 at capo 0. Notes and timing are preserved; printed ornaments, lyrics and sound presets may differ. Other ABC players use their own tuning and may round the tempo. Imported scores report conversion notes before replacing your session.</p><p>Autosaves stay in this browser and on this website. Download JSON to move your work elsewhere.</p></details>
+    <details class="guide-detail"><summary>Files and ABC notation</summary><p>Load preset samples opens jamata, 我心常在汝, 冠光, 机戦之歌 or 机戦之歌加冠光. Load data accepts saved JSON projects or pasted/uploaded ABC. Export offers ABC, WAV audio and complete JSON backups.</p><p>ABC D4 corresponds to 一 at capo 0. Imports keep the rhythm and fit the tempo to one of the 17 choices. Printed ornaments, lyrics and sound presets may differ. Other ABC players use their own tuning and may round the tempo. Imported scores report conversion notes before replacing your session.</p><p>Autosaves stay in this browser and on this website. Download JSON to move your work elsewhere.</p></details>
     <a href="https://yasusho.github.io/linmarn_font_project/" target="_blank" rel="noreferrer">Linmarn font project</a>
   </dialog>
   <dialog id="confirm-dialog" aria-labelledby="confirm-title"><h2 id="confirm-title">為生新歌?</h2><p id="confirm-text">Your current score can be restored with Undo.</p><details id="confirm-notes" class="guide-detail" hidden><summary id="confirm-notes-summary">Conversion notes</summary><ul id="confirm-warnings" class="conversion-notes"></ul></details><div class="confirm-actions"><button id="cancel-confirm" class="quiet">Cancel</button><button id="accept-confirm" class="primary">Continue</button></div></dialog>

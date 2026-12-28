@@ -7,14 +7,14 @@ const fixture = JSON.parse(await readFile(new URL('../dist/examples/pai2hia1ket0
 
 test('the complete MuseScore reference fits the project model without lost notes or rests', () => {
   const project = validateProject(fixture);
-  assert.deepEqual(project, { ...fixture, capo: 0 });
+  assert.deepEqual(project, { ...fixture, capo: 0, tempo: 4 });
   assert.equal(project.title, '我心常在汝');
   assert.equal(project.version, 3);
   assert.equal(project.bars, 54);
   assert.deepEqual(project.meter, { numerator: 4, denominator: 4 });
   assert.equal(totalSteps(project), 432);
   assert.equal(project.tuning, 'qing');
-  assert.ok(Math.abs(tempoToBpm(project.tempo) - 148.2798) < 1e-9);
+  assert.ok(Math.abs(tempoToBpm(fixture.tempo) - 148.2798) < 1e-9);
   assert.deepEqual(project.tracks.map(track => track.name), ['金糸琴', '小横笛', '金縦笛', '高鼓']);
   assert.deepEqual(project.tracks.map(track => track.voice), ['cavaquinho', 'piccolo', 'tin-whistle', 'conga']);
   assert.deepEqual(project.tracks.map(track => track.midiProgram), [25, 72, 78, 48]);

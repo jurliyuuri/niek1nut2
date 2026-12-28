@@ -1,4 +1,4 @@
-import { GLYPHS, TUNINGS, INSTRUMENTS, instrumentForTrack, instrumentSettings, createProject, emptyProject, validateProject, formatTime, stepsPerBar, totalSteps, STEP_SUBDIVISIONS, MAX_BARS, MAX_TRACKS, MIN_OCTAVE, MAX_OCTAVE, MIN_TEMPO, MAX_TEMPO, stepSeconds, cyclesPerCtu, resolveTrackNotes, tempoToBpm } from './project.js';
+import { GLYPHS, TUNINGS, INSTRUMENTS, instrumentForTrack, instrumentSettings, createProject, emptyProject, validateProject, formatTime, stepsPerBar, totalSteps, STEP_SUBDIVISIONS, MAX_BARS, MAX_TRACKS, MIN_OCTAVE, MAX_OCTAVE, TEMPO_OPTIONS, stepSeconds, cyclesPerCtu, resolveTrackNotes, tempoToBpm } from './project.js';
 import { barLayout, barOverview, scoreGrid, toggleSplit, previewCellEdit, previewRows } from './score-grid.js';
 import { bindScoreGestures, gestureFor, scoreUnit, span, destination } from './score-selection.js';
 import { copyPhrase, planPaste, applyPaste } from './phrases.js';
@@ -76,10 +76,10 @@ const countLabel = (count, noun) => `${formatInteger(count)} ${noun}${count === 
 const scoreSize = (bars, parts) => `${countLabel(bars, 'bar')} · ${countLabel(parts, 'part')}`;
 const scoreSummary = score => `${score.title} · ${scoreSize(score.bars, score.tracks.length)}`;
 
-// Older ABC imports stored "Voice N". Localize those labels without rewriting saved names.
+// Older scores stored "Voice N" or "Instrument N". Keep their saved names intact.
 function trackLabel(name) {
   return name.replace(/(^Voice |^Instrument | · )([1-9]\d?)(?= · |$)/g,
-    (_, label, number) => label === 'Voice ' ? defaultVoiceName(Number(number)) : label + formatInteger(Number(number)));
+    (_, label, number) => label === ' · ' ? label + formatInteger(Number(number)) : defaultVoiceName(Number(number)));
 }
 
 function element(tag, className, text) {
@@ -860,14 +860,34 @@ function restorePaperPosition(position) {
   viewport.scrollLeft = -position * (viewport.scrollWidth - viewport.clientWidth);
 }
 
+function tempoSymbol(tempo) {
+  if (tempo >= 4) {
+    return element('span', 'glyph', formatInteger(Math.floor(tempo)) + (tempo % 1 ? '加半' : ''));
+  }
+  const dots = element('span', 'tempo-dots');
+  for (let i = 0; i < Math.floor(tempo); i++) dots.append(element('span'));
+  const fraction = tempo % 1;
+  if (fraction) {
+    const sector = element('span', 'sector');
+    sector.style.setProperty('--fill', fraction + 'turn');
+    if (fraction <= .5) sector.classList.add('right-half');
+    dots.append(sector);
+  }
+  return dots;
+}
+
+const tempoLabel = tempo => `${tempo} steps per ctu`;
+const tempoTooltip = tempo => `${tempoLabel(tempo)} · ${tempoToBpm(tempo).toFixed(2)} BPM`;
+
 function render({ scrollToStart = false } = {}) {
   const position = scrollToStart ? 0 : paperPosition();
   if (scrollToStart) pageStart = 0;
   $('#project-title').value = project.title;
   $('#score-title').textContent = project.title;
   $('#active-track-name').textContent = trackLabel(track().name);
-  if (document.activeElement !== $('#tempo')) $('#tempo').value = project.tempo.toFixed(2);
-  $('#tempo').title = `${tempoToBpm(project.tempo).toFixed(2)} quarter notes per minute`;
+  $('#tempo-value').replaceChildren(tempoSymbol(project.tempo));
+  $('#tempo').setAttribute('aria-label', 'Tempo: ' + tempoLabel(project.tempo));
+  $('#tempo').title = tempoTooltip(project.tempo);
   $('#voice').value = instrumentForTrack(track());
   $('#track-volume').value = Math.round(track().volume * 100);
   $('#track-volume-label').textContent = `${formatInteger(Math.round(track().volume * 100))}片`;
@@ -1118,19 +1138,41 @@ $('#play').onclick = togglePlayback;
 $('#stop').onclick = () => stop(true);
 $('#rewind').onclick = () => { stop(true); revealStep(0); };
 $('#loop').onclick = () => commit(draft => { draft.loop = !draft.loop; });
-$('#tempo').oninput = event => {
-  const value = Number(event.target.value);
-  // Let incomplete decimals stay in the field while typing; commit valid rates to two decimals.
-  if (event.target.value !== '' && Number.isFinite(value) && value >= MIN_TEMPO && value <= MAX_TEMPO) {
-    commit(draft => { draft.tempo = Number(value.toFixed(2)); });
+
+// 四 belongs to both pages, with the same notation on each.
+const tempoPages = [TEMPO_OPTIONS.filter(t => t <= 4), TEMPO_OPTIONS.filter(t => t >= 4)];
+function showTempoPage(index) {
+  for (const [i, button] of [...$('#tempo-pages').children].entries()) {
+    button.classList.toggle('active', i === index);
+    button.setAttribute('aria-pressed', String(i === index));
   }
+  $('#tempo-options').replaceChildren(...tempoPages[index].map(tempo => {
+    const button = element('button');
+    button.setAttribute('aria-label', tempoLabel(tempo));
+    button.setAttribute('aria-pressed', String(tempo === project.tempo));
+    button.title = tempoTooltip(tempo);
+    button.append(tempoSymbol(tempo));
+    button.onclick = () => {
+      $('#tempo-dialog').close();
+      commit(draft => { draft.tempo = tempo; });
+    };
+    return button;
+  }));
+}
+tempoPages.forEach((page, index) => {
+  const button = element('button');
+  button.setAttribute('aria-label', `${page[0]} to ${page.at(-1)}`);
+  button.setAttribute('aria-controls', 'tempo-options');
+  button.append(tempoSymbol(page[0]), '–', tempoSymbol(page.at(-1)));
+  button.onclick = () => showTempoPage(index);
+  $('#tempo-pages').append(button);
+});
+$('#tempo').onclick = () => {
+  showTempoPage(project.tempo < 4 ? 0 : 1);
+  $('#tempo-dialog').showModal();
 };
-$('#tempo').onchange = event => {
-  const value = Number(event.target.value);
-  if (!Number.isFinite(value) || value < MIN_TEMPO || value > MAX_TEMPO) { toast(`Choose a tempo between ${MIN_TEMPO} and ${MAX_TEMPO} steps per ctu.`); event.target.value = project.tempo.toFixed(2); return; }
-  commit(draft => { draft.tempo = Number(value.toFixed(2)); });
-  event.target.value = project.tempo.toFixed(2);
-};
+$('#close-tempo').onclick = () => $('#tempo-dialog').close();
+
 $('#project-title').onchange = event => commit(draft => { draft.title = event.target.value.trim() || '名無'; });
 for (const [id, preset] of Object.entries(INSTRUMENTS)) {
   const option = element('option', 'glyph', preset.name);
@@ -1197,7 +1239,10 @@ $('#redo').onclick = () => history(false);
 $('#add-track').onclick = () => {
   if (project.tracks.length >= MAX_TRACKS) return;
   const id = `track-${Date.now()}`;
-  commit(draft => { draft.tracks.push({ id, name: `Instrument ${draft.tracks.length + 1}`, voice: 'plucked', volume: 0.6, muted: false, solo: false, events: [] }); });
+  commit(draft => {
+    const name = defaultVoiceName(draft.tracks.length + 1);
+    draft.tracks.push({ id, name, voice: 'plucked', volume: 0.6, muted: false, solo: false, events: [] });
+  });
   switchTrack(id);
 };
 $('#add-bar').onclick = () => commit(draft => { if (draft.bars < MAX_BARS) draft.bars += 1; });

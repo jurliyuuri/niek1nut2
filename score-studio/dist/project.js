@@ -43,8 +43,12 @@ export const MAX_BARS = 256;
 export const MAX_TRACKS = 32;
 export const MIN_OCTAVE = -4;
 export const MAX_OCTAVE = 4;
-export const MIN_TEMPO = 0.25;
-export const MAX_TEMPO = 32;
+export const TEMPO_OPTIONS = Object.freeze([
+  2, 2.25, 2.5, 2.75, 3, 3.25, 3.5, 3.75,
+  4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8,
+]);
+export const MIN_TEMPO = TEMPO_OPTIONS[0];
+export const MAX_TEMPO = TEMPO_OPTIONS.at(-1);
 export const MIDI_REFERENCE = 62; // D4 is 一 at capo zero.
 
 export function pitchFromMidi(number) {
@@ -70,6 +74,19 @@ export function bpmToTempo(bpm) {
 
 export function tempoToBpm(tempo) {
   return tempo * 30 / SECONDS_PER_CTU;
+}
+
+function scoreTempo(tempo) {
+  if (!Number.isFinite(tempo) || tempo <= 0) throw new Error('Tempo must be a positive number.');
+  // Fit the pulse first. Rounding beforehand can change which range it lands in.
+  while (tempo < MIN_TEMPO) tempo *= 2;
+  while (tempo > MAX_TEMPO) tempo /= 2;
+  // Equal ratios meet at the geometric mean. An exact tie goes to the faster tempo.
+  for (let i = 1; i < TEMPO_OPTIONS.length; i++) {
+    const lower = TEMPO_OPTIONS[i - 1];
+    if (tempo < Math.sqrt(lower * TEMPO_OPTIONS[i])) return lower;
+  }
+  return MAX_TEMPO;
 }
 
 export function stepSeconds(tempo) {
@@ -286,9 +303,7 @@ export function validateProject(input) {
     tuning: input.tuning,
     // Capo changes the notation reference, never the stored sounding pitches.
     capo: modern && input.capo !== undefined ? number(input.capo, 'Capo', 0, 11, true) : 0,
-    tempo: legacy
-      ? bpmToTempo(number(input.tempo, 'Tempo', 40, 220))
-      : number(input.tempo, 'Tempo', MIN_TEMPO, MAX_TEMPO),
+    tempo: scoreTempo(legacy ? bpmToTempo(number(input.tempo, 'Tempo', 40, 220)) : input.tempo),
     loop: boolean(input.loop, 'Loop'),
     masterVolume: number(input.masterVolume, 'Master volume', 0, 1),
     bars: number(input.bars, 'Bars', 1, MAX_BARS, true),

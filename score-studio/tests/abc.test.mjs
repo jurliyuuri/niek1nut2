@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { importABC, exportABC } from '../dist/abc.js';
-import { createProject, validateProject, resolveTrackNotes, totalSteps, bpmToTempo, tempoToBpm, instrumentForTrack, instrumentSettings } from '../dist/project.js';
+import { createProject, validateProject, resolveTrackNotes, totalSteps, instrumentForTrack, instrumentSettings } from '../dist/project.js';
 import { scoreGrid } from '../dist/score-grid.js';
 
 function abc(body, fields = '') {
@@ -21,14 +21,14 @@ function updateMetadata(text, change) {
   return '% niek1nut2: ' + JSON.stringify(metadata) + '\n' + body.join('\n');
 }
 
-test('jamata imports three named voices, 158 notes, sixteen bars and its marked tempo', async () => {
+test('jamata imports three named voices, 158 notes, sixteen bars and the nearest tempo', async () => {
   const text = await readFile(new URL('../dist/examples/jamata.abc', import.meta.url), 'utf8');
   const { project, warnings } = importABC(text);
   assert.equal(project.title, 'jamata');
   assert.equal(project.tracks.length, 3);
   assert.equal(project.bars, 16);
   assert.equal(project.capo, 10);
-  assert.equal(tempoToBpm(project.tempo), Number(text.match(/^Q:(\d+)$/m)[1]));
+  assert.equal(project.tempo, 6.5);
   assert.deepEqual(project.tracks.map(track => track.name), ['軸歌', '付歌', '三位歌']);
   assert.deepEqual(notes(project).map(track => track.length), [45, 96, 17]);
   assert.deepEqual(project.tracks.map(track => track.midiProgram), [25, 12, 74]);
@@ -137,7 +137,7 @@ test('2/4 bars pair after ABC ties, repeats and accidental resets are resolved',
   const { project, warnings } = importABC(source);
   assert.deepEqual(project.meter, { numerator: 4, denominator: 4 });
   assert.equal(project.bars, 2);
-  assert.equal(project.tempo, bpmToTempo(120));
+  assert.equal(project.tempo, 3.25);
   assert.deepEqual(midiNotes(project).map(({ step, duration, midi }) => [step, duration, midi]),
     [[0, 2, 66], [2, 4, 62], [6, 2, 65], [8, 2, 66], [10, 4, 62], [14, 2, 65]]);
   assert.ok(!warnings.some(warning => warning.includes('padded')));
@@ -185,13 +185,28 @@ test('only 2/4 is paired and the bar limit applies to the resulting grid', () =>
   assert.throws(() => importABC(source.replace('Z512', 'Z513')), /exceeds 256 bars/);
 });
 
-test('compound meter and decimal tempo are converted to quarter-note BPM', () => {
-  const source = abc('D6 |').replace('M:4/4', 'M:6/8').replace('Q:1/4=120', 'Q:3/8=80.25');
+test('compound meter and decimal tempo are converted to quarter-note BPM before snapping', () => {
+  const source = abc('D6 |').replace('M:4/4', 'M:6/8').replace('Q:1/4=120', 'Q:3/8=83.35');
   const { project } = importABC(source);
   assert.deepEqual(project.meter, { numerator: 6, denominator: 8 });
   assert.equal(project.bars, 1);
-  assert.equal(project.tempo, bpmToTempo(120.375));
+  // The geometric mean of 3.25 and 3.5 is about 83.348 dotted quarters per minute.
+  assert.equal(project.tempo, 3.5);
+  assert.equal(importABC(source.replace('83.35', '83.34')).project.tempo, 3.25);
   assert.equal(notes(project)[0][0].duration, 6);
+});
+
+test('ABC imports normalize both marked BPM and older saved tempos before export', () => {
+  // After doubling, 39.36 BPM falls between the geometric and arithmetic cutoffs.
+  assert.equal(importABC(abc('z8 |').replace('=120', '=39.36')).project.tempo, 2.25);
+  const slow = importABC(abc('z8 |').replace('=120', '=60')).project;
+  assert.equal(slow.tempo, 3.25);
+  const saved = updateMetadata(exportABC(slow), metadata => { metadata.settings.tempo = 9.4; });
+  const restored = importABC(saved).project;
+  assert.equal(restored.tempo, 4.5);
+  const exported = exportABC(restored);
+  assert.match(exported, /^Q:1\/4=167$/m);
+  assert.equal(importABC(exported).project.tempo, 4.5);
 });
 
 test('triplets followed by broken rhythm preserve the following ordinary notes and stop', () => {
@@ -300,7 +315,7 @@ test('a changed ABC body cannot be overridden by stale app metadata', () => {
   original.tuning = 'guqin';
   const edited = exportABC(original).replace('=D8', '=E8').replace('Q:1/4=185', 'Q:1/4=100');
   const result = importABC(edited);
-  assert.equal(result.project.tempo, bpmToTempo(100));
+  assert.equal(result.project.tempo, 2.75);
   assert.equal(result.project.tuning, 'qing');
   assert.equal(notes(result.project)[0][0].pitch, 2);
   assert.ok(result.warnings.some(warning => warning.includes('changed')));
