@@ -1260,9 +1260,9 @@ h1 {
 .bar-controls button {
   border: 1px solid #d8e1d0;
   border-radius: 4px;
-  width: 22px;
+  width: 42px;
   height: 23px;
-  font-size: 1rem
+  font-size: .7rem
 }
 
 .bar-controls span {

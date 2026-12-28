@@ -43,7 +43,7 @@
         <label class="range-label glyph" for="track-volume">声之大小 <output id="track-volume-label">七十片</output></label>
         <input id="track-volume" type="range" min="0" max="100" value="70">
       </section>
-      <div class="sidebar-foot"><span class="font-status" id="font-status">Loading notation font…</span><button class="text-button glyph" id="show-unicode" aria-pressed="false">目中国字</button><a class="text-button" href="./assets/soundfonts/credits.html" target="_blank" rel="noreferrer">Sound credits</a></div>
+      <div class="sidebar-foot"><span class="font-status" style="display: none;" id="font-status">Loading notation font…</span><button class="text-button glyph" id="show-unicode" aria-pressed="false">目中国字</button><a class="text-button" href="./assets/soundfonts/credits.html" target="_blank" rel="noreferrer">Sound credits</a></div>
     </aside>
     <main>
       <div class="transport" aria-label="Playback controls">
@@ -87,7 +87,7 @@
           <label class="glyph">裁隊同 <select id="grid-resolution" aria-label="Score grid"><option value="1">(機定)</option><option value="2">十六囲</option><option value="3">二十四囲</option><option value="4">三十二囲</option></select></label>
         </div>
         <div class="paper-viewport" id="paper-viewport"><div class="score-paper"><div id="score" class="score-grid" role="group" aria-label="Score cells"></div><div class="paper-title"><span class="glyph" aria-hidden="true">連川</span><small style="font-family:var(--glyph);">生行琴笛</small></div></div></div>
-        <div class="score-footer"><!--<span id="note-count">無 notes</span>--><div class="page-controls"><button id="previous-bars" class="quiet">Earlier</button><span id="page-label" class="glyph"></span><button id="next-bars" class="quiet">Later</button></div><div class="bar-controls"><button id="remove-bar" aria-label="Remove last bar">−</button><span id="bar-count" class="glyph">四 隊</span><button id="add-bar" aria-label="Add bar">+</button></div></div>
+        <div class="score-footer"><!--<span id="note-count">無 notes</span>--><div class="page-controls"><button id="previous-bars" class="quiet">Earlier</button><span id="page-label" class="glyph"></span><button id="next-bars" class="quiet">Later</button></div><div class="bar-controls"><button id="remove-bar" class="glyph" aria-label="Remove last bar">別一</button><span id="bar-count" class="glyph">四 隊</span><button id="add-bar" class="glyph" aria-label="Add bar">加一</button></div></div>
       </section>
       <section class="composer" aria-label="Note palette">
         <details><summary class="glyph">声名集</summary>
