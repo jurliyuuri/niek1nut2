@@ -76,7 +76,7 @@ export function createProject() {
     tracks: [
       {
         id: 'melody',
-        name: 'Melody',
+        name: '軸歌',
         voice: 'plucked',
         volume: 0.7,
         muted: false,
@@ -100,7 +100,7 @@ export function createProject() {
       },
       {
         id: 'accompaniment',
-        name: 'Accompaniment',
+        name: '付歌',
         voice: 'soft',
         volume: 0.4,
         muted: false,
