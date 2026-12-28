@@ -393,7 +393,7 @@ function renderScore() {
   $('#page-label').textContent = `始${formatInteger(pageStart + 1)}位隊 行${formatInteger(pageEnd)}位隊`;
   $('.page-controls').hidden = project.bars <= grid.pageSize;
   $('#grid-resolution').title = `${formatInteger(grid.divisor * 2)} cells per quarter note; imported rhythms remain visible.`;
-  $('#note-count').textContent = countLabel(part.events.filter(event => event.type === 'note').length, 'note');
+  //$('#note-count').textContent = countLabel(part.events.filter(event => event.type === 'note').length, 'note');
   $('#bar-count').textContent = $('#score-bars').textContent = `${formatInteger(project.bars)} 隊`;
   $('#add-bar').disabled = project.bars >= MAX_BARS;
   $('#remove-bar').disabled = project.bars <= 1;
