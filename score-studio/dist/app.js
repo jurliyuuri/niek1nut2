@@ -1367,11 +1367,11 @@ const presetSamples = {
     'Drum rolls use repeated hits from the supplied recording; additional drum players approximate the crescendo.',
   ] },
   cerke: { url: './examples/cerke-song.json', warnings: [
-    'The score has no tempo marking. Playback uses 120 BPM and omits 16 empty bars at the end.',
-    '琴 and 衣糸之琴 use the plucked string sound.',
+    'Playback uses 一ctu撃3.25 and omits 16 empty bars at the end.',
+    '琴 uses 金糸琴 and 衣糸之琴 uses 機値琴.',
   ] },
   cerkeCrown: { url: './examples/cerke-song-crown.json', warnings: [
-    'The final chord is shared across three 琴 parts. The piano uses 軟平琴.',
+    'Playback uses 一ctu撃3.25. 金糸琴 plays the melody and three 琴 parts share the final chord.',
   ] },
 };
 function presetFeedback(message, warnings = []) {

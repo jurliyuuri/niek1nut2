@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { exportABC, importABC } from '../dist/abc.js';
 import { recommendCapo } from '../dist/capo.js';
-import { resolveTrackNotes, tempoToBpm, totalSteps, validateProject } from '../dist/project.js';
+import { resolveTrackNotes, totalSteps, validateProject } from '../dist/project.js';
 import { scoreGrid } from '../dist/score-grid.js';
 
 async function preset(slug) {
@@ -39,7 +39,8 @@ test('both 机戦之歌 presets reproduce the pitches, attacks and releases in t
 });
 
 test('机戦之歌 ends after the last musical measure and keeps the original accompaniment rests', () => {
-  assert.equal(tempoToBpm(song.tempo), 120);
+  assert.equal(song.tempo, 3.25);
+  assert.deepEqual(song.tracks.map(track => track.voice), ['cavaquinho', 'plucked']);
   assert.deepEqual(song.tracks.map(track => track.name), ['琴', '衣糸之琴']);
   assert.deepEqual(song.tracks.map(track => track.midiProgram), [107, 106]);
   assert.deepEqual(song.tracks.map(track => track.events.at(-1)), [
@@ -49,9 +50,10 @@ test('机戦之歌 ends after the last musical measure and keeps the original ac
 });
 
 test('机戦之歌加冠光 preserves the staggered three-note ending with one split and no retriggers', () => {
-  assert.equal(tempoToBpm(crown.tempo), 123.57);
+  assert.equal(crown.tempo, 3.25);
+  assert.equal(crown.tracks[0].name, '金糸琴');
   assert.deepEqual(crown.tracks.map(track => track.midiProgram), [0, 107, 107, 107]);
-  assert.deepEqual(crown.tracks.map(track => track.voice), ['soft', 'plucked', 'plucked', 'plucked']);
+  assert.deepEqual(crown.tracks.map(track => track.voice), ['cavaquinho', 'plucked', 'plucked', 'plucked']);
   const koto = crown.tracks.slice(1);
   assert.ok(koto.every(track => track.volume === crown.tracks[0].volume * (56 / 127)));
   assert.deepEqual(notes(crown, koto).slice(-3), [[120, 126, 48], [120.5, 126, 55], [121, 126, 60]]);

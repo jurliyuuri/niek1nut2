@@ -23,9 +23,9 @@ SCORES = {
     "机戦之歌加冠光": ("cerke-song-crown", 16, ["keyboard.piano", "pluck.koto"]),
 }
 INSTRUMENTS = {
-    "pluck.koto": ("琴", "cavaquinho", 107),
-    "pluck.shamisen": ("衣糸之琴", "plucked", 106),
-    "keyboard.piano": ("軟平琴", "soft", 0),
+    "pluck.koto": ("琴", 107),
+    "pluck.shamisen": ("衣糸之琴", 106),
+    "keyboard.piano": ("金糸琴", 0),
 }
 
 
@@ -40,14 +40,12 @@ def convert(title):
     assert len(parts) == len(staves) == 2
     assert [part.findtext("Instrument/instrumentId") for part in parts] == instruments
     assert [staff.get("id") for staff in staves] == ["1", "2"]
-    # No tempo marking in the older score. Follow the ABC importer's 120 BPM
-    # fallback there. MuseScore writes quarter notes per second in <tempo>.
+    # Check the original markings. Both studio arrangements use 一ctu撃3.25.
     tempos = [tempo.text for tempo in score.iter("tempo")]
     assert tempos == ([] if title == "机戦之歌" else ["2.0595"])
-    quarters_per_second = float(tempos[0]) if tempos else 2
     project = {
         "version": 3, "title": title, "tuning": "qing", "capo": 0,
-        "tempo": quarters_per_second * 2 * 0.8093, "loop": False,
+        "tempo": 3.25, "loop": False,
         "masterVolume": 0.7, "bars": BARS, "meter": {"numerator": 4, "denominator": 4},
         "tracks": [],
     }
@@ -55,7 +53,9 @@ def convert(title):
     for index, (part, staff) in enumerate(zip(parts, staves), 1):
         signature, = staff.iter("TimeSig")
         assert signature.findtext("sigN") == signature.findtext("sigD") == "4"
-        name, voice, program = INSTRUMENTS[part.findtext("Instrument/instrumentId")]
+        name, program = INSTRUMENTS[part.findtext("Instrument/instrumentId")]
+        # 琴 carries the melody in 机戦之歌 and accompanies it in 机戦之歌加冠光.
+        voice = "cavaquinho" if index == 1 else "plucked"
         channel = part.find("Instrument/Channel")
         assert int(channel.find("program").get("value")) == program
         # Preserve the piano/koto balance specified by channel volume (CC7).
