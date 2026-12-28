@@ -196,13 +196,13 @@ h2 {
 }
 
 #position, #track-volume-label, .track-name, #active-track-name,
-#capo-button, #note-count, #palette-octave,
+#capo-button, #note-count, #palette-octave, #save-status,
 #tuner-capo, #tuner-detail, .sample-choice span, .dialog-feedback,
 #confirm-title, #confirm-text, #confirm-notes-summary, .conversion-notes, .toast {
   font-family: LinzklarHan, var(--ui)
 }
 
-#selected-frequency {
+#selected-frequency, #project-title {
   font-family: Linzklar, var(--ui);
 }
 

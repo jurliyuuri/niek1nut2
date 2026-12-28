@@ -870,7 +870,7 @@ function render({ scrollToStart = false } = {}) {
   $('#tempo').title = `${tempoToBpm(project.tempo).toFixed(2)} quarter notes per minute`;
   $('#voice').value = instrumentForTrack(track());
   $('#track-volume').value = Math.round(track().volume * 100);
-  $('#track-volume-label').textContent = `${formatInteger(Math.round(track().volume * 100))}%`;
+  $('#track-volume-label').textContent = `${formatInteger(Math.round(track().volume * 100))}片`;
   $('#master-volume').value = Math.round(project.masterVolume * 100);
   $('#loop').classList.toggle('active', project.loop);
   $('#loop').setAttribute('aria-pressed', String(project.loop));
@@ -1153,7 +1153,7 @@ $('#voice').onchange = event => {
   event.target.blur();
   commit(draft => Object.assign(draft.tracks.find(t => t.id === activeTrackId), settings));
 };
-$('#track-volume').oninput = event => { $('#track-volume-label').textContent = `${formatInteger(event.target.valueAsNumber)}%`; };
+$('#track-volume').oninput = event => { $('#track-volume-label').textContent = `${formatInteger(event.target.valueAsNumber)}片`; };
 $('#track-volume').onchange = event => commit(draft => { draft.tracks.find(t => t.id === activeTrackId).volume = Number(event.target.value) / 100; });
 $('#master-volume').oninput = event => {
   engine.setVolume(Number(event.target.value) / 100);
