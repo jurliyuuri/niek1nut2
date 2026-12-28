@@ -713,7 +713,34 @@ const gestures = bindScoreGestures($('#score'), {
   write: writeAt,
 });
 
+// Keep the buttons in place across pen changes so keyboard focus stays put.
+const miniPalette = $('#mini-palette');
+const miniKeys = [...GLYPHS, '止'].map((glyph, index) => {
+  const keyPitch = index === GLYPHS.length ? null : index;
+  const button = element('button', 'glyph', glyph);
+  button.type = 'button';
+  button.onclick = () => selectPitch(keyPitch);
+  miniPalette.append(button);
+  return { button, keyPitch };
+});
+
+function renderMiniPalette() {
+  // MIDI and multi-octave palettes can put the pen in a different octave
+  // from the keyboard's octave shift.
+  const mark = prefix(octave);
+  miniPalette.style.setProperty('--prefix-length', Math.max(1, mark.length));
+  for (const { button, keyPitch } of miniKeys) {
+    const note = { pitch: keyPitch, octave };
+    button.disabled = keyPitch !== null && !writable(note);
+    button.title = notation(note);
+    button.setAttribute('aria-label', button.title);
+    button.setAttribute('aria-pressed', String(keyPitch === pitch));
+    button.dataset.prefix = keyPitch === null ? '' : mark;
+  }
+}
+
 function renderPalette({ revealSelection = false } = {}) {
+  renderMiniPalette();
   const palette = $('#palette');
   const layoutChanged = palette.dataset.layout !== paletteLayout || !palette.childElementCount;
   const scrollLeft = palette.scrollLeft;
@@ -1004,6 +1031,7 @@ function eraseAt(step) {
 }
 
 function updateTool() {
+  miniPalette.inert = tool !== 'draw' || pasting;
   for (const name of ['draw', 'split', 'erase', 'select']) {
     $(`#${name}-tool`).classList.toggle('active', tool === name);
     $(`#${name}-tool`).setAttribute('aria-pressed', String(tool === name));

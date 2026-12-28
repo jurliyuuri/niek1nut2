@@ -45,7 +45,9 @@
       </div>
       <section class="score-section" aria-label="Vertical score editor">
         <div class="score-heading"><div><h1 id="score-title" class="glyph"></h1><p class="score-subtitle"><span id="active-track-name">Melody</span><span class="middle-dot">·</span><span id="score-meta"><span id="score-bars" class="glyph">四 隊</span><span class="middle-dot">·</span><button id="capo-button" aria-haspopup="dialog" aria-expanded="false" aria-controls="capo-popover">capo 無</button></span></p></div>
-          <div class="score-tools"><div class="segmented" role="group" aria-label="Editing tool">
+          <div class="score-tools">
+          <div id="mini-palette" role="group" aria-label="Pen palette"></div>
+          <div class="segmented" role="group" aria-label="Editing tool">
             <button id="draw-tool" class="active" aria-pressed="true" title="Write notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 3 5 5-12 12-6 1 1-6Zm-1 1 5 5"/></svg><span class="glyph">筆</span></button>
             <button id="split-tool" aria-label="Split or join a cell" aria-pressed="false" title="Split a cell or join its halves"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M9.09 4 14.91 20"/></svg><span class="glyph">半</span></button>
             <button id="erase-tool" aria-pressed="false" title="Erase notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 3 7 7-11 11H6l-4-4ZM7 12l7 7M10 21h12"/></svg><span class="glyph">入</span></button>

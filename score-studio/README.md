@@ -103,6 +103,8 @@ The clipboard stays in the editor. Copying keeps the sounding pitches, stops, re
 
 ### Keyboard and tone palette
 
+With **筆** active, the mini palette beside it offers all twelve pitches from 一 through 六 and a separate 止. Choose a pitch to hear it in the pen's current octave, then click a score cell to write it. Choosing 止 keeps the octave for the next pitch.
+
 Keyboard: the nine QWERTY columns from **Q–A–Z** through **O–L–.** select/audition the corresponding 左豊右貧 tones, including their written octaves. Press **1** or click **Raise octave** to shift the whole palette and its keyboard bindings up one octave; **5** or **Lower octave** shifts them down. For example, F plays 二 at Octave 0, 上二 at Octave +1, and 下二 at Octave −1. The shift carries across all palette views; choosing a note does not change it. Arrows navigate cells, Enter writes, Delete/Backspace erases, Space plays/pauses, and Ctrl/⌘ Z undoes (Shift redoes).
 
 The default bindings at Octave 0 are:
